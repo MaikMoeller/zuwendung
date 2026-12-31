@@ -111,6 +111,19 @@ Erledigen, Freigeben und Senden gibt es weder mit einem Token noch als Hintergru
 Die Oberfläche liegt in `apps/web/src/payments`, `granted` und `report`. Der Ablauf vom Import bis zur
 Freigabe ist in `e2e/reports.spec.ts` abgedeckt.
 
+## Verein, Ideen und Programm-Passung
+
+Auf der Programmseite stehen Eckdaten, Passung, Priorität, Unterlagen, erwartete Pflichten und **Akten**.
+Eine Akte entsteht nur über **Verfolgen** (`POST /api/treffer/:id/akten`). Laufen schon Akten, bestätigst du
+die weitere. Bei Ausschlussgründen braucht es eine Begründung, und jeder Grund wird zur offenen Frage im
+Antrag. Die Akte zeigt Idee, Passung und Unterlagen nur zum Lesen. Bei bewilligten und abgeschlossenen
+Akten steht der **Pflichtenabgleich**: jede erwartete Pflicht übernehmen, geändert übernehmen oder mit
+Begründung verwerfen. Vorschläge eines Assistenten bleiben Vorschläge, bis ein Mensch sie in der App
+bestätigt.
+
+Die Oberfläche liegt in `apps/web/src/fit`, `profile`, `ideas` und `givers`. Die Abläufe sind in
+`e2e/fit.spec.ts`, `e2e/pursue.spec.ts` und `e2e/proposals.spec.ts` abgedeckt.
+
 ## MCP-Zugänge
 
 Öffne in der App **Zugänge**, gib dem Zugang einen Namen und wähle das passende Recht.
