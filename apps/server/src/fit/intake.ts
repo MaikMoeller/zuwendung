@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { z } from "zod";
+import { condition } from "../db/fit-schema.ts";
 import type { Db } from "../db/open.ts";
 import { treffer } from "../db/schema.ts";
 import type { WriteDb } from "../dispatch/subject.ts";
@@ -34,6 +35,14 @@ export const proposeRating = (
 ) => {
   if (values.ideaId !== null) {
     if (!visible(db, right, values.ideaId)) return { error: "not_found" as const };
+    // Checked before linking, because a refused rating must not leave the idea behind.
+    const rated = db
+      .select({ kind: condition.kind })
+      .from(condition)
+      .where(and(eq(condition.id, conditionId), eq(condition.trefferId, trefferId)))
+      .get();
+    if (!rated) return { error: "not_found" as const };
+    if (rated.kind !== "projekt") return { error: "invalid_input" as const };
     const linked = linkIdea(db, actor, timestamp, trefferId, values.ideaId);
     if ("error" in linked) return linked;
   }
