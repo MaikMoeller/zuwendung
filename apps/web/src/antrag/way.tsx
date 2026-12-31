@@ -21,6 +21,8 @@ export const WaySection = (props: { app: App; draft: Draft }) => {
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = { kind: kind.value(), recipient: recipient.value(), url: url.value() };
+    // The cover letter belongs to the email way and is gone after the change.
+    if (email() && sent.kind !== "email" && !window.confirm(m.way_change_confirm())) return;
     const next =
       sent.kind === "email"
         ? {

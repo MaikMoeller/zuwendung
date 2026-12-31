@@ -184,6 +184,7 @@
   "way_portal": "Funder portal",
   "way_post": "Post",
   "way_save": "Save way",
+  "way_change_confirm": "Do you want to change the way? The recipient, subject and cover letter of the email will be deleted.",
   "recipient": "Recipient",
   "portal_url": "Portal address",
   "sender": "Sender",

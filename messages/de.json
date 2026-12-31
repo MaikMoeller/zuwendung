@@ -184,6 +184,7 @@
   "way_portal": "Portal des Fördergebers",
   "way_post": "Post",
   "way_save": "Weg speichern",
+  "way_change_confirm": "Möchtest du den Weg ändern? Empfänger, Betreff und Anschreiben der E-Mail werden dabei gelöscht.",
   "recipient": "Empfänger",
   "portal_url": "Adresse des Portals",
   "sender": "Absender",

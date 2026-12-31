@@ -248,6 +248,31 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
   });
 });
 
+test("Der Wechsel weg von E-Mail löscht das Anschreiben erst nach Rückfrage", async ({ page }) => {
+  await setUp(page);
+  await openApplication(page, await createCase(page, "Frühlingswerkstatt"));
+  await chooseWay(page, "email", "foerderung@example.invalid");
+  await writeCover(page);
+  const way = section(page, "Weg der Einreichung");
+  await way.getByRole("combobox", { name: "Weg", exact: true }).selectOption("post");
+  const save = way.getByRole("button", { name: "Weg speichern" });
+
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("Anschreiben");
+    void dialog.dismiss();
+  });
+  await save.click();
+  await page.reload();
+  await expect(section(page, "Anschreiben").getByLabel("Betreff")).toHaveValue(
+    "Antrag Sommerwerkstatt",
+  );
+
+  await way.getByRole("combobox", { name: "Weg", exact: true }).selectOption("post");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await press(save);
+  await expect(section(page, "Anschreiben")).toBeHidden();
+});
+
 test("Unklarer Versand lässt sich klären", async ({ page }) => {
   await setUp(page);
   await openApplication(page, await createCase(page, "Herbstwerkstatt"));
