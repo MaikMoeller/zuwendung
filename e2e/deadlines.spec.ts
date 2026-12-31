@@ -1,0 +1,194 @@
+import { expect, type Page, test } from "@playwright/test";
+import { headers, pdf, press, section, setUp } from "./application-steps.ts";
+import { axe } from "./axe.ts";
+
+const caseName = "Sommerwerkstatt";
+const person = "Testperson Alpha";
+const report = "Zwischenbericht";
+const task = "Fotos sammeln";
+
+const addCase = async (page: Page, status: "entwurf" | "eingereicht") => {
+  const response = await page.request.post("/api/akten", {
+    headers,
+    data: {
+      name: caseName,
+      giver: "Beispielstiftung",
+      kind: "Stiftung",
+      sourceUrl: null,
+      checkedAt: null,
+      deadlineState: "unklar",
+      deadline: null,
+      amountState: "unklar",
+      amountFromCents: null,
+      amountToCents: null,
+      rationale: null,
+      notes: "",
+      status,
+    },
+  });
+  expect(response.status()).toBe(201);
+  return String((await response.json()).row.id);
+};
+
+const entries = (page: Page) => section(page, "Fristen und Aufgaben");
+const newEntry = (page: Page) => entries(page).getByRole("form", { name: "Neuer Eintrag" });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+const add = async (page: Page, kind: "frist" | "aufgabe", title: string, due: string) => {
+  const form = newEntry(page);
+  await form.getByRole("combobox", { name: "Art" }).selectOption(kind);
+  await form.getByLabel("Titel").fill(title);
+  await form.getByLabel(/^Datum/).fill(due);
+  await press(form.getByRole("button", { name: "Eintrag anlegen" }));
+  await expect(entries(page).getByRole("heading", { level: 3, name: title })).toBeVisible();
+  await expect(form.getByLabel("Titel")).toHaveValue("");
+};
+
+const assignCase = async (page: Page) => {
+  const assignee = section(page, "Zuständig");
+  await expect(assignee.getByRole("combobox")).toHaveValue("");
+  await assignee.getByRole("combobox").selectOption({ label: person });
+  await press(button(page, "Zuständige Person speichern"));
+  await expect(assignee.getByRole("status")).toHaveText("Gespeichert.");
+};
+
+const move = async (page: Page, title: string, due: string) => {
+  await button(page, `${title} ändern`).click();
+  const form = entries(page).getByRole("form", { name: `${title} ändern` });
+  await form.getByLabel(/^Datum/).fill(due);
+  await form.getByRole("button", { name: "Eintrag speichern" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 3, name: title })).toBeFocused();
+};
+
+test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", async ({
+  page,
+}) => {
+  await setUp(page);
+  const id = await addCase(page, "entwurf");
+  await page.goto(`/akten/${id}`);
+  await expect(entries(page).getByText("Es gibt noch keine Fristen oder Aufgaben.")).toBeVisible();
+  await assignCase(page);
+  await expect(newEntry(page).getByRole("combobox", { name: "Zuständig" })).not.toHaveValue("");
+  await add(page, "frist", report, "2099-03-01");
+  await newEntry(page)
+    .getByRole("combobox", { name: "Zuständig" })
+    .selectOption({ label: "niemand eingetragen" });
+  await add(page, "aufgabe", task, "");
+  await move(page, report, "2020-04-01");
+  await expect(entries(page).getByText("Abgelaufen am", { exact: false })).toBeVisible();
+  await axe(page);
+
+  await page.goto("/");
+  const next = section(page, "Nächste Fristen");
+  await expect(next.getByText(report)).toBeVisible();
+  await expect(next.getByRole("link", { name: caseName })).toBeVisible();
+  await axe(page);
+
+  await page.getByRole("navigation").getByRole("link", { name: "Fristen" }).click();
+  const open = section(page, "Offene Fristen und Aufgaben");
+  await expect(open.getByRole("status")).toHaveText("Offene Einträge: 2");
+  await axe(page);
+  const filter = open.getByRole("combobox", { name: "Zuständig" });
+  await filter.selectOption({ label: "niemand eingetragen" });
+  await expect(page).toHaveURL(/person=niemand/);
+  await expect(open.getByRole("status")).toHaveText("Offene Einträge: 1");
+  await expect(open.getByText(task, { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(filter).toHaveValue("niemand");
+  await filter.selectOption({ label: person });
+  await expect(open.getByText(report, { exact: true })).toBeVisible();
+  await expect(open.getByText(task, { exact: true })).toHaveCount(0);
+
+  await page.goto(`/akten/${id}`);
+  await button(page, `${task} erledigen`).click();
+  await expect(page.getByRole("heading", { level: 3, name: task })).toBeFocused();
+  await expect(entries(page).getByText(/^Erledigt am .* von Testperson Alpha$/)).toBeVisible();
+  await expect(button(page, `${task} ändern`)).toHaveCount(0);
+  await button(page, `${task} wieder öffnen`).click();
+  await expect(button(page, `${task} ändern`)).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await button(page, `${task} löschen`).click();
+  await expect(page.getByRole("heading", { level: 3, name: task })).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await button(page, `${task} löschen`).click();
+  await expect(page.getByRole("heading", { level: 3, name: task })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Fristen und Aufgaben" })).toBeFocused();
+  const history = section(page, "Verlauf");
+  await expect(history.getByText(task).first()).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für das Verwerfen");
+  await button(page, "Entwurf verwerfen").click();
+  await expect(entries(page).getByText("Die Akte ist verworfen.", { exact: false })).toBeVisible();
+  await expect(newEntry(page)).toHaveCount(0);
+  await expect(button(page, `${report} ändern`)).toHaveCount(0);
+  await axe(page);
+});
+
+test("Eingaben bleiben bei Konflikt und Netzfehler stehen", async ({ page, context }) => {
+  await setUp(page);
+  const id = await addCase(page, "entwurf");
+  await page.goto(`/akten/${id}`);
+  await add(page, "frist", report, "2099-03-01");
+  const other = await context.newPage();
+  try {
+    await other.goto(page.url());
+    await button(other, `${report} ändern`).click();
+    const mine = entries(other).getByRole("form", { name: `${report} ändern` });
+    await mine.getByLabel("Notiz").fill("Meine Notiz");
+    await move(page, report, "2099-04-01");
+    const save = mine.getByRole("button", { name: "Eintrag speichern" });
+    await save.click();
+    await expect(mine.getByRole("alert")).toContainText("inzwischen etwas geändert");
+    await expect(mine.getByLabel("Notiz")).toHaveValue("Meine Notiz");
+    await expect(mine.getByLabel(/^Datum/)).toHaveValue("2099-04-01");
+    await save.click();
+    await expect(mine).toHaveCount(0);
+    await expect(entries(other).getByText("Meine Notiz")).toBeVisible();
+  } finally {
+    await other.close();
+  }
+
+  await page.route(`**/api/akten/${id}/fristen`, (route) => route.abort());
+  const form = newEntry(page);
+  await form.getByLabel("Titel").fill(task);
+  await form.getByLabel(/^Datum/).fill("2099-05-01");
+  await form.getByRole("button", { name: "Eintrag anlegen" }).click();
+  await expect(form.getByRole("alert")).toContainText("nicht geklappt");
+  await expect(form.getByLabel("Titel")).toHaveValue(task);
+});
+
+test("Bescheid mit Datei eintragen", async ({ page }) => {
+  await setUp(page);
+  const id = await addCase(page, "eingereicht");
+  await page.goto(`/akten/${id}`);
+  const notice = section(page, "Bescheid");
+  await expect(notice).toHaveCount(0);
+  await button(page, "Als bewilligt markieren").click();
+  await expect(notice.getByText("Unklar").first()).toBeVisible();
+  await button(page, "Bescheid bearbeiten").click();
+  await notice.getByLabel("Bewilligter Betrag (Euro)").fill("1.234,56");
+  await notice.getByLabel("Bescheiddatum").fill("2026-12-31");
+  await notice.getByLabel("Aktenzeichen").fill("TEST-1");
+  await notice.getByLabel("Projektzeitraum von").fill("2099-02-01");
+  await notice.getByLabel("Projektzeitraum bis").fill("2099-01-01");
+  await button(page, "Bescheid speichern").click();
+  await expect(notice.getByRole("alert")).toContainText("endet vor seinem Beginn");
+  await expect(notice.getByLabel("Aktenzeichen")).toHaveValue("TEST-1");
+  await notice.getByLabel("Projektzeitraum bis").fill("2099-03-01");
+  await button(page, "Bescheid speichern").click();
+  await expect(button(page, "Bescheid bearbeiten")).toBeFocused();
+  await expect(notice).toContainText("1.234,56");
+  await expect(notice).toContainText("TEST-1");
+  await notice.getByLabel("Datei auswählen").setInputFiles({
+    name: "bescheid.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf("Bescheid"),
+  });
+  await press(notice.getByRole("button", { name: "Hochladen" }));
+  await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toBeVisible();
+  await axe(page);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await button(page, "bescheid.pdf entfernen").click();
+  await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toHaveCount(0);
+});
