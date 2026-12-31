@@ -50,8 +50,9 @@ Pflichten aus dem Bescheid sind der Akte zugeordnet. Ausgaben kommen aus der Buc
   Begründung eingetragen ist. Die Begründung gehört zur Buchung und steht im Bericht.
 - Ein neuer Import ändert nur Verknüpfungen aus der Belegliste, nie von Hand gesetzte.
 - Die Angaben eines Belegs ändern sich nicht, solange eine gesperrte oder fehlende Buchung oder eine Buchung aus dem Jahr
-  seiner Belegliste ihn braucht. Nennt die neue Liste ihn dann `Beilage`, bleibt die neue Verknüpfung aus. Zieht ein Beleg
-  zu einer gesperrten Buchung um, behält er bis zur Bestätigung seine alte Verknüpfung. Seine Datei geht nie verloren.
+  seiner Belegliste ihn braucht. Bei einem von Hand hochgeladenen Beleg zählt dafür jedes andere Jahr. Nennt die neue
+  Liste ihn dann `Beilage`, ist er mit ihren Buchungen nicht verknüpft, sonst würde er sie belegen. Zieht ein Beleg zu
+  einer gesperrten Buchung um, behält er bis zur Bestätigung seine alten Verknüpfungen. Seine Datei bleibt dabei erhalten.
 
 ## Zuordnung
 

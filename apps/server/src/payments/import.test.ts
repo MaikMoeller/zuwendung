@@ -349,3 +349,43 @@ it("names the person who explained a missing receipt", async () => {
     name: payment.noReceiptBy,
   });
 });
+
+it("keeps old evidence until the blocked booking takes over, even if a missing one holds it", async () => {
+  const f = await fixture();
+  const hash = sha256(png);
+  const rows = [booking(1, "-100,00"), booking(2, "-50,00"), booking(3, "-30,00")];
+  await f.ingest(csv(...rows), {}, receiptList(listed("2 3", hash)));
+  await allocated(f);
+  const third = (await f.expenses()).find((row: { number: string }) => row.number === "3");
+  const { items } = await match(await f.api("/akten/a/kostenplan"));
+  await f.propose("a", third.id, items[0].id, 1000, 1000);
+  await f.ingest(
+    csv(booking(1, "-95,00"), booking(2, "-50,00")),
+    {},
+    receiptList(listed("1", hash)),
+  );
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", documented: false },
+    { number: "2", documented: true },
+    { number: "3", documented: true },
+  ]);
+});
+
+it("keeps the details of a receipt uploaded by hand when another year lists it", async () => {
+  const f = await fixture();
+  const hash = sha256(png);
+  await f.ingest(csv(booking(1, "-100,00")));
+  const [expense] = await f.expenses();
+  await match(
+    await f.form("/zahlungen/belege", {
+      file: new File([new Uint8Array(png)], "beleg.png"),
+      links: JSON.stringify([{ sha256: hash, paymentId: expense.id }]),
+    }),
+    201,
+  );
+  expect((await f.expenses())[0].documented).toBe(true);
+  const later = csv(booking(1, "-20,00").replace("2026", "2027"));
+  await f.ingest(later, {}, receiptList(listed("1", hash, "Beilage")));
+  const old = (await f.expenses()).find((row: { year: number }) => row.year === 2026);
+  expect(old.documented).toBe(true);
+});
