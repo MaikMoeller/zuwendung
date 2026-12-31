@@ -2,7 +2,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Drafts are skipped to save Actions minutes, "ready for review" starts the run
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +16,9 @@ concurrency:
 
 jobs:
   check:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -27,7 +31,9 @@ jobs:
       - run: bun scripts/smoke-binary.ts
       - run: bun audit
   e2e:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -37,7 +43,9 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
   image:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: firsttris/workflows/actions/docker-build@v1

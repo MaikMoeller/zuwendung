@@ -26,3 +26,14 @@ Vorbild für Aufbau und Konventionen ist [Soll](https://github.com/Speicherstadt
 - Ein Bugfix beginnt mit einem fehlschlagenden Test. Tests laufen auf eigenen Ports und Wegwerf-Datenbanken.
 - Aus Soll übernommener Code wird auf das Nötige gekürzt. Die Herkunft steht in `NOTICE`.
 - Eine neue Abhängigkeit nur, wenn eigener Code nicht reicht, mit Grund im Pull Request.
+
+## Prüfung vor dem Pull Request
+
+- Jedes Paket prüft ein frischer Agent eines anderen Anbieters als der, der den Code geschrieben hat. Er bekommt den
+  Auftrag aus `docs/pakete/` und prüft Code und Abnahmekriterien.
+- Nach der letzten Korrektur folgt immer eine kurze Nachprüfung der geänderten Stellen durch einen Agenten, der sie
+  nicht geschrieben hat.
+- Die Pakete 6 (Geld und Belege), 8 (Suchlauf) und 9 (Server) prüft zusätzlich ein zweiter frischer Agent. Er belegt
+  jeden Codefehler mit einem fehlschlagenden Test. Bei 8 und 9 kommt eine Sicherheitsprüfung dazu.
+- Die Doku bekommt nur dann einen eigenen Prüfer, wenn sich dort viel ändert.
+- Der Pull Request nennt, wer geprüft hat, was gefunden wurde und was ungeprüft blieb.
