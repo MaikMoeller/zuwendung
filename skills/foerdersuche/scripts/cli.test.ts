@@ -2,7 +2,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { hash } from "./result.ts";
-import { makeZip, tempFolder } from "./test-fixtures.ts";
+import { makeZip, tempFolder, titled } from "./test-fixtures.ts";
 
 async function cli(args: string[], folder: string, stdin?: string) {
   const child = Bun.spawn([process.execPath, "skills/foerdersuche/scripts/suche.ts", ...args], {
@@ -19,7 +19,7 @@ test("exposes JSON export, acknowledgements and per-page errors through the CLI"
   try {
     const file = join(folder, "beispiel.zip");
     const id = "FDB/Content/DE/Foerderprogramm/Bund/Beispiel/kultur";
-    await writeFile(file, makeZip([[`BMWI/${id}.xml`, "<document></document>"]]));
+    await writeFile(file, makeZip([[`BMWI/${id}.xml`, titled]]));
     const args = [
       "export",
       "--ebene",

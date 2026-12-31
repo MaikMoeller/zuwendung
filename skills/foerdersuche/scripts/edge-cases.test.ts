@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type ExportFilter, listExport, loadExport } from "./export.ts";
 import { checkPages } from "./pages.ts";
 import { recordHash } from "./state.ts";
-import { makeZip, tempFolder } from "./test-fixtures.ts";
+import { makeZip, tempFolder, titled } from "./test-fixtures.ts";
 
 const download = vi.hoisted(() => vi.fn());
 vi.mock("./network.ts", async (importOriginal) => {
@@ -32,7 +32,7 @@ const filter: ExportFilter = {
 };
 const entry = (name: string): [string, string] => [
   `BMWI/FDB/Content/DE/Foerderprogramm/Bund/${name}.xml`,
-  "<document></document>",
+  titled,
 ];
 const cli = async (args: string[], input?: object) => {
   const child = Bun.spawn([process.execPath, "skills/foerdersuche/scripts/suche.ts", ...args], {

@@ -9,6 +9,10 @@ export async function tempFolder() {
   return mkdtemp(join(parent, "zuwendung-suche-"));
 }
 
+/** A minimal readable entry, one without any title or text is left out. */
+export const titled =
+  '<document><property name="gsb:title" type="RichText"><text>Beispiel</text></property></document>';
+
 export function makeZip(files: [string, string][]) {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];

@@ -6,7 +6,7 @@ import { fetchPinned } from "./network.ts";
 import { checkPages } from "./pages.ts";
 import { hash } from "./result.ts";
 import { parseRobots } from "./robots.ts";
-import { makeZip, tempFolder } from "./test-fixtures.ts";
+import { makeZip, tempFolder, titled } from "./test-fixtures.ts";
 import { htmlText } from "./text.ts";
 
 let folder: string;
@@ -30,7 +30,7 @@ const filter: ExportFilter = {
   max: 25,
 };
 const id = (name: string) => `FDB/Content/DE/Foerderprogramm/Bund/Beispiel/${name}`;
-const entry = (name: string): [string, string] => [`BMWI/${id(name)}.xml`, "<document></document>"];
+const entry = (name: string): [string, string] => [`BMWI/${id(name)}.xml`, titled];
 const page = new URL("https://foerderer.example/programm");
 
 function serve(body: () => string) {
