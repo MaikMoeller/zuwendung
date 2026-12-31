@@ -24,6 +24,11 @@ Die Ersteinrichtung braucht außerdem `ZUWENDUNG_SETUP_CODE`. Erzeuge ihn mit
 und gib ihn unter `/einrichtung` ein. Die Anmeldung verlinkt auf das Formular, solange die Einrichtung offen ist. Sobald der erste Vorstand den Verein eingerichtet hat, kannst du den Code aus
 der Laufzeitumgebung entfernen. Einladungslinks laufen nach 48 Stunden ab.
 
+Für den Versand per E-Mail setzt du `ZUWENDUNG_SMTP_URL` und `ZUWENDUNG_MAIL_FROM`, beide oder keine.
+Ohne sie bleibt alles nutzbar, nur Senden ist aus. Die URL hat die Form `smtps://benutzer:passwort@host:465`
+oder `smtp://benutzer:passwort@host:587`. `ZUWENDUNG_MAIL_FROM` ist die Absenderadresse. Die Zugangsdaten
+gehören nur in die Laufzeitumgebung.
+
 Die Entwicklungsoberfläche leitet `/api` an Port 18210 weiter. Auf Port 8210 liefert der gebaute Server die
 Web-App selbst aus. Setze dafür `ZUWENDUNG_URL` auf die öffentliche HTTPS-Origin oder im lokalen Test auf
 `http://localhost:8210`. `ZUWENDUNG_DATA_DIR` und `ZUWENDUNG_WEB_DIR` geben die Verzeichnisse an.
@@ -65,6 +70,11 @@ bash scripts/image-test.sh zuwendung:ci
 **Suche** kann Treffer lesen und anlegen. **Schreiben** kann zusätzlich Akten lesen,
 Aktenangaben ändern und Notizen anhängen. Dubletten bestätigen sowie Entscheidungen,
 Freigaben und Versand bleiben in der App.
+
+Für den Antrag braucht ein Zugang das Recht **Schreiben**. Die Werkzeuge dafür sind `antrag_lesen`,
+`antrag_text_schreiben`, `antrag_anschreiben_aendern`, `antrag_kostenplan_schreiben`,
+`antrag_frage_stellen`, `antrag_unterlage_anhaengen` und `portalpaket_lesen`. Eine Änderung lässt eine
+bestehende Freigabe erlöschen. Freigeben, Senden und Einreichen gibt es nicht als Werkzeug.
 
 Kopiere den Token beim Anlegen. Die App zeigt ihn nur in diesem Moment. Ein Zugang gilt
 ein Jahr. Alle Vorstandsmitglieder können ihn unter **Zugänge** jederzeit sperren. Wenn du
