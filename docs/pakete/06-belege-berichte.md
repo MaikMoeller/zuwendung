@@ -26,7 +26,7 @@ Pflichten aus dem Bescheid sind der Akte zugeordnet. Ausgaben kommen aus der Buc
 - Das Jahr ergibt sich aus den Daten, alle Zeilen müssen im selben Jahr liegen. Schlüssel ist Jahr und Nr.
   Andere Spalten, doppelte Nummern oder unlesbare Werte lehnen den ganzen Import ab, mit Zeile und Spalte. Es wird nichts
   geraten und nichts teilweise übernommen.
-- Zeilen mit Konto `FEHL` (Fehlüberweisung) werden übersprungen und gezählt.
+- Zeilen mit Konto `FEHL` (Fehlüberweisung) oder Betrag 0 werden übersprungen und gezählt.
 - Erst Vorschau, dann Übernahme. Die Vorschau zeigt neu, geändert, unverändert und fehlend. Die Übernahme bekommt dieselben
   Dateien, die Auswahl und die Prüfsumme der Vorschau (Dateien und Stand der Datenbank). Passt sie nicht mehr: 409.
 - Einnahmen stehen nur in der Antwort der Vorschau. Gespeichert wird eine Einnahme nur, wenn sie als `foerderung` mit Akte
