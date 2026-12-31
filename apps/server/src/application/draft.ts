@@ -50,6 +50,13 @@ export const readDraft = (db: ReadDb, id: string) => {
   };
 };
 
+// Two deliveries take at most 80 seconds. A later "sending" was never recorded, so a person decides.
+const sendLimitMs = 120_000;
+export const submissionStatus = (
+  { status, startedAt }: typeof submissions.$inferSelect,
+  now: number,
+) => (status === "sending" && now - startedAt > sendLimitMs ? "uncertain" : status);
+
 export const latestSubmission = (db: ReadDb, id: string) =>
   db.select().from(submissions).where(eq(submissions.akteId, id)).orderBy(desc(sql`rowid`)).get() ??
   null;

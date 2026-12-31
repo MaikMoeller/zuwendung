@@ -42,8 +42,8 @@ export const match = async (response: Response, expected = 200) => {
   return result;
 };
 
-export const setupApplication = async (mailer?: Mailer) => {
-  const f = fixture(() => timestamp, mailer);
+export const setupApplication = async (mailer?: Mailer, now = () => timestamp) => {
+  const f = fixture(now, mailer);
   await match(await f.api("/api/setup", "POST", f.setup), 201);
   const cookie = await f.signIn();
   const api = (path: string, method = "GET", data?: object) =>
@@ -94,5 +94,5 @@ export const setupApplication = async (mailer?: Mailer) => {
     };
     return { id: row.id as string, path, request, view, approve, prepare };
   };
-  return { ...f, api, form, makeCase };
+  return { ...f, rawApi: f.api, cookie, api, form, makeCase };
 };

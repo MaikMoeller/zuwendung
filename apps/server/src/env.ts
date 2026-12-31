@@ -1,6 +1,6 @@
-import { smtpAccessFromUrl } from "@speicherstadt/mail/smtp";
 import { emailAddress } from "@zuwendung/foerderung";
 import { z } from "zod";
+import { mailAccess } from "./application/mail.ts";
 
 const schema = z.object({
   ZUWENDUNG_URL: z.url({ protocol: /^https?$/ }).refine((value) => {
@@ -42,13 +42,7 @@ export const readEnv = (source: Record<string, string | undefined>) => {
   const { ZUWENDUNG_SMTP_URL: smtp, ZUWENDUNG_MAIL_FROM: from } = settings;
   if (Boolean(smtp) !== Boolean(from))
     throw new Error("Configure both ZUWENDUNG_SMTP_URL and ZUWENDUNG_MAIL_FROM");
-  if (smtp) {
-    try {
-      if (!smtpAccessFromUrl(smtp).host) throw new Error();
-    } catch {
-      throw new Error("Invalid ZUWENDUNG_SMTP_URL");
-    }
-  }
+  if (smtp) mailAccess(smtp);
   return {
     url: new URL(settings.ZUWENDUNG_URL).origin,
     secret: settings.ZUWENDUNG_SECRET_KEY,

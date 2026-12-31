@@ -1,7 +1,8 @@
 import { amountStates, deadlineStates, kinds, source } from "@zuwendung/foerderung";
 import { z } from "zod";
 
-const text = () => z.string().refine((value) => !value.includes("\0"));
+export const plainText = (value: string) => !value.includes("\0") && value.isWellFormed();
+const text = () => z.string().refine(plainText);
 const name = text().trim().min(1).max(200);
 const date = z.iso.date();
 const link = text()

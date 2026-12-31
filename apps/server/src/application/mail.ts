@@ -57,14 +57,25 @@ const failure = (dataStarted: boolean, error: unknown): Delivery => {
   return "uncertain";
 };
 
+// Plain SMTP would expose the application and the password on the network.
+export const mailAccess = (url: string): ReturnType<typeof smtpAccessFromUrl> => {
+  try {
+    const access = smtpAccessFromUrl(url);
+    const local = ["localhost", "127.0.0.1", "::1"].includes(access.host);
+    if (access.host && (access.security !== "none" || local)) return access;
+  } catch {
+    // The parser's message can contain parts of the URL.
+  }
+  throw new Error("Invalid ZUWENDUNG_SMTP_URL");
+};
+
 // Soll's required-TLS settings. Nodemailer pipes the message only after the DATA reply.
 export const smtpMailer = (
   url: string,
   from: string,
   limits = { connectMs: 10_000, socketMs: 20_000, totalMs: 40_000 },
 ): Mailer => {
-  const access = smtpAccessFromUrl(url);
-  if (!access.host) throw new Error("Invalid ZUWENDUNG_SMTP_URL");
+  const access = mailAccess(url);
   return {
     from,
     deliver: (envelope, raw) =>

@@ -1,16 +1,13 @@
 import { costKinds } from "@zuwendung/foerderung";
 import { z } from "zod";
-import { reason, version } from "../funding-input.ts";
+import { plainText, reason, version } from "../funding-input.ts";
 
 export const id = z.string().min(1).max(200);
-const text = (max: number) =>
-  z
-    .string()
-    .max(max)
-    .refine((value) => !value.includes("\0"));
+const text = (max: number) => z.string().max(max).refine(plainText);
 const heading = text(200).trim().min(1);
 const mail = {
-  subject: text(200).refine((value) => !/[\r\n]/.test(value)),
+  // Mail programs decode "=?...?=", so the recipient would read something else than the preview shows.
+  subject: text(200).refine((value) => !/\p{Cc}|=\?/u.test(value)),
   body: text(12_000),
 };
 

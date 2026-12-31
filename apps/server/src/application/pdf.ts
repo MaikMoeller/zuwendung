@@ -13,6 +13,26 @@ const euro = (cents: number) => {
   return `${digits.slice(0, -2)},${digits.slice(-2)} €`;
 };
 
+// Break at the last space; only a word wider than the line is split.
+const wrap = (line: string, widthOf: (character: string) => number, max: number) => {
+  const characters = [...line];
+  const parts: string[] = [];
+  // let: track the current line, its last space and its width in one pass over long texts.
+  let start = 0;
+  let space = -1;
+  let width = 0;
+  for (const [index, character] of characters.entries()) {
+    if (character === " ") space = index;
+    width += widthOf(character);
+    if (width <= max || index === start) continue;
+    const end = space > start ? space : index;
+    parts.push(characters.slice(start, end).join(""));
+    start = space > start ? space + 1 : index;
+    width = characters.slice(start, index + 1).reduce((sum, next) => sum + widthOf(next), 0);
+  }
+  return [...parts, characters.slice(start).join("")];
+};
+
 export const renderApplication = async (
   { club, name, giver }: Identity,
   application: Application,
@@ -54,17 +74,12 @@ export const renderApplication = async (
     cursor.page.drawText(line, { x: 40, y: cursor.y, font, size: 11 });
     cursor.y -= 15;
   };
-  for (const line of lines) {
-    // let: move the accumulated line to the page whenever the next glyph would overflow.
-    let part = "";
-    for (const character of line) {
-      if (font.widthOfTextAtSize(part + character, 11) > 515) {
-        draw(part);
-        part = "";
-      }
-      part += character;
-    }
-    draw(part);
-  }
+  const widths = new Map<string, number>();
+  const widthOf = (character: string) => {
+    const width = widths.get(character) ?? font.widthOfTextAtSize(character, 11);
+    widths.set(character, width);
+    return width;
+  };
+  for (const line of lines) for (const part of wrap(line, widthOf, 515)) draw(part);
   return { unsupported: [], pdf: Buffer.from(await doc.save()) };
 };

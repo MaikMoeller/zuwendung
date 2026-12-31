@@ -5,7 +5,7 @@ import { submissions } from "../db/application-schema.ts";
 import type { Db } from "../db/open.ts";
 import { akte } from "../db/schema.ts";
 import { findActor, log } from "../protocol.ts";
-import { changeLocked, latestSubmission, readDraft } from "./draft.ts";
+import { changeLocked, latestSubmission, readDraft, submissionStatus } from "./draft.ts";
 import type * as input from "./input.ts";
 import type { Delivery, Mailer } from "./mail.ts";
 import { readSnapshot, snapshotPayload, validSnapshot } from "./preview.ts";
@@ -86,6 +86,15 @@ const finish = (db: Db, now: () => number, attempt: Attempt, actor: Actor, statu
     { behavior: "immediate" },
   );
 
+// The mail may have arrived even if storing that fails, so the attempt must stay resolvable.
+const record = (...[db, now, attempt, actor, status]: Parameters<typeof finish>) => {
+  try {
+    return finish(db, now, attempt, actor, status);
+  } catch {
+    return finish(db, now, attempt, actor, "uncertain");
+  }
+};
+
 const deliver = async (mailer: Mailer, from: string, to: string, raw: Buffer) => {
   try {
     return await mailer.deliver({ from, to }, raw);
@@ -150,7 +159,7 @@ const sendMail =
     if ("error" in prepared) return prepared;
     const { attempt, actor, from, to, raw, messageId } = prepared;
     const status = await deliver(mailer, from, to, raw);
-    const submission = finish(db, now, attempt, actor, status);
+    const submission = record(db, now, attempt, actor, status);
     if (!submission) return { error: "locked" as const };
     return sendCopy(db, submission, { messageId }, from, raw, mailer);
   };
@@ -169,13 +178,13 @@ const resolveMail =
         const draft = readDraft(tx, id);
         if (!draft) return { error: "not_found" as const };
         const attempt = latestSubmission(tx, id);
+        const timestamp = now();
         if (
           draft.record.status !== "entwurf" ||
           attempt?.id !== attemptId ||
-          attempt.status !== "uncertain"
+          submissionStatus(attempt, timestamp) !== "uncertain"
         )
           return { error: "locked" as const };
-        const timestamp = now();
         const status = arrived ? "sent" : "failed";
         const submission = tx
           .update(submissions)

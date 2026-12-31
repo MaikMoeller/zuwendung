@@ -79,7 +79,7 @@ const matches = (ext: keyof typeof types, bytes: Buffer) => {
   switch (ext) {
     case "pdf":
       return (
-        /^%PDF-\d\.\d(?:\r|\n)/.test(bytes.toString("latin1", 0, 10)) &&
+        /^%PDF-\d\.\d\s/.test(bytes.toString("latin1", 0, 10)) &&
         /startxref\s+\d+\s+%%EOF\s*$/.test(bytes.subarray(-1024).toString("latin1"))
       );
     case "png":
@@ -89,13 +89,16 @@ const matches = (ext: keyof typeof types, bytes: Buffer) => {
         bytes.subarray(-12).equals(Buffer.from("0000000049454e44ae426082", "hex"))
       );
     case "jpeg":
-    case "jpg":
+    case "jpg": {
+      const scan = bytes.indexOf(Buffer.from("ffda", "hex"), 2);
       return (
         bytes.length >= 20 &&
         bytes.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")) &&
-        bytes.subarray(-2).equals(Buffer.from("ffd9", "hex")) &&
-        bytes.includes(Buffer.from("ffda", "hex"), 2)
+        scan > 0 &&
+        // Phones append their own data after the end marker.
+        bytes.includes(Buffer.from("ffd9", "hex"), scan)
       );
+    }
     case "docx":
     case "xlsx":
       try {
@@ -111,7 +114,7 @@ export const inspectFile = (name: string, content: Buffer) => {
     !name.trim() ||
     name.length > 200 ||
     /[/\\:\p{Cc}\p{Cf}]/u.test(name) ||
-    /%(?:0a|0d|00|2f|5c)/i.test(name) ||
+    /%(?:0a|0d|00|2f|5c)|=\?/i.test(name) ||
     content.length > maxFileBytes
   )
     return null;
