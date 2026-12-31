@@ -238,8 +238,10 @@ test("Grund bleibt beim Neuladen, Zuständig wartet auf das Aktenformular", asyn
 test("Gespeichert, aber nicht geladen, und danach neu geladen", async ({ page }) => {
   const id = await draftPage(page);
   const state = `**/api/akten/${id}`;
-  await page.route(state, (route) => route.abort());
   const assignee = section(page, "Zuständig");
+  // Block only the reload: the first load must be done, or the page never shows the case
+  await expect(assignee.getByRole("combobox")).toHaveValue("");
+  await page.route(state, (route) => route.abort());
   await assignee.getByRole("combobox").selectOption({ label: person });
   await button(page, "Zuständige Person speichern").click();
   await expect(assignee.getByRole("alert")).toContainText("Gespeichert, aber");
