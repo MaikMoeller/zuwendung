@@ -15,6 +15,13 @@
       "when": 1798710047952,
       "tag": "0001_protect-protocol-and-last-user",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798710047953,
+      "tag": "0002_funding-records",
+      "breakpoints": true
     }
   ]
 }

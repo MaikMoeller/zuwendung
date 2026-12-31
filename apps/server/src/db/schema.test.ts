@@ -5,7 +5,7 @@ it("allows appends and refuses updates, deletes, and replacement inserts in the 
   const { sqlite } = openDatabase(":memory:");
   try {
     const append =
-      "INSERT INTO protokoll VALUES ('one', 'actor', 'Testperson', 1, 'created', 'subject')";
+      "INSERT INTO protokoll (id, actor, actor_name, timestamp, action, subject) VALUES ('one', 'actor', 'Testperson', 1, 'created', 'subject')";
     sqlite.run(append);
     expect(() => sqlite.run("UPDATE protokoll SET action = 'changed'")).toThrow("append only");
     expect(() => sqlite.run("DELETE FROM protokoll")).toThrow("append only");
@@ -38,14 +38,14 @@ it("enforces explicit unknown states and whole cents", () => {
   const { sqlite } = openDatabase(":memory:");
   try {
     sqlite.run(
-      "INSERT INTO treffer (id, name, giver, kind, source_url, checked_at, rationale) VALUES ('one', 'Treffer', 'Testgeber', 'Zuschuss', 'https://example.invalid', 1, 'Test')",
+      "INSERT INTO treffer (id, name, giver, kind, source_url, checked_at, rationale) VALUES ('one', 'Treffer', 'Testgeber', 'Stiftung', 'https://example.invalid', '2027-01-01', 'Test')",
     );
     expect(sqlite.query("SELECT deadline_state, amount_state FROM treffer").get()).toEqual({
       deadline_state: "unklar",
       amount_state: "unklar",
     });
     expect(() =>
-      sqlite.run("UPDATE treffer SET amount_state = 'bekannt', amount_cents = 1.5"),
+      sqlite.run("UPDATE treffer SET amount_state = 'bekannt', amount_from_cents = 1.5"),
     ).toThrow("treffer_amount");
     expect(() => sqlite.run("UPDATE treffer SET deadline_state = 'bekannt'")).toThrow(
       "treffer_deadline",
@@ -59,7 +59,7 @@ it("enforces explicit unknown states and whole cents", () => {
       "treffer_deadline",
     );
     sqlite.run("UPDATE treffer SET deadline_state = 'laufend', deadline = NULL");
-    sqlite.run("UPDATE treffer SET amount_state = 'bekannt', amount_cents = 0");
+    sqlite.run("UPDATE treffer SET amount_state = 'bekannt', amount_from_cents = 0");
   } finally {
     sqlite.close();
   }

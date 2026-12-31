@@ -1,5 +1,11 @@
-import { akteStatuses, trefferStatuses } from "@zuwendung/foerderung";
-import { sql } from "drizzle-orm";
+import {
+  akteStatuses,
+  amountStates,
+  deadlineStates,
+  kinds,
+  trefferStatuses,
+} from "@zuwendung/foerderung";
+import { type SQLWrapper, sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema.ts";
 
@@ -22,6 +28,15 @@ export const invitation = sqliteTable("invitation", {
   usedAt: integer("used_at"),
 });
 
+export type Details = {
+  reason?: string;
+  trefferId?: string;
+  akteId?: string;
+  status?: string;
+  notesChanged?: boolean;
+  fieldsChanged?: boolean;
+};
+
 export const protocol = sqliteTable("protokoll", {
   id: text().primaryKey(),
   actor: text().notNull(),
@@ -30,47 +45,81 @@ export const protocol = sqliteTable("protokoll", {
   timestamp: integer().notNull(),
   action: text().notNull(),
   subject: text().notNull(),
+  details: text({ mode: "json" }).$type<Details>(),
 });
+
+const funding = () => ({
+  id: text().primaryKey(),
+  name: text().notNull(),
+  deadlineState: text("deadline_state", { enum: deadlineStates }).notNull().default("unklar"),
+  deadline: text(),
+  amountState: text("amount_state", { enum: amountStates }).notNull().default("unklar"),
+  amountFromCents: integer("amount_from_cents"),
+  amountToCents: integer("amount_to_cents"),
+  version: integer().notNull().default(1),
+});
+const kind = () => text({ enum: kinds });
+const calendar = (value: SQLWrapper) =>
+  sql`length(${value}) = 10 AND date(${value}, '+0 days') IS ${value}`;
+const cents = (value: SQLWrapper) =>
+  sql`(${value} IS NULL OR (typeof(${value}) = 'integer' AND ${value} BETWEEN 0 AND 9007199254740991))`;
+
+const fundingChecks = (
+  name: string,
+  t: {
+    kind: SQLWrapper;
+    checkedAt: SQLWrapper;
+    deadlineState: SQLWrapper;
+    deadline: SQLWrapper;
+    amountState: SQLWrapper;
+    amountFromCents: SQLWrapper;
+    amountToCents: SQLWrapper;
+    version: SQLWrapper;
+  },
+) => [
+  check(
+    `${name}_kind`,
+    sql`${t.kind} IN ('Stiftung', 'Lotterie', 'Kommune', 'Land', 'Bund', 'EU', 'Unternehmen', 'Sonstiges')`,
+  ),
+  check(`${name}_checked_at`, sql`${t.checkedAt} IS NULL OR (${calendar(t.checkedAt)})`),
+  check(
+    `${name}_deadline`,
+    sql`(${t.deadlineState} = 'bekannt' AND ${t.deadline} IS NOT NULL AND ${calendar(t.deadline)})
+    OR (${t.deadlineState} IN ('unklar', 'laufend') AND ${t.deadline} IS NULL)`,
+  ),
+  check(
+    `${name}_amount`,
+    sql`(${t.amountState} = 'bekannt'
+    AND (${t.amountFromCents} IS NOT NULL OR ${t.amountToCents} IS NOT NULL)
+    AND ${cents(t.amountFromCents)} AND ${cents(t.amountToCents)}
+    AND (${t.amountFromCents} IS NULL OR ${t.amountToCents} IS NULL OR ${t.amountFromCents} <= ${t.amountToCents}))
+    OR (${t.amountState} = 'unklar' AND ${t.amountFromCents} IS NULL AND ${t.amountToCents} IS NULL)`,
+  ),
+  check(
+    `${name}_version`,
+    sql`typeof(${t.version}) = 'integer' AND ${t.version} BETWEEN 1 AND 9007199254740991`,
+  ),
+];
 
 export const treffer = sqliteTable(
   "treffer",
   {
-    id: text().primaryKey(),
-    name: text().notNull(),
+    ...funding(),
     giver: text().notNull(),
-    kind: text().notNull(),
+    kind: kind().notNull(),
     sourceUrl: text("source_url").notNull(),
-    checkedAt: integer("checked_at").notNull(),
-    deadlineState: text("deadline_state", { enum: ["unklar", "bekannt", "laufend"] })
-      .notNull()
-      .default("unklar"),
-    deadline: text(),
-    amountState: text("amount_state", { enum: ["unklar", "bekannt"] })
-      .notNull()
-      .default("unklar"),
-    amountCents: integer("amount_cents"),
+    checkedAt: text("checked_at").notNull(),
     rationale: text().notNull(),
     status: text({ enum: trefferStatuses }).notNull().default("neu"),
     rejectionReason: text("rejection_reason"),
   },
-  (table) => [
-    check(
-      "treffer_deadline",
-      sql`(${table.deadlineState} = 'bekannt' AND ${table.deadline} IS NOT NULL
-    AND date(${table.deadline}) IS ${table.deadline})
-    OR (${table.deadlineState} IN ('unklar', 'laufend') AND ${table.deadline} IS NULL)`,
-    ),
-    check(
-      "treffer_amount",
-      sql`(${table.amountState} = 'bekannt' AND typeof(${table.amountCents}) = 'integer'
-    AND ${table.amountCents} BETWEEN 0 AND 9007199254740991)
-    OR (${table.amountState} = 'unklar' AND ${table.amountCents} IS NULL)`,
-    ),
-    check("treffer_status", sql`${table.status} IN ('neu', 'verfolgt', 'abgelehnt')`),
+  (t) => [
+    ...fundingChecks("treffer", t),
+    check("treffer_status", sql`${t.status} IN ('neu', 'verfolgt', 'abgelehnt')`),
     check(
       "treffer_rejection",
-      sql`(${table.status} = 'abgelehnt' AND ${table.rejectionReason} IS NOT NULL
-    AND length(trim(${table.rejectionReason})) > 0) OR (${table.status} != 'abgelehnt' AND ${table.rejectionReason} IS NULL)`,
+      sql`(${t.status} = 'abgelehnt' AND ${t.rejectionReason} IS NOT NULL
+      AND length(trim(${t.rejectionReason})) > 0) OR (${t.status} != 'abgelehnt' AND ${t.rejectionReason} IS NULL)`,
     ),
   ],
 );
@@ -78,17 +127,34 @@ export const treffer = sqliteTable(
 export const akte = sqliteTable(
   "akte",
   {
-    id: text().primaryKey(),
-    name: text().notNull(),
+    ...funding(),
+    giver: text(),
+    kind: kind(),
+    sourceUrl: text("source_url"),
+    checkedAt: text("checked_at"),
+    rationale: text(),
     trefferId: text("treffer_id")
       .references(() => treffer.id)
       .unique(),
     status: text({ enum: akteStatuses }).notNull().default("entwurf"),
+    notes: text().notNull().default(""),
+    discardReason: text("discard_reason"),
+    external: integer({ mode: "boolean" }).notNull().default(false),
   },
-  (table) => [
+  (t) => [
+    ...fundingChecks("akte", t),
     check(
       "akte_status",
-      sql`${table.status} IN ('entwurf', 'eingereicht', 'bewilligt', 'abgelehnt', 'abgeschlossen')`,
+      sql`${t.status} IN ('entwurf', 'eingereicht', 'bewilligt', 'abgelehnt', 'abgeschlossen', 'verworfen')`,
+    ),
+    check(
+      "akte_discard",
+      sql`(${t.status} = 'verworfen' AND ${t.discardReason} IS NOT NULL
+      AND length(trim(${t.discardReason})) > 0) OR (${t.status} != 'verworfen' AND ${t.discardReason} IS NULL)`,
+    ),
+    check(
+      "akte_external",
+      sql`${t.external} IN (0, 1) AND (${t.external} = 0 OR ${t.trefferId} IS NULL)`,
     ),
   ],
 );
