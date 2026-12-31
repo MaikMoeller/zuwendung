@@ -1,0 +1,276 @@
+import { randomUUID } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import type { z } from "zod";
+import { assessment, condition, trefferIdea, trefferPriority } from "../db/fit-schema.ts";
+import type { Db } from "../db/open.ts";
+import type { ReadDb, WriteDb } from "../dispatch/subject.ts";
+import type { Actor } from "../payments/common.ts";
+import { log } from "../protocol.ts";
+import { countIn, inProgram } from "./common.ts";
+import { findIdea } from "./ideas.ts";
+import * as input from "./input.ts";
+import { profileStateOf } from "./profile.ts";
+
+type Condition = typeof condition.$inferSelect;
+type State = Condition["state"];
+const stateFor = (accessName?: string): State => (accessName ? "vorschlag" : "bestaetigt");
+const details = (accessName?: string) => (accessName ? { accessName } : undefined);
+
+const findCondition = (db: ReadDb, trefferId: string, id: string) =>
+  db
+    .select()
+    .from(condition)
+    .where(and(eq(condition.id, id), eq(condition.trefferId, trefferId)))
+    .get();
+
+const conditionService = (db: Db, now: () => number) => {
+  const change = <T extends object>(
+    actorId: string,
+    trefferId: string,
+    id: string,
+    version: number,
+    edit: (tx: WriteDb, row: Condition, actor: Actor) => T,
+  ) =>
+    inProgram(db, actorId, trefferId, (tx, actor) => {
+      const row = findCondition(tx, trefferId, id);
+      if (!row) return { error: "not_found" as const };
+      if (row.version !== version) return { error: "stale_version" as const };
+      return edit(tx, row, actor);
+    });
+  const store = (tx: WriteDb, id: string, changes: Partial<Condition>) =>
+    tx.update(condition).set(changes).where(eq(condition.id, id)).returning().get();
+
+  return {
+    create: (
+      actorId: string,
+      trefferId: string,
+      fields: z.infer<typeof input.createCondition>,
+      accessName?: string,
+    ) =>
+      inProgram(db, actorId, trefferId, (tx, actor) => {
+        if (countIn(tx, condition, trefferId) >= input.limits.conditions)
+          return { error: "invalid_input" as const };
+        const row = tx
+          .insert(condition)
+          .values({
+            ...fields,
+            id: randomUUID(),
+            trefferId,
+            state: stateFor(accessName),
+            accessName: accessName ?? null,
+          })
+          .returning()
+          .get();
+        log(tx, actor, now(), "bedingung_created", trefferId, details(accessName));
+        return { condition: row };
+      }),
+    update: (
+      actorId: string,
+      trefferId: string,
+      id: string,
+      { version, ...fields }: z.infer<typeof input.updateCondition>,
+    ) =>
+      change(actorId, trefferId, id, version, (tx, row, actor) => {
+        if (fields.text === row.text && fields.source === row.source) return { condition: row };
+        const changes = { ...fields, version: version + 1, contentVersion: row.contentVersion + 1 };
+        log(tx, actor, now(), "bedingung_updated", trefferId);
+        return { condition: store(tx, id, changes) };
+      }),
+    confirm: (actorId: string, trefferId: string, id: string, version: number) =>
+      change(actorId, trefferId, id, version, (tx, row, actor) => {
+        if (row.state === "bestaetigt") return { condition: row };
+        log(tx, actor, now(), "bedingung_confirmed", trefferId);
+        return { condition: store(tx, id, { state: "bestaetigt", version: version + 1 }) };
+      }),
+    remove: (actorId: string, trefferId: string, id: string, version: number) =>
+      change(actorId, trefferId, id, version, (tx, _row, actor) => {
+        tx.delete(condition).where(eq(condition.id, id)).run();
+        log(tx, actor, now(), "bedingung_removed", trefferId);
+        return { ok: true as const };
+      }),
+  };
+};
+
+/**
+ * The condition and what it is rated against: the profile for the club, a linked idea for the
+ * project. Any other idea answers like an unknown one.
+ */
+const subjectOf = (db: ReadDb, trefferId: string, conditionId: string, ideaId: string | null) => {
+  const row = findCondition(db, trefferId, conditionId);
+  if (!row) return { error: "not_found" as const };
+  if ((row.kind === "verein") !== (ideaId === null)) return { error: "invalid_input" as const };
+  if (ideaId === null) return { row, subjectVersion: profileStateOf(db).version };
+  const linked = db
+    .select()
+    .from(trefferIdea)
+    .where(and(eq(trefferIdea.trefferId, trefferId), eq(trefferIdea.ideaId, ideaId)))
+    .get();
+  const idea = linked && findIdea(db, ideaId);
+  return idea ? { row, subjectVersion: idea.contentVersion } : { error: "not_found" as const };
+};
+
+const slot = (conditionId: string, ideaId: string | null, state: State) =>
+  and(
+    eq(assessment.conditionId, conditionId),
+    ideaId === null ? isNull(assessment.ideaId) : eq(assessment.ideaId, ideaId),
+    eq(assessment.state, state),
+  );
+
+type Assessment = typeof assessment.$inferSelect;
+const storeAssessment = (
+  db: WriteDb,
+  current: Assessment | undefined,
+  values: Omit<Assessment, "id" | "version">,
+) =>
+  current
+    ? db
+        .update(assessment)
+        .set({ ...values, version: current.version + 1 })
+        .where(eq(assessment.id, current.id))
+        .returning()
+        .get()
+    : db
+        .insert(assessment)
+        .values({ ...values, id: randomUUID() })
+        .returning()
+        .get();
+
+const assessmentService = (db: Db, now: () => number) => ({
+  /**
+   * A person sets the confirmed rating, which settles an open proposal. With an access name it is
+   * only ever a proposal beside the confirmed one.
+   */
+  assess: (
+    actorId: string,
+    trefferId: string,
+    conditionId: string,
+    { version, ideaId, ...fields }: z.infer<typeof input.assess>,
+    accessName?: string,
+  ) =>
+    inProgram(db, actorId, trefferId, (tx, actor) => {
+      const subject = subjectOf(tx, trefferId, conditionId, ideaId);
+      if ("error" in subject) return subject;
+      const state = stateFor(accessName);
+      const current = tx
+        .select()
+        .from(assessment)
+        .where(slot(conditionId, ideaId, state))
+        .get();
+      if (!accessName && (current?.version ?? null) !== version)
+        return { error: "stale_version" as const };
+      const row = storeAssessment(tx, current, {
+        ...fields,
+        conditionId,
+        conditionKind: subject.row.kind,
+        ideaId,
+        state,
+        conditionVersion: subject.row.contentVersion,
+        subjectVersion: subject.subjectVersion,
+        authorName: actor.name,
+        accessName: accessName ?? null,
+        assessedAt: now(),
+      });
+      if (!accessName)
+        tx.delete(assessment)
+          .where(slot(conditionId, ideaId, "vorschlag"))
+          .run();
+      log(tx, actor, now(), "bewertung_set", trefferId, details(accessName));
+      return { assessment: row };
+    }),
+  /** Keeps the versions of the proposal, so a later change still shows. */
+  confirm: (
+    actorId: string,
+    trefferId: string,
+    conditionId: string,
+    { ideaId, version }: z.infer<typeof input.confirmAssessment>,
+  ) =>
+    inProgram(db, actorId, trefferId, (tx, actor) => {
+      const subject = subjectOf(tx, trefferId, conditionId, ideaId);
+      if ("error" in subject) return subject;
+      const proposal = tx
+        .select()
+        .from(assessment)
+        .where(slot(conditionId, ideaId, "vorschlag"))
+        .get();
+      if (!proposal) return { error: "not_found" as const };
+      if (proposal.version !== version) return { error: "stale_version" as const };
+      const current = tx
+        .select()
+        .from(assessment)
+        .where(slot(conditionId, ideaId, "bestaetigt"))
+        .get();
+      const { id: _id, version: _version, ...values } = proposal;
+      tx.delete(assessment).where(eq(assessment.id, proposal.id)).run();
+      const row = storeAssessment(tx, current, {
+        ...values,
+        state: "bestaetigt",
+        authorName: actor.name,
+        assessedAt: now(),
+      });
+      log(tx, actor, now(), "bewertung_confirmed", trefferId);
+      return { assessment: row };
+    }),
+});
+
+type Priority = typeof trefferPriority.$inferSelect;
+const prioritySlot = (trefferId: string, state: State) =>
+  and(eq(trefferPriority.trefferId, trefferId), eq(trefferPriority.state, state));
+
+const storePriority = (db: WriteDb, row: Priority) => {
+  db.insert(trefferPriority)
+    .values(row)
+    .onConflictDoUpdate({ target: [trefferPriority.trefferId, trefferPriority.state], set: row })
+    .run();
+  return row;
+};
+
+const priorityService = (db: Db, now: () => number) => ({
+  set: (
+    actorId: string,
+    trefferId: string,
+    { version, ...fields }: z.infer<typeof input.priority>,
+    accessName?: string,
+  ) =>
+    inProgram(db, actorId, trefferId, (tx, actor) => {
+      const state = stateFor(accessName);
+      const current = tx.select().from(trefferPriority).where(prioritySlot(trefferId, state)).get();
+      if (!accessName && (current?.version ?? null) !== version)
+        return { error: "stale_version" as const };
+      const row = storePriority(tx, {
+        ...fields,
+        trefferId,
+        state,
+        authorName: actor.name,
+        accessName: accessName ?? null,
+        setAt: now(),
+        version: (current?.version ?? 0) + 1,
+      });
+      if (!accessName) tx.delete(trefferPriority).where(prioritySlot(trefferId, "vorschlag")).run();
+      log(tx, actor, now(), "prioritaet_set", trefferId, details(accessName));
+      return { priority: row };
+    }),
+  confirm: (actorId: string, trefferId: string, version: number) =>
+    inProgram(db, actorId, trefferId, (tx, actor) => {
+      const read = (state: State) =>
+        tx.select().from(trefferPriority).where(prioritySlot(trefferId, state)).get();
+      const proposal = read("vorschlag");
+      if (!proposal) return { error: "not_found" as const };
+      if (proposal.version !== version) return { error: "stale_version" as const };
+      const row = storePriority(tx, {
+        ...proposal,
+        state: "bestaetigt",
+        authorName: actor.name,
+        setAt: now(),
+        version: (read("bestaetigt")?.version ?? 0) + 1,
+      });
+      tx.delete(trefferPriority).where(prioritySlot(trefferId, "vorschlag")).run();
+      log(tx, actor, now(), "prioritaet_confirmed", trefferId);
+      return { priority: row };
+    }),
+});
+
+export const fitService = (db: Db, now: () => number) => ({
+  conditions: conditionService(db, now),
+  assessments: assessmentService(db, now),
+  priorities: priorityService(db, now),
+});

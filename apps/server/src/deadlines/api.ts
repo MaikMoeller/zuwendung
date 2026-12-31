@@ -21,6 +21,7 @@ const statuses = {
   not_found: 404,
   stale_version: 409,
   locked: 409,
+  duplicate: 409,
   invalid_input: 400,
 } as const;
 type Failure = { error: keyof typeof statuses };
