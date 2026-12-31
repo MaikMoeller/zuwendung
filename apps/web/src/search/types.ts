@@ -25,6 +25,7 @@ type CaseLink = { id: string; name: string; status: CaseStatus };
 export type ChangeCase = CaseLink & Pick<Fields, "deadline" | "deadlineState">;
 export type Change = {
   id: string;
+  version: number;
   trefferId: string;
   trefferName: string;
   group: ChangeGroup;

@@ -954,7 +954,7 @@
   "search_invalid_transition": "Das Programm wurde abgelehnt. Die Änderung kann nicht angenommen werden.",
   "search_condition_limit": "Das Programm hat bereits die maximale Zahl an Bedingungen.",
   "search_pause_invalid": "Der Suchstatus ließ sich nicht ändern. Lade den aktuellen Stand und versuch es erneut.",
-  "search_change_stale": "Der Vorschlag ist veraltet, wurde ersetzt oder bereits entschieden. Prüfe den aktuellen Stand.",
+  "search_change_stale": "Der Vorschlag ist veraltet, wurde inzwischen geändert oder bereits entschieden. Prüfe den aktuellen Stand.",
   "history_change_proposed": "Änderung vorgeschlagen",
   "history_change_accepted": "Änderung angenommen",
   "history_change_rejected": "Änderung verworfen",

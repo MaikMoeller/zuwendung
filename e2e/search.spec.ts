@@ -84,10 +84,11 @@ const seed = async (page: Page) => {
       },
     },
   });
-  await call("aenderung_vorschlagen", {
+  const fundingType = {
     ...proof,
     change: { group: "foerderart", value: { fundingType: "Sachmittel" } },
-  });
+  };
+  await call("aenderung_vorschlagen", fundingType);
   await call("aenderung_vorschlagen", {
     ...proof,
     change: { group: "bedingung_neu", value: condition },
@@ -95,19 +96,21 @@ const seed = async (page: Page) => {
   const order = await call("suchauftrag_lesen", {});
   const entry = order.sources.find((row: { url: string }) => row.url === source);
   await call("quellen_melden", {
-    sources: [{ id: entry.id, result: "geaendert", hash: "beispielhash" }],
+    sources: [{ id: entry.id, result: "geaendert", hash: "a".repeat(64) }],
   });
   await call("suchlauf_melden", {
     parts: ["export_bund"],
     numbers: { newPrograms: 0, changes: 3, sources: 1, ratings: 0 },
     remark: "Richtlinie geprüft.",
   });
-  return { caseId: String(akteId), trefferId };
+  const newProof = () =>
+    call("aenderung_vorschlagen", { ...fundingType, passage: "Merkblatt, Seite 2" });
+  return { caseId: String(akteId), trefferId, newProof };
 };
 
 test("Suchlauf prüfen und Änderungen entscheiden", async ({ page }) => {
   await setUp(page);
-  const { caseId, trefferId } = await seed(page);
+  const { caseId, trefferId, newProof } = await seed(page);
   const search = page.getByRole("navigation").getByRole("link", { name: "Suche", exact: true });
   await search.click();
   const changes = section(page, "Offene Änderungen");
@@ -160,6 +163,10 @@ test("Suchlauf prüfen und Änderungen entscheiden", async ({ page }) => {
   await changes
     .getByRole("textbox", { name: "Grund für das Verwerfen (freiwillig)" })
     .fill("Die Richtlinie gilt für einen anderen Fonds.");
+  await newProof();
+  await changes.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(changes.getByRole("alert")).toContainText("inzwischen geändert");
+  await expect(changes.getByText("Merkblatt, Seite 2", { exact: true })).toBeVisible();
   await changes.getByRole("button", { name: "Verwerfen" }).click();
   await expect(changes.getByText("Es gibt keine offenen Änderungen.")).toBeVisible();
   const history = section(page, "Verlauf");
@@ -184,12 +191,18 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
   await sources.getByRole("button", { name: `${source} löschen` }).click();
   await expect(sources.getByRole("alert")).toContainText("Ein Programm nutzt diese Quelle.");
   await sources.getByRole("button", { name: "Quelle hinzufügen" }).click();
+  const first = "https://example.invalid/erste-quelle";
   const other = "https://example.invalid/weitere-quelle";
-  await sources.getByLabel("Adresse der Quelle").fill(other);
+  await sources.getByLabel("Adresse der Quelle").fill(first);
   await sources
     .getByRole("combobox", { name: "Fördergeber", exact: true })
     .selectOption({ label: funder });
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
+  await sources.getByRole("button", { name: `${first} ändern` }).click();
+  await sources.getByLabel("Adresse der Quelle").fill(other);
+  await sources.getByRole("button", { name: "Quelle speichern" }).click();
+  await expect(sources.getByRole("link", { name: first })).toHaveCount(0);
+  await expect(sources.getByRole("heading", { name: "Quellen", exact: true })).toBeFocused();
   const giver = sources
     .getByRole("listitem")
     .filter({ has: page.getByRole("link", { name: other }) })

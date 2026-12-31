@@ -38,7 +38,7 @@ const Review = (props: { change: Change; action: WorkAction }) => {
     const done = await props.action.send(
       `/suche/aenderungen/${encodeURIComponent(props.change.id)}/${choice}`,
       "POST",
-      reason ? { reason } : {},
+      { version: props.change.version, ...(reason && { reason }) },
       { errors: choice === "annehmen" ? acceptErrors : proposalErrors },
       choice === "annehmen" ? m.search_accepted() : m.search_rejected(),
     );

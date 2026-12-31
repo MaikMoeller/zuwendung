@@ -954,7 +954,7 @@
   "search_invalid_transition": "The programme has been rejected, so this change cannot be accepted.",
   "search_condition_limit": "The programme already has the maximum number of conditions.",
   "search_pause_invalid": "The search state could not be changed. Reload the current state and try again.",
-  "search_change_stale": "The proposal is outdated, has been replaced, or has already been decided. Check the current state.",
+  "search_change_stale": "The proposal is outdated, has been changed, or has already been decided. Check the current state.",
   "history_change_proposed": "Change proposed",
   "history_change_accepted": "Change accepted",
   "history_change_rejected": "Change discarded",

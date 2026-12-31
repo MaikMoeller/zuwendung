@@ -58,7 +58,8 @@ export const SourceForm = (props: {
         creating: !current,
       },
     );
-    if (done && !form.dirty()) props.close();
+    // A new address makes it another source, so the one edited here is gone.
+    if (done && (props.source?.id !== current?.id || !form.dirty())) props.close();
   };
   return (
     <form
