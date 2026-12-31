@@ -16,7 +16,7 @@
 2. Treffer und Akten in der Oberfläche ([Auftrag](pakete/02-treffer-und-akten.md))
 3. MCP mit getrennten Rechten für Suche und Schreiben ([Auftrag](pakete/03-mcp.md))
 4. Antrag, Freigabe, Versand, Portalpaket ([Auftrag](pakete/04-antrag-versand.md))
-5. Fristen, Aufgaben, E-Mails
+5. Fristen, Aufgaben, E-Mails ([Auftrag](pakete/05-fristen-aufgaben-emails.md))
 6. CSV-Import, Belege, Bericht als PDF
 7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung
 8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht
@@ -30,7 +30,7 @@ Stand der Planung vom 31.12.2026. Die Umsetzung erfolgt jeweils im genannten Pak
 
 ### Paket 5 und 6
 
-- Paket 5 bündelt neue Treffer und Fristen der nächsten drei Monate in einer Wochenmail. Ein Kalender-Abo
+- Paket 5 bündelt neue Treffer und Fristen der nächsten drei Monate in einer Wochenmail. Ein Vereinskalender
   und Hinweise auf Friständerungen ergänzen die Erinnerungen. Automatische Änderungen aus der Suche kommen ab Paket 8.
 - Paket 6 ordnet Berichts- und Nachweispflichten den Belegen und Berichten zu. Ab Paket 7 werden diese Pflichten
   schon bei der Förderprüfung erfasst und nach Bewilligung mit dem Bescheid abgeglichen. Bestätigte Termine
