@@ -1,0 +1,14 @@
+Zuwendung
+Copyright (C) 2026 Maik Möller and contributors
+
+Zuwendung is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License, version 3, as published by the Free Software
+Foundation (see LICENSE). It comes without any warranty.
+
+Based on Soll
+-------------
+
+Parts of Zuwendung are adapted from Soll by Tristan Teufel and contributors
+(https://github.com/Speicherstadt/soll), Copyright (C) 2026 Tristan Teufel and contributors,
+AGPL-3.0-only. Under section 7(b) of the license, the attribution "Soll by Tristan Teufel"
+with the link above must be preserved in the Appropriate Legal Notices the app displays.
