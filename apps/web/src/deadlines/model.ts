@@ -11,7 +11,7 @@ export const filterRows = (rows: Row[], person: string | undefined) => {
   return rows.filter((row) => (row.assignee?.id ?? nobody) === person);
 };
 
-type Dated = { name: string; id: string; deadline: string | null };
+type DatedLead = { name: string; id: string; deadline: string | null };
 export type Upcoming = {
   group: "treffer" | "akten";
   id: string;
@@ -20,31 +20,26 @@ export type Upcoming = {
   day: string;
 };
 
-/** The next dates of leads, cases and their entries. Cases already carry their application date. */
-export const upcoming = (
-  records: { leads: Dated[]; cases: Dated[] },
-  rows: Row[],
-  today: string,
-  limit = 5,
-): Upcoming[] => {
-  const own = (group: Upcoming["group"], list: Dated[]) =>
-    list.map((row) => ({
-      group,
-      id: row.id,
-      name: row.name,
-      title: null,
-      day: row.deadline ?? "",
-    }));
-  const entries = rows
-    .filter((row) => row.kind !== "antragsfrist")
-    .map((row) => ({
-      group: "akten" as const,
-      id: row.akteId,
-      name: row.akteName,
-      title: row.title,
-      day: row.due ?? "",
-    }));
-  return [...own("treffer", records.leads), ...own("akten", records.cases), ...entries]
+/**
+ * The next dates of leads and of the open rows. Only the rows know which application dates
+ * still count.
+ */
+export const upcoming = (leads: DatedLead[], rows: Row[], today: string, limit = 5): Upcoming[] => {
+  const found = leads.map((lead) => ({
+    group: "treffer" as const,
+    id: lead.id,
+    name: lead.name,
+    title: null,
+    day: lead.deadline ?? "",
+  }));
+  const open = rows.map((row) => ({
+    group: "akten" as const,
+    id: row.akteId,
+    name: row.akteName,
+    title: row.title,
+    day: row.due ?? "",
+  }));
+  return [...found, ...open]
     .filter((row) => row.day >= today)
     .sort((first, second) => first.day.localeCompare(second.day))
     .slice(0, limit);

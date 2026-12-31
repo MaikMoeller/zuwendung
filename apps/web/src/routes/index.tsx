@@ -9,12 +9,7 @@ import { m } from "../paraglide/messages.js";
 const Home = () => {
   const context = Route.useRouteContext();
   const data = Route.useLoaderData();
-  const next = () =>
-    upcoming(
-      { leads: data().leads.rows, cases: data().cases.rows },
-      data().schedule.rows,
-      data().leads.today,
-    );
+  const next = () => upcoming(data().leads.rows, data().schedule.rows, data().leads.today);
 
   return (
     <>

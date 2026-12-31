@@ -28,23 +28,28 @@ it("filters by person, also by nobody", () => {
   expect(ids("gone")).toEqual([]);
 });
 
-it("merges entries into the next dates without repeating the application date", () => {
-  const records = {
-    leads: [{ id: "l", name: "Treffer", deadline: "2027-03-01" }],
-    cases: [{ id: "a", name: "Testwiese", deadline: "2027-02-01" }],
-  };
+it("takes application dates only from the open rows", () => {
+  const leads = [{ id: "l", name: "Treffer", deadline: "2027-03-01" }];
   const rows = [
-    row("application", { kind: "antragsfrist", title: null }),
+    row("application", { kind: "antragsfrist", title: null, due: "2027-02-01" }),
     row("task", { kind: "aufgabe", due: "2027-01-15" }),
     row("past", { due: "2026-12-01" }),
     row("undated", { kind: "aufgabe", due: null }),
   ];
-  expect(upcoming(records, rows, "2027-01-01").map(({ day, title }) => [day, title])).toEqual([
+  expect(upcoming(leads, rows, "2027-01-01").map(({ day, title }) => [day, title])).toEqual([
     ["2027-01-15", "task"],
     ["2027-02-01", null],
     ["2027-03-01", null],
   ]);
-  expect(upcoming(records, rows, "2027-01-01", 1)).toHaveLength(1);
+  expect(upcoming(leads, rows, "2027-01-01", 1)).toHaveLength(1);
+});
+
+it("leaves out a submitted case, which has no open application date", () => {
+  const rows = [row("report", { akteId: "submitted", title: "Bericht" })];
+  expect(upcoming([], rows, "2027-01-01").map(({ id, title }) => [id, title])).toEqual([
+    ["submitted", "Bericht"],
+  ]);
+  expect(upcoming([], [], "2027-01-01")).toEqual([]);
 });
 
 const empty = { granted: "", date: "", reference: "  ", periodFrom: "", periodTo: "" };
