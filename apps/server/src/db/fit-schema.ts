@@ -108,6 +108,8 @@ export const assessment = sqliteTable(
     state: text({ enum: proposalStates }).notNull(),
     conditionVersion: integer("condition_version").notNull(),
     subjectVersion: integer("subject_version").notNull(),
+    /** What the search could see of club or idea then. Empty for ratings before package 8. */
+    searchStamp: text("search_stamp"),
     authorName: text("author_name").notNull(),
     accessName: text("access_name"),
     assessedAt: integer("assessed_at").notNull(),

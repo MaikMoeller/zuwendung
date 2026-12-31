@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** Givers and ideas. Programmes and cases point here, so this file imports no other schema. */
-export type GiverSource = { url: string; checkedOn: string | null; nextCheckOn: string | null };
 export type GiverPerson = { name: string; role: string; email: string; phone: string };
 export type GiverContact = { date: string; who: string; what: string };
 
@@ -13,7 +12,8 @@ export const giver = sqliteTable(
     name: text().notNull(),
     focus: text().notNull().default(""),
     region: text().notNull().default(""),
-    sources: text({ mode: "json" }).$type<GiverSource[]>().notNull().default([]),
+    /** Empty since package 8, sources have a table of their own. */
+    sources: text({ mode: "json" }).$type<never[]>().notNull().default([]),
     persons: text({ mode: "json" }).$type<GiverPerson[]>().notNull().default([]),
     contacts: text({ mode: "json" }).$type<GiverContact[]>().notNull().default([]),
     version: integer().notNull().default(1),
