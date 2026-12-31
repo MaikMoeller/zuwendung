@@ -71,7 +71,9 @@ it("asks about proposed conditions and ratings and blocks the approval until ans
   // Even a proposed exclusion rules nothing out before a person has confirmed it.
   const { assessment } = await propose("bewertung_vorschlagen", {
     conditionId: condition.id,
+    conditionVersion: condition.contentVersion,
     ideaId: idea.id,
+    subjectStamp: await f.stamp(token, idea.id),
     rating: "nicht_erfuellt",
     reason: "Passt nicht",
   });

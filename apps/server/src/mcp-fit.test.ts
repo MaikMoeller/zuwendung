@@ -67,7 +67,7 @@ const prepare = async () => {
 };
 
 const newLead = { ...funding, name: "Neuer Fonds", sourceUrl: "https://example.invalid/neu" };
-const parts = (ideaId: string) => ({
+const parts = (ideaId: string, subjectStamp = "0") => ({
   ...newLead,
   fundingRate: 80,
   conditions: [
@@ -75,7 +75,7 @@ const parts = (ideaId: string) => ({
       kind: "projekt",
       text: "Nur Bildung",
       source: "Abschnitt 2",
-      assessments: [{ ideaId, rating: "erfuellt", reason: "Passt" }],
+      assessments: [{ ideaId, subjectStamp, rating: "erfuellt", reason: "Passt" }],
     },
   ],
   documents: [{ name: "Satzung", source: "Abschnitt 3" }],
@@ -105,12 +105,16 @@ const clean = (f: Awaited<ReturnType<typeof prepare>>, answer: unknown) => {
 it("never tells the search anything internal, also not in errors and duplicates", async () => {
   const f = await prepare();
   const call = (name: string, args?: object) => f.tool(f.search.token, name, args);
+  const stamp = expect.any(String);
   const profile = await call("profil_lesen");
   expect(profile.structuredContent).toEqual({
+    stamp,
     fields: [{ field: "rechtsform", text: "Verein" }],
   });
   const ideas = await call("ideen_lesen");
-  expect(ideas.structuredContent).toEqual({ rows: [{ id: f.open.id, title: "Sternwarte" }] });
+  expect(ideas.structuredContent).toEqual({
+    rows: [{ id: f.open.id, stamp, title: "Sternwarte" }],
+  });
   const listed = await call("treffer_lesen");
   const [row] = listed.structuredContent.rows;
   expect(row.conditions).toEqual([
@@ -118,6 +122,7 @@ it("never tells the search anything internal, also not in errors and duplicates"
   ]);
   for (const key of ["giverId", "assessments", "priority", "ideas", "akten"])
     expect(row).not.toHaveProperty(key);
+  const seen = await f.stamp(f.search.token, f.open.id);
   const answers = [
     profile,
     ideas,
@@ -125,8 +130,8 @@ it("never tells the search anything internal, also not in errors and duplicates"
     await call("treffer_anlegen", { ...funding, name: "Offener Fonds" }),
     await call("treffer_anlegen", { ...newLead, documents: [{ name: "A", fileId: "proof" }] }),
     await call("treffer_anlegen", parts("unknown")),
-    await call("treffer_anlegen", parts(f.open.id)),
-    await call("treffer_anlegen", parts(f.open.id)),
+    await call("treffer_anlegen", parts(f.open.id, seen)),
+    await call("treffer_anlegen", parts(f.open.id, seen)),
     await call("treffer_lesen"),
   ];
   for (const answer of answers) clean(f, answer);
@@ -149,7 +154,18 @@ it("writes a new programme with all its parts or nothing and only as proposals",
   expect(tables(f)).toEqual(archived);
   expect(archived.slice(0, 5)).toEqual(before.slice(0, 5));
   await read(f.api(`/ideen/${f.open.id}/archivieren`, "POST", { version: 3, archived: false }));
-  const { id } = (await call(parts(f.open.id))).structuredContent.row;
+  const seen = await f.stamp(f.search.token, f.open.id);
+  // What the search cannot see does not concern it, a released text it has not read does.
+  f.sqlite.run("UPDATE idea SET goal = 'Intern' WHERE id = ?", [f.open.id]);
+  expect(await f.stamp(f.search.token, f.open.id)).toBe(seen);
+  f.sqlite.run("UPDATE idea SET title = 'Neue Sternwarte' WHERE id = ?", [f.open.id]);
+  const unread = tables(f);
+  expect((await call(parts(f.open.id, seen))).structuredContent).toMatchObject({
+    error: "stale_version",
+  });
+  expect(tables(f)).toEqual(unread);
+  const current = await f.stamp(f.search.token, f.open.id);
+  const { id } = (await call(parts(f.open.id, current))).structuredContent.row;
   const fit = await f.passung(id);
   expect(fit.ideas).toMatchObject([{ id: f.open.id }]);
   expect(fit.conditions[0]).toMatchObject({
@@ -177,7 +193,14 @@ it("lets the writing right propose without touching confirmed entries", async ()
   expect(condition).toMatchObject({ state: "vorschlag", accessName: "Testzugang" });
   const edit = { ...change, conditionId: condition.id };
   expect((await call("bedingung_vorschlagen", edit)).condition).toMatchObject({ text: "Neu" });
-  const rating = { trefferId, conditionId: condition.id, rating: "unklar", reason: "Offen" };
+  const rating = {
+    trefferId,
+    conditionId: condition.id,
+    conditionVersion: 2,
+    subjectStamp: await f.stamp(f.write.token, f.hidden.id),
+    rating: "unklar",
+    reason: "Offen",
+  };
   expect(await call("bewertung_vorschlagen", { ...rating, ideaId: "unknown" })).toMatchObject({
     error: "not_found",
   });
@@ -192,6 +215,24 @@ it("lets the writing right propose without touching confirmed entries", async ()
   const caseRead = await call("akte_lesen", { id: f.akte.id });
   expect(caseRead.row).not.toHaveProperty("giverId");
   expect(caseRead.row).not.toHaveProperty("ideaId");
+});
+
+it("tells nothing about the state of a linked proof", async () => {
+  const f = await prepare();
+  f.sqlite.run("UPDATE application_file SET valid_until = '2020-01-01' WHERE id = 'proof'");
+  f.sqlite.run(
+    "INSERT INTO application_file (id, name, type, content, valid_until) VALUES ('plain', 'Satzung', 'application/pdf', x'01', '2020-01-01')",
+  );
+  for (const fileId of ["proof", "plain"]) {
+    const body = { name: `Unterlage ${fileId === "proof" ? "A" : "B"}`, source: "S", fileId };
+    await read(f.api(`/treffer/${f.leadId}/unterlagen`, "POST", body), 201);
+  }
+  const args = { trefferId: f.leadId };
+  const { documents } = (await f.tool(f.write.token, "passung_lesen", args)).structuredContent;
+  expect(documents).toEqual([
+    { name: "Unterlage A", source: "S", status: null },
+    { name: "Unterlage B", source: "S", status: "abgelaufen" },
+  ]);
 });
 
 it("offers no tool for contacts, proofs, release, confirmation, pursuit or matching", async () => {

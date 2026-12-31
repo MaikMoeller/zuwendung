@@ -20,6 +20,7 @@ export const limits = {
   ideas: 200,
   links: 20,
   conditions: 50,
+  ratings: 200,
   documents: 50,
   duties: 50,
   aliases: 30,

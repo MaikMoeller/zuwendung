@@ -78,6 +78,7 @@ const Adopt = (props: Props) => {
     const body = { ...fields, due: due || null, includeReceipts: receipts === "ja", version };
     const target = heading(props.duty);
     const options = {
+      conflict: form.conflict,
       settle: () => form.settle(sent),
       errors: { duplicate: m.matching_duplicate },
     };

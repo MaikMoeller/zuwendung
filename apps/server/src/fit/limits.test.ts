@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
+import { maxMcpBodyBytes } from "../mcp/routes.ts";
+import { funding } from "../mcp-test-fixture.ts";
 import { limits } from "./input.ts";
+import { createLead } from "./intake-input.ts";
 import { fitFixture, read } from "./test-fixture.ts";
 
 /** Three bytes per counted character, the most a text from a form can take. */
@@ -103,4 +106,45 @@ it("accepts programme details filled to their limits and still refuses huge bodi
   await read(f.api(adopt, "POST", body), 201);
   const huge = await f.api("/ideen", "POST", { title: "Test", problem: full(100_000) });
   expect(huge.status).toBe(413);
+});
+
+it("accepts a programme an assistant fills to its limits", async () => {
+  const f = await fitFixture();
+  const { token } = await f.issue("suche");
+  const subjectStamp = await f.stamp(token, null);
+  const text = { source: full(500) };
+  const rating = { ideaId: null, subjectStamp, rating: "unklar", reason: full(1000) };
+  const conditions = numbered(limits.conditions, () => ({
+    ...text,
+    kind: "verein",
+    text: full(1000),
+    assessments: Array.from({ length: limits.ratings / limits.conditions }, () => rating),
+  }));
+  const lead = {
+    ...funding,
+    name: full(200),
+    giver: full(200),
+    rationale: full(1000),
+    eligibleCosts: full(2000),
+    reportingDuties: full(2000),
+    ownShare: full(1000),
+    fundingType: full(500),
+    conditions,
+    documents: numbered(limits.documents, () => ({ ...text, name: full(200) })),
+    duties: numbered(limits.duties, () => ({
+      ...text,
+      kind: "zwischenbericht",
+      title: full(200),
+      timing: full(500),
+      requirements: full(5000),
+      includeReceipts: false,
+    })),
+  };
+  expect(new TextEncoder().encode(JSON.stringify(lead)).byteLength).toBeLessThan(maxMcpBodyBytes);
+  const result = await f.tool(token, "treffer_anlegen", lead);
+  expect(result.structuredContent.row.duties).toHaveLength(limits.duties);
+  // One rating more than a single call may carry.
+  const [first, ...rest] = conditions;
+  const more = { ...first, assessments: [...(first?.assessments ?? []), rating] };
+  expect(createLead.safeParse({ ...lead, conditions: [more, ...rest] }).success).toBe(false);
 });

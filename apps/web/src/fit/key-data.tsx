@@ -116,9 +116,8 @@ const KeyForm = (props: Props & { close: () => void }) => {
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
-    // A jaehrlich or window rule without its date would be dropped without a word.
-    if ((sent.kind === "jaehrlich" || sent.kind === "fenster") && !sent.deadline)
-      return void action.setError(m.deadline_date_needed());
+    // A kind without its date would be stored as unclear without a word.
+    if (dated(sent.kind) && !sent.deadline) return void action.setError(m.deadline_date_needed());
     const invalid = invalidNumber(sent);
     if (invalid)
       return void action.setError(invalid === "rate" ? m.key_rate_error() : m.key_effort_error());

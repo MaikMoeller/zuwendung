@@ -3,7 +3,8 @@ import { Hono } from "hono";
 import { type Access, type AccessService, accessBearer } from "../accesses.ts";
 import { mcpServer, reportMcpError, type Tools } from "./server.ts";
 
-export const maxMcpBodyBytes = 256 * 1024;
+/** Room for the largest programme `treffer_anlegen` accepts, a test holds both together. */
+export const maxMcpBodyBytes = 2 * 1024 * 1024;
 const minute = 60_000;
 const maxRequests = 120;
 

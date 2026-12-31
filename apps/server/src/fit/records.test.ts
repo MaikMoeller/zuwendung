@@ -48,8 +48,9 @@ it("links no idea when an assistant's rating cannot be stored", async () => {
   const idea = await f.idea("Lose Idee");
   const { token } = await f.issue("schreiben");
   for (const conditionId of [club.id, "unknown"]) {
-    const args = { trefferId: lead, conditionId, ideaId: idea.id };
-    const rating = { ...args, rating: "erfuellt", reason: "Passt" };
+    const subjectStamp = await f.stamp(token, idea.id);
+    const args = { trefferId: lead, conditionId, conditionVersion: 1, ideaId: idea.id };
+    const rating = { ...args, subjectStamp, rating: "erfuellt", reason: "Passt" };
     const answer = await f.tool(token, "bewertung_vorschlagen", rating);
     expect(answer.structuredContent).toHaveProperty("error");
   }

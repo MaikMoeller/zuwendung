@@ -8,18 +8,9 @@ import type { Actor } from "../payments/common.ts";
 import { findActor } from "../protocol.ts";
 import { insertLead } from "../treffer.ts";
 import { insertCondition, storeRating } from "./conditions.ts";
-import { findIdea, releasedIdeas } from "./ideas.ts";
 import type { createLead, rating } from "./intake-input.ts";
 import { insertDocument, insertDuty, linkIdea } from "./program.ts";
-
-/** The search sees an idea with a released field, the writing right every idea in use. */
-export type Right = "suche" | "schreiben";
-
-const visible = (db: WriteDb, right: Right, ideaId: string) => {
-  if (right === "suche") return releasedIdeas(db).some((entry) => entry.id === ideaId);
-  const idea = findIdea(db, ideaId);
-  return idea !== undefined && idea.archivedAt === null;
-};
+import { type Right, subjectStamp } from "./stamp.ts";
 
 export type Proposer = { right: Right; accessName: string };
 
@@ -30,11 +21,14 @@ export const proposeRating = (
   timestamp: number,
   trefferId: string,
   conditionId: string,
-  values: z.infer<typeof rating>,
+  { subjectStamp: read, ...values }: z.infer<typeof rating> & { conditionVersion: number },
   { right, accessName }: Proposer,
 ) => {
+  const stamp = subjectStamp(db, right, values.ideaId);
+  if (stamp === null) return { error: "not_found" as const };
+  // It has read contents somebody changed since, so its rating would count for unseen ones.
+  if (stamp !== read) return { error: "stale_version" as const };
   if (values.ideaId !== null) {
-    if (!visible(db, right, values.ideaId)) return { error: "not_found" as const };
     // Checked before linking, because a refused rating must not leave the idea behind.
     const rated = db
       .select({ kind: condition.kind })
@@ -77,7 +71,8 @@ const addParts = (
     for (const values of assessments) {
       if ((fields.kind === "verein") !== (values.ideaId === null))
         throw abort({ error: "invalid_input" });
-      must(proposeRating(db, actor, timestamp, trefferId, condition.id, values, proposer));
+      const seen = { ...values, conditionVersion: condition.contentVersion };
+      must(proposeRating(db, actor, timestamp, trefferId, condition.id, seen, proposer));
     }
   }
   for (const document of documents)

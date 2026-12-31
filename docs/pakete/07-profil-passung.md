@@ -96,6 +96,10 @@ Anfang an bekannt und werden nach der Bewilligung mit dem Bescheid abgeglichen.
   `prioritaet_vorschlagen`, `programmpflicht_anlegen`.
 - Kontakte, Nachweise, Freigeben, Bestätigen, Verfolgen, Zusammenführen und Abgleich sind über MCP auch intern nicht
   erreichbar. Eine Bewertung für eine Idee, die der Zugang nicht sieht, antwortet wie eine unbekannte.
+- Profil und Ideen tragen beim Lesen einen `stamp` über genau die Texte, die der Zugang sieht. Eine Bewertung nennt ihn,
+  bei bestehenden Bedingungen auch deren `contentVersion`. Hat sich der Inhalt geändert, antwortet sie `stale_version`.
+- `passung_lesen` nennt bei einer Unterlage, die mit einem Gemeinnützigkeitsnachweis verknüpft ist, keinen Status.
+- Anfragen dürfen bis 2 MiB groß sein, `treffer_anlegen` nimmt höchstens 200 Bewertungen je Aufruf.
 
 ## Nicht in diesem Paket
 

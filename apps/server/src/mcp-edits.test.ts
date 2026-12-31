@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { maxMcpBodyBytes } from "./mcp/routes.ts";
 import { configured, funding, list } from "./mcp-test-fixture.ts";
 
 const { sourceUrl, checkedAt } = funding;
@@ -75,7 +76,7 @@ it("forbids caching of every answer and builds the endpoint only once", async ()
     [401, await f.rpc()(list)],
     [403, await f.rpc(token, undefined, { origin: "https://foreign.invalid" })(list)],
     [405, await f.app.request("/mcp", { headers: { authorization: `Bearer ${token}` } })],
-    [413, await f.rpc(token)(" ".repeat(256 * 1024 + 1))],
+    [413, await f.rpc(token)(" ".repeat(maxMcpBodyBytes + 1))],
   ] as const;
   for (const [status, response] of answers) {
     expect(response.status).toBe(status);

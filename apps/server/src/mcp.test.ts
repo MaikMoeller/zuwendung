@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { maxMcpBodyBytes } from "./mcp/routes.ts";
 import { configured, funding, list } from "./mcp-test-fixture.ts";
 
 const searchTools = ["ideen_lesen", "profil_lesen", "treffer_anlegen", "treffer_lesen"];
@@ -191,7 +192,7 @@ it("rejects foreign origins, batches and excessive bodies and limits each token 
     403,
   );
   expect((await accepted([list])).status).toBe(400);
-  const limit = 256 * 1024;
+  const limit = maxMcpBodyBytes;
   expect((await accepted(JSON.stringify(list).padEnd(limit))).status).toBe(200);
   expect((await accepted(" ".repeat(limit + 1))).status).toBe(413);
   const bytes = new Uint8Array(limit + 1);
@@ -209,7 +210,7 @@ it("rejects foreign origins, batches and excessive bodies and limits each token 
   });
   expect(streamed.status).toBe(413);
   expect(
-    (await f.rpc(token, undefined, { "content-length": String(256 * 1024 + 1) })(list)).status,
+    (await f.rpc(token, undefined, { "content-length": String(limit + 1) })(list)).status,
   ).toBe(413);
 
   const other = await f.issue("suche");

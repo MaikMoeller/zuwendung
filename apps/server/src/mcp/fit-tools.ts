@@ -9,6 +9,7 @@ import { intake, proposeRating } from "../fit/intake.ts";
 import { type createLead, rating } from "../fit/intake-input.ts";
 import { releasedProfile } from "../fit/profile.ts";
 import { programService } from "../fit/program.ts";
+import { ideaStamp, profileStamp } from "../fit/stamp.ts";
 import { reason, version } from "../funding-input.ts";
 import { write } from "../payments/common.ts";
 import { fullIdeas, fullProfile, programFit } from "./fit-views.ts";
@@ -32,7 +33,11 @@ const conditionProposal = z
       ? value.kind !== undefined && value.version === undefined
       : value.kind === undefined && value.version !== undefined,
   );
-const ratingProposal = rating.extend({ trefferId, conditionId: id });
+const ratingProposal = rating.extend({
+  trefferId,
+  conditionId: id,
+  conditionVersion: version.describe("contentVersion aus passung_lesen"),
+});
 const priorityProposal = z.strictObject({ trefferId, priority: z.enum(priorities), reason });
 const duty = z.strictObject({ trefferId, ...dutyShape });
 
@@ -68,8 +73,13 @@ export const searchFitTools = (db: Db, now: () => number) => {
       const matches = result.matches.filter((match) => match.group === "treffer");
       return { error: "duplicate", matches };
     },
-    readProfile: () => ({ fields: releasedProfile(db) }),
-    listIdeas: () => ({ rows: releasedIdeas(db) }),
+    readProfile: () => {
+      const fields = releasedProfile(db);
+      return { stamp: profileStamp(fields), fields };
+    },
+    listIdeas: () => ({
+      rows: releasedIdeas(db).map((row) => ({ ...row, stamp: ideaStamp(row) })),
+    }),
   });
 };
 
@@ -134,7 +144,7 @@ export const registerWritingFitTools = (register: Register, actions: WritingFitA
   );
   register(
     "bewertung_vorschlagen",
-    "Schlägt eine Bewertung vor. Vereinsbedingungen ohne ideaId, Projektbedingungen mit ideaId. Die Idee wird dabei verknüpft.",
+    "Schlägt eine Bewertung vor. Vereinsbedingungen ohne ideaId, Projektbedingungen mit ideaId. Nenne den gelesenen Stand mit conditionVersion und subjectStamp. Die Idee wird dabei verknüpft.",
     ratingProposal,
     false,
     actions.proposeRating,

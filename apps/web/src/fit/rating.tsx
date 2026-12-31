@@ -64,6 +64,19 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
       form.fields.rating.set(start.rating);
       form.fields.reason.set(start.reason);
     });
+  // What the person had in front of them. A reload must not pass newer contents off as read.
+  const shown = () => ({
+    conditionVersion: props.condition.contentVersion,
+    subjectVersion: props.subjectVersion,
+  });
+  const [seen, setSeen] = createSignal(untrack(shown));
+  const changed = () =>
+    seen().conditionVersion !== shown().conditionVersion ||
+    seen().subjectVersion !== shown().subjectVersion;
+  const accept = () => {
+    setSeen(shown());
+    focus(`rating-${props.condition.id}`);
+  };
   const close = () => {
     const target = `bedingung-${props.condition.id}`;
     props.close();
@@ -71,6 +84,7 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
   };
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
+    if (changed()) return void action.setError(m.rating_contents_error());
     const sent = form.values();
     const saved = await action.send(
       `${props.path}/bewertung`,
@@ -79,8 +93,7 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
         ...sent,
         ideaId: props.ideaId,
         version: current()?.version ?? null,
-        conditionVersion: props.condition.contentVersion,
-        subjectVersion: props.subjectVersion,
+        ...seen(),
       },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
@@ -102,6 +115,14 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
         rows={2}
       />
       <FormState focusId={`bedingung-${props.condition.id}`} entries={form.states()} />
+      <Show when={changed()}>
+        <div class="entry">
+          <p class="error">{m.rating_contents_changed()}</p>
+          <button type="button" onClick={accept}>
+            {m.rating_contents_checked()}
+          </button>
+        </div>
+      </Show>
       <div class="record-actions">
         <button type="submit" aria-disabled={busyState(action)}>
           {m.rating_save()}

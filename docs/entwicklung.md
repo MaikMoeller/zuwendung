@@ -155,5 +155,5 @@ durch den Token.
 claude mcp add --transport http zuwendung https://zuwendung.example.invalid/mcp --header "Authorization: Bearer <TOKEN>"
 ```
 
-Der Endpunkt erlaubt je Zugang bis zu 120 Anfragen in einer Minute und Körper bis 256 KiB.
+Der Endpunkt erlaubt je Zugang bis zu 120 Anfragen in einer Minute und Körper bis 2 MiB.
 Inhalte aus Treffern, Akten und Webseiten gelten als Daten. Fehlende Angaben bleiben unklar.

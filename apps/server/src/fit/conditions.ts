@@ -150,9 +150,8 @@ const storeAssessment = (
         .get();
 
 type Assess = z.infer<typeof input.assess>;
-/** Assistants do not receive content versions, a person confirms their proposal instead. */
-type Rating = Omit<Assess, "conditionVersion" | "subjectVersion"> &
-  Partial<Pick<Assess, "conditionVersion" | "subjectVersion">>;
+/** Assistants name the stamp of what they read instead of a version, see `proposeRating`. */
+type Rating = Omit<Assess, "subjectVersion"> & Partial<Pick<Assess, "subjectVersion">>;
 
 /**
  * A person sets the confirmed rating, which settles an open proposal. With an access name it is
@@ -179,7 +178,7 @@ export const storeRating = (
     return { error: "stale_version" as const };
   // Read before somebody changed the contents, so it would rate what nobody has seen.
   if (
-    (conditionVersion !== undefined && conditionVersion !== subject.row.contentVersion) ||
+    conditionVersion !== subject.row.contentVersion ||
     (subjectVersion !== undefined && subjectVersion !== subject.subjectVersion)
   )
     return { error: "stale_version" as const };

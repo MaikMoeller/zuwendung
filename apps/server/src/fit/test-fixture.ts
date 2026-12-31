@@ -52,5 +52,12 @@ export const fitFixture = async () => {
       subjectVersion: (entry?.subjectVersion ?? view.profileVersion) as number,
     };
   };
-  return { ...f, seen, userId: user.id, lead, idea, linked, condition, passung };
+  /** The stamp of the profile or an idea, as an access reads it before rating. */
+  const stamp = async (token: string, ideaId: string | null): Promise<string> => {
+    const name = ideaId === null ? "profil_lesen" : "ideen_lesen";
+    const { structuredContent } = await f.tool(token, name);
+    if (ideaId === null) return structuredContent.stamp;
+    return structuredContent.rows.find(({ id }: { id: string }) => id === ideaId).stamp;
+  };
+  return { ...f, seen, stamp, userId: user.id, lead, idea, linked, condition, passung };
 };

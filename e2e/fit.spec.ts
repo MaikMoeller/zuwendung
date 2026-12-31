@@ -162,10 +162,39 @@ const rate = async (page: Page) => {
   await expect(fit.getByText("Seit der Bewertung geändert")).toBeVisible();
 };
 
+/** Contents changed under an open rating count only after the person has read them. */
+const rateChanged = async (page: Page) => {
+  const fit = section(page, "Passung");
+  await fit.getByRole("button", { name: "Bewertung ändern" }).click();
+  const rating = fit.getByRole("form", { name: `Bewertung zu „${condition} heute“` });
+  await rating.getByRole("textbox", { name: "Begründung" }).fill("Neu gelesen.");
+  const { version } = (await (await page.request.get("/api/profil")).json()).fields.find(
+    ({ field }: { field: string }) => field === "sitz",
+  );
+  const data = { version, text: "Beispielort" };
+  expect((await page.request.put("/api/profil/felder/sitz", { headers, data })).ok()).toBe(true);
+  const save = rating.getByRole("button", { name: "Bewertung speichern" });
+  await save.click();
+  await expect(rating.getByText("haben sich geändert, seit du")).toBeVisible();
+  // A second click must not pass the reloaded contents off as read.
+  await save.click();
+  await expect(rating.getByRole("alert")).toContainText("Bestätige zuerst");
+  await expect(rating.getByRole("textbox", { name: "Begründung" })).toHaveValue("Neu gelesen.");
+  await axe(page);
+  await rating.getByRole("button", { name: "Ich habe den neuen Stand gelesen" }).click();
+  await save.click();
+  await expect(rating).toBeHidden();
+  await expect(fit.getByText("Neu gelesen.")).toBeVisible();
+  await expect(fit.getByText("Seit der Bewertung geändert")).toBeHidden();
+};
+
 const describeProgram = async (page: Page) => {
   const key = section(page, "Eckdaten");
   await key.getByRole("button", { name: "Eckdaten bearbeiten" }).click();
   await key.getByRole("textbox", { name: "Förderart" }).fill("Zuschuss");
+  await key.getByRole("combobox", { name: "Fristart" }).selectOption("fest");
+  await key.getByRole("button", { name: "Eckdaten speichern" }).click();
+  await expect(key.getByText("Für diese Fristart brauchst du ein Datum.")).toBeVisible();
   await key.getByRole("combobox", { name: "Fristart" }).selectOption("jaehrlich");
   await key.getByLabel("Stichtag oder Fensterende").fill("2027-03-31");
   const rate = key.getByRole("textbox", { name: "Förderquote in Prozent" });
@@ -232,6 +261,7 @@ test("Verein, Ideen, Passung, Priorität und Fördergeber pflegen", async ({ pag
   await test.step("Programm bewerten", async () => {
     await page.goto(`/treffer/${id}`);
     await rate(page);
+    await rateChanged(page);
     await describeProgram(page);
     await prioritize(page);
     await check(page);

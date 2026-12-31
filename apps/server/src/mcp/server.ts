@@ -215,7 +215,7 @@ export const mcpServer = ({ right, actions }: Tools, active: () => boolean) => {
   );
   register(
     "treffer_anlegen",
-    "Legt einen neuen Treffer an, auf Wunsch mit Eckdaten, Bedingungen, Bewertungsvorschlägen, Unterlagen und Pflichten. Verwende ganze Cent und Datumsangaben als YYYY-MM-DD. Dubletten prüft eine Person in der App.",
+    "Legt einen neuen Treffer an, auf Wunsch mit Eckdaten, Bedingungen, Bewertungsvorschlägen, Unterlagen und Pflichten. Höchstens 200 Bewertungen je Aufruf, jede mit dem stamp des gelesenen Profils oder der Idee als subjectStamp. Verwende ganze Cent und Datumsangaben als YYYY-MM-DD. Dubletten prüft eine Person in der App.",
     createLead,
     false,
     actions.createLead,

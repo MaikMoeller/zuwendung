@@ -9,13 +9,15 @@ const setUp = async () => {
   const propose = async (name: string, args: object) =>
     (await f.tool(token, name, { trefferId: lead, ...args })).structuredContent;
   const one = `/treffer/${lead}/bedingungen/${condition.id}`;
-  return { ...f, leadId: lead, conditionId: condition.id, one, propose };
+  return { ...f, token, leadId: lead, conditionId: condition.id, one, propose };
 };
 
 it("never confirms a rating proposal an old tab has not seen", async () => {
   const f = await setUp();
   const propose = async (reason: string) => {
-    const args = { conditionId: f.conditionId, ideaId: null, rating: "erfuellt", reason };
+    const subjectStamp = await f.stamp(f.token, null);
+    const read = { conditionId: f.conditionId, conditionVersion: 1, ideaId: null, subjectStamp };
+    const args = { ...read, rating: "erfuellt", reason };
     return (await f.propose("bewertung_vorschlagen", args)).assessment;
   };
   const confirm = (proposal: { id: string; version: number }, status = 200) => {
@@ -85,6 +87,40 @@ it("refuses a rating of contents that have changed since they were read", async 
   await read(f.api(f.one, "PUT", update));
   await rate(f.conditionId, null, { ...club, subjectVersion: now.profileVersion }, 409);
   await rate(f.conditionId, null, { conditionVersion: 2, subjectVersion: now.profileVersion });
+});
+
+it("refuses an assistant's rating of contents that have changed since it read them", async () => {
+  const f = await setUp();
+  const project = await f.condition(f.leadId, "projekt");
+  const idea = await f.linked(f.leadId);
+  const rate = (conditionId: string, ideaId: string | null, seen: object) =>
+    f.propose("bewertung_vorschlagen", {
+      conditionId,
+      ideaId,
+      rating: "erfuellt",
+      reason: "Gelesen",
+      ...seen,
+    });
+  const { conditions } = await f.propose("passung_lesen", {});
+  expect(conditions[0]).toMatchObject({ contentVersion: 1 });
+  const club = { conditionVersion: 1, subjectStamp: await f.stamp(f.token, null) };
+  const own = { conditionVersion: 1, subjectStamp: await f.stamp(f.token, idea.id) };
+  const stale = { error: "stale_version" };
+
+  await read(f.api("/profil/felder/sitz", "PUT", { version: 1, text: "Neuer Sitz" }));
+  expect(await rate(f.conditionId, null, club)).toMatchObject(stale);
+  f.sqlite.run("UPDATE idea SET goal = 'Neues Ziel' WHERE id = ?", [idea.id]);
+  expect(await rate(project.id, idea.id, own)).toMatchObject(stale);
+  const update = { version: 1, text: "Neue Regel", source: "Abschnitt 9" };
+  await read(f.api(f.one, "PUT", update));
+  const now = { ...club, subjectStamp: await f.stamp(f.token, null) };
+  expect(await rate(f.conditionId, null, now)).toMatchObject(stale);
+  expect(f.sqlite.query("SELECT * FROM assessment").all()).toEqual([]);
+
+  const fresh = await rate(f.conditionId, null, { ...now, conditionVersion: 2 });
+  expect(fresh.assessment).toMatchObject({ state: "vorschlag" });
+  const again = { ...own, subjectStamp: await f.stamp(f.token, idea.id) };
+  expect((await rate(project.id, idea.id, again)).assessment).toMatchObject({ state: "vorschlag" });
 });
 
 it("does not let a registration overwrite statute purposes changed meanwhile", async () => {

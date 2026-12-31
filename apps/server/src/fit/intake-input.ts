@@ -13,7 +13,13 @@ import {
   windowFits,
 } from "./input.ts";
 
-export const rating = z.strictObject({ ideaId: id.nullable(), rating: z.enum(ratings), reason });
+export const rating = z.strictObject({
+  ideaId: id.nullable(),
+  /** From reading the profile or the idea, so a rating never counts for contents nobody read. */
+  subjectStamp: z.string().min(1).max(64).describe("stamp aus profil_lesen oder ideen_lesen"),
+  rating: z.enum(ratings),
+  reason,
+});
 
 /** A new programme as an assistant sends it, with everything that belongs to it. */
 export const createLead = trefferFields
@@ -37,6 +43,12 @@ export const createLead = trefferFields
       .optional(),
     duties: z.array(createDuty).max(limits.duties).optional(),
   })
+  // Together with the other limits this keeps the largest programme below the size of a request.
+  .refine(
+    ({ conditions = [] }) =>
+      conditions.reduce((sum, { assessments = [] }) => sum + assessments.length, 0) <=
+      limits.ratings,
+  )
   .refine(consistent)
   .refine(ruleFits)
   .refine(windowFits)

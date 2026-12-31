@@ -193,7 +193,26 @@ test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
     await form.getByLabel("Fundstelle im Bescheid").fill("Bescheid Seite 3");
     await form.getByRole("button", { name: `Vorher ändern: ${second}` }).click();
     await form.getByRole("textbox", { name: "Titel" }).fill("Schlussnachweis");
+    // Someone changes the announced title meanwhile, so the person has to decide first.
+    const { obligations } = await (await page.request.get(`/api/treffer/${lead}/passung`)).json();
+    const duty = obligations.find(({ title }: { title: string }) => title === second);
+    await put(page, `/api/treffer/${lead}/programmpflichten/${duty.id}`, {
+      kind: duty.kind,
+      title: `${second} neu`,
+      timing: duty.timing,
+      source: duty.source,
+      requirements: duty.requirements,
+      includeReceipts: duty.includeReceipts,
+      version: duty.version,
+    });
     await form.getByRole("button", { name: `Geändert übernehmen: ${second}` }).click();
+    const renamed = matching.getByRole("form", { name: `Übernehmen: ${second} neu` });
+    await expect(renamed.getByText("Jemand hat hier inzwischen etwas anderes")).toBeVisible();
+    await renamed.getByRole("button", { name: `Geändert übernehmen: ${second} neu` }).click();
+    await expect(matching.getByRole("alert")).toContainText("Entscheide zuerst");
+    await expect(matching.getByText("Geändert übernommen", { exact: true })).toHaveCount(0);
+    await renamed.getByRole("button", { name: "Meine Eingabe behalten" }).click();
+    await renamed.getByRole("button", { name: `Geändert übernehmen: ${second} neu` }).click();
     await expect(matching.getByText("Geändert übernommen", { exact: true })).toBeVisible();
     await expect(section(page, "Pflichten")).toContainText("Schlussnachweis");
   });

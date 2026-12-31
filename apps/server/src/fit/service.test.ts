@@ -13,7 +13,8 @@ it("stores everything written with an access name as a proposal beside the confi
   const proposed = service.conditions.create(f.userId, lead, rule, "Testzugang");
   expect(proposed).toMatchObject({ condition: { state: "vorschlag" } });
   const condition = await f.condition(lead, "verein");
-  const own = { ideaId: null, rating: "erfuellt" as const, reason: "Selbst", version: null };
+  const seen = { ideaId: null, conditionVersion: condition.contentVersion };
+  const own = { ...seen, rating: "erfuellt" as const, reason: "Selbst", version: null };
   service.assessments.assess(f.userId, lead, condition.id, own);
   const other = { ...own, rating: "nicht_erfuellt" as const, reason: "Vorschlag" };
   service.assessments.assess(f.userId, lead, condition.id, other, "Testzugang");

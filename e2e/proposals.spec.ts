@@ -57,9 +57,12 @@ const propose = async (call: Awaited<ReturnType<typeof assistant>>, trefferId: s
       text,
       source: "Richtlinie",
     });
+    const { stamp } = await call("profil_lesen", {});
     await call("bewertung_vorschlagen", {
       trefferId,
       conditionId: condition.id,
+      conditionVersion: condition.contentVersion,
+      subjectStamp: stamp,
       ideaId: null,
       rating: "erfuellt",
       reason: "Steht in der Satzung.",
