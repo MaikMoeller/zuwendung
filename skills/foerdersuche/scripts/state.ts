@@ -58,16 +58,15 @@ export async function recordedHash(folder: string, id: string): Promise<Result<s
     const path = statePath(folder, id);
     if (!(await fileExists(path))) return success(null);
     const stat = await lstat(path);
-    if (!stat.isFile() || stat.size !== 64)
-      return failure("Gespeicherter Exportstand ist ungültig.");
+    if (!stat.isFile()) return failure("Gespeicherter Exportstand ist ungültig.");
+    // A damaged state only means the entry is shown again.
+    if (stat.size !== 64) return success(null);
     const file = await open(path, "r");
     try {
       const buffer = Buffer.alloc(64);
       const { bytesRead } = await file.read(buffer);
       const value = buffer.toString("utf8");
-      return bytesRead === buffer.length && validHash(value)
-        ? success(value)
-        : failure("Gespeicherter Exportstand ist ungültig.");
+      return success(bytesRead === buffer.length && validHash(value) ? value : null);
     } finally {
       await file.close();
     }

@@ -50,7 +50,7 @@ test("exposes JSON export, acknowledgements and per-page errors through the CLI"
       ),
     ).toEqual({
       code: 0,
-      output: [expect.objectContaining({ id: "x", ergebnis: "nicht_pruefbar" })],
+      output: expect.objectContaining({ id: "x", ergebnis: "nicht_pruefbar" }),
     });
     expect(await cli(["seiten"], folder, "{}")).toEqual({
       code: 1,

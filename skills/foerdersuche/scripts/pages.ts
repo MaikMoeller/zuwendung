@@ -92,7 +92,7 @@ function decodePage(response: WebResponse): Result<string | Buffer> {
   try {
     const raw = new TextDecoder(charset).decode(response.body);
     if (
-      /\/cdn-cgi\/challenge-platform\/|<title>\s*(?:just a moment|attention required|access denied)[.! ]*<\/title>/i.test(
+      /_cf_chl_opt|<title>\s*(?:just a moment|attention required|access denied)[.! ]*<\/title>/i.test(
         raw,
       )
     ) {
@@ -146,11 +146,15 @@ async function loadPage(
 export async function checkPages(
   inputs: PageInput[],
   folder: string,
-  options: NetworkOptions & { paceMs?: number } = {},
+  options: NetworkOptions & { paceMs?: number; report?: (result: PageResult) => void } = {},
 ): Promise<PageResult[]> {
   const network = scheduler(options, options.paceMs ?? minDelayMs);
   const robots = new Map<string, Result<Robots>>();
   const results: PageResult[] = [];
+  const add = (result: PageResult) => {
+    results.push(result);
+    options.report?.(result);
+  };
   for (const input of inputs) {
     const { url, result } = await loadPage(input, network, robots);
     const base = { id: input.id, endadresse: url };
@@ -162,13 +166,13 @@ export async function checkPages(
       grund: reason,
     });
     if (result.error !== undefined) {
-      results.push(problem(result.error));
+      add(problem(result.error));
       continue;
     }
     const digest = hash(result.value);
     const changed = digest !== input.hash;
     const file = changed ? await savePage(folder, result.value) : success(null);
-    results.push(
+    add(
       file.error !== undefined
         ? problem(file.error)
         : {

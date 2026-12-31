@@ -25,17 +25,18 @@ function groups(text: string): Group[] {
   let group: Group | undefined;
   let records = false;
   for (const line of text.split(/\r\n|\n|\r/)) {
-    const match = /^\s*([^:\s]+)\s*:\s*(.*?)\s*$/.exec(line.split("#", 1)[0] ?? "");
-    const value = match?.[2];
-    if (value === undefined) continue;
-    const field = match?.[1]?.toLowerCase();
-    if (field === "user-agent" && /^(?:[a-z_-]+|\*)$/i.test(value)) {
+    const record = line.split("#", 1)[0] ?? "";
+    const colon = record.indexOf(":");
+    if (colon < 0) continue;
+    const field = record.slice(0, colon).trim().toLowerCase();
+    const value = record.slice(colon + 1).trim();
+    if (field === "user-agent") {
       if (!group || records) {
         group = { agents: [], rules: [], delay: 0 };
         result.push(group);
         records = false;
       }
-      group.agents.push(value.toLowerCase());
+      group.agents.push((value.split(/[/\s]/, 1)[0] ?? "").toLowerCase());
       continue;
     }
     if (!group) continue;

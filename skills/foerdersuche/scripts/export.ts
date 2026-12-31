@@ -1,4 +1,5 @@
-import { stat } from "node:fs/promises";
+import { rename, rm, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fetchPinned, maxRedirects, redirectCodes, webUrl } from "./network.ts";
 import { failure, hash, type Result, success } from "./result.ts";
 import { recordedHash } from "./state.ts";
@@ -21,6 +22,8 @@ export type ExportFilter = {
   berechtigt: string;
   bereiche: string[];
   max: number;
+  /** Continue behind this entry, so open entries cannot block the rest. */
+  nach?: string | undefined;
 };
 
 const aliases: Record<string, string> = {
@@ -158,6 +161,7 @@ export async function listExport(
   if (archive.error !== undefined) return archive;
   const links = new Map<string, string>();
   const programs: Program[] = [];
+  let waiting = filter.nach !== undefined;
   try {
     for (const [path, content] of archive.value) {
       if (!linkPath.test(path)) continue;
@@ -169,6 +173,10 @@ export async function listExport(
     }
     for (const [path, content] of archive.value) {
       if (!programPath.test(path)) continue;
+      if (waiting) {
+        waiting = path !== `BMWI/${filter.nach}.xml`;
+        continue;
+      }
       const entry = program(path, decoder.decode(content), links, filter, now);
       if (!entry) continue;
       const previous = await recordedHash(folder, entry.id);
@@ -180,28 +188,55 @@ export async function listExport(
   } catch {
     return failure("Der Export enthält ungültige Programmdaten.");
   }
+  if (waiting) return failure("Die Kennung bei --nach steht nicht im Export. Beginne ohne --nach.");
   return success(programs);
 }
 
-export async function loadExport(file?: string): Promise<Result<Buffer>> {
-  if (file) {
-    try {
-      const info = await stat(file);
-      if (!info.isFile() || info.size > maxArchive)
-        return failure("Exportdatei ist keine ZIP-Datei in zulässiger Größe.");
-      const bytes = Buffer.from(
-        await Bun.file(file)
-          .slice(0, maxArchive + 1)
-          .arrayBuffer(),
-      );
-      return bytes.length <= maxArchive ? success(bytes) : failure("Exportdatei ist zu groß.");
-    } catch {
-      return failure("Exportdatei konnte nicht gelesen werden.");
-    }
+async function readExport(file: string): Promise<Result<Buffer>> {
+  try {
+    const info = await stat(file);
+    if (!info.isFile() || info.size > maxArchive)
+      return failure("Exportdatei ist keine ZIP-Datei in zulässiger Größe.");
+    const bytes = Buffer.from(
+      await Bun.file(file)
+        .slice(0, maxArchive + 1)
+        .arrayBuffer(),
+    );
+    return bytes.length <= maxArchive ? success(bytes) : failure("Exportdatei ist zu groß.");
+  } catch {
+    return failure("Exportdatei konnte nicht gelesen werden.");
   }
+}
+
+const cacheMs = 24 * 60 * 60 * 1000;
+
+/** Uses the given file, else a download that is reused for a day. */
+export async function loadExport(folder: string, file?: string): Promise<Result<Buffer>> {
+  if (file) return readExport(file);
+  const cache = join(folder, "export.zip");
+  const age = Date.now() - ((await stat(cache).catch(() => null))?.mtimeMs ?? 0);
+  if (age >= 0 && age < cacheMs) {
+    const saved = await readExport(cache);
+    if (saved.value && !readZip(saved.value, () => false).error) return saved;
+  }
+  const loaded = await download();
+  if (loaded.error !== undefined) return loaded;
+  const checked = readZip(loaded.value, () => false);
+  if (checked.error !== undefined) return checked;
+  const temp = join(folder, `.export-${crypto.randomUUID()}`);
+  try {
+    await writeFile(temp, loaded.value, { flag: "wx", mode: 0o600 });
+    await rename(temp, cache);
+  } catch {
+    await rm(temp, { force: true }).catch(() => undefined);
+  }
+  return loaded;
+}
+
+async function download(): Promise<Result<Buffer>> {
   let url = new URL(exportUrl);
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    const response = await fetchPinned(url, maxArchive);
+    const response = await fetchPinned(url, maxArchive, { timeoutMs: 5 * 60_000 });
     if (response.error !== undefined) return response;
     const { status, location, body, botProtection } = response.value;
     if (status === 200 && !botProtection) return success(body);

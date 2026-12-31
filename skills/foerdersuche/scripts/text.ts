@@ -33,7 +33,8 @@ export function decodeEntities(text: string): string {
   });
 }
 
-const hidden = "head,script,style,noscript,template,svg,canvas,iframe,[hidden]";
+// Only elements whose end tag is mandatory: removing one with an omitted end tag swallows what follows.
+const hidden = "title,script,style,noscript,template,svg,canvas,iframe";
 const blocks =
   "address,article,aside,blockquote,br,dd,div,dl,dt,fieldset,figcaption,figure,footer,form,h1,h2,h3,h4,h5,h6,header,hr,li,main,nav,ol,p,pre,section,table,td,th,tr,ul";
 

@@ -145,6 +145,37 @@ function readResponse(
   response.on("end", () => done(success({ ...head, body: Buffer.concat(chunks, length) })));
 }
 
+// Connects to the checked IP. Host keeps HTTP routing and TLS verification tied to the URL.
+// Returns null when no response arrived, so the caller may try the next checked address.
+function connect(
+  url: URL,
+  address: Address,
+  servername: string | undefined,
+  limit: number,
+  signal: AbortSignal,
+): Promise<Result<WebResponse> | null> {
+  const secure = url.protocol === "https:";
+  return new Promise((done) => {
+    const request = (secure ? https : http)(
+      {
+        protocol: url.protocol,
+        hostname: address.address,
+        port: url.port || (secure ? 443 : 80),
+        family: address.family,
+        path: requestTarget(url),
+        servername,
+        rejectUnauthorized: true,
+        agent: false,
+        signal,
+        headers: { Host: url.host, "User-Agent": userAgent, "Accept-Encoding": "identity" },
+      },
+      (response) => readResponse(response, limit, done),
+    );
+    request.on("error", () => done(null));
+    request.end();
+  });
+}
+
 export async function fetchPinned(
   url: URL,
   limit: number,
@@ -169,37 +200,20 @@ export async function fetchPinned(
           }),
         ]);
     if (signal.aborted) return failure("Zeitlimit für die Anfrage erreicht.");
-    const address = addresses?.[0];
-    if (!address || addresses?.some((ip) => isIP(ip.address) !== ip.family || !allow(ip.address))) {
+    if (
+      !addresses?.length ||
+      addresses.some((ip) => isIP(ip.address) !== ip.family || !allow(ip.address))
+    ) {
       return failure("Die Adresse ist nicht öffentlich oder konnte nicht aufgelöst werden.");
     }
-    // Connect to the checked IP. Host keeps HTTP routing and TLS verification tied to the URL.
-    const secure = url.protocol === "https:";
-    return await new Promise((done) => {
-      const request = (secure ? https : http)(
-        {
-          protocol: url.protocol,
-          hostname: address.address,
-          port: url.port || (secure ? 443 : 80),
-          family: address.family,
-          path: requestTarget(url),
-          servername: family ? undefined : host,
-          rejectUnauthorized: true,
-          agent: false,
-          signal,
-          headers: { Host: url.host, "User-Agent": userAgent, "Accept-Encoding": "identity" },
-        },
-        (response) => readResponse(response, limit, done),
-      );
-      request.on("error", () =>
-        done(
-          failure(
-            signal.aborted ? "Zeitlimit für die Anfrage erreicht." : "Verbindung fehlgeschlagen.",
-          ),
-        ),
-      );
-      request.end();
-    });
+    // IPv4 first: machines without working IPv6 are common.
+    const ordered = [...addresses].sort((a, b) => a.family - b.family);
+    for (const candidate of ordered) {
+      const response = await connect(url, candidate, family ? undefined : host, limit, signal);
+      if (response) return response;
+      if (signal.aborted) return failure("Zeitlimit für die Anfrage erreicht.");
+    }
+    return failure("Verbindung fehlgeschlagen.");
   } catch {
     return failure("Adresse konnte nicht aufgelöst oder geladen werden.");
   } finally {

@@ -4,10 +4,10 @@ import { failure, type Result, success, validHash } from "./result.ts";
 import { recordHash, stateDirectory } from "./state.ts";
 
 const usage = [
-  "bun skills/foerdersuche/scripts/suche.ts export --ebene bund|land --gebiet <key> --berechtigt verband_vereinigung --bereich a,b [--max 25] [--datei <zip>]",
+  "bun skills/foerdersuche/scripts/suche.ts export --ebene bund|land --gebiet <key> --berechtigt verband_vereinigung --bereich a,b [--max 25] [--nach <id>] [--datei <zip>]",
   "bun skills/foerdersuche/scripts/suche.ts export merken --id <id> --hash <hash>",
   "bun skills/foerdersuche/scripts/suche.ts seiten < Seiten.json",
-  "Setze ZUWENDUNG_SUCHE_DIR auf einen Ordner außerhalb eines Git-Checkouts. Seiten.json enthält [{id,url,hash}], beim ersten Abruf ist hash null.",
+  "Setze ZUWENDUNG_SUCHE_DIR auf einen Ordner außerhalb eines Git-Checkouts. Seiten.json enthält [{id,url,hash}], beim ersten Abruf ist hash null. Ausgabe: ein JSON-Objekt je Zeile und Seite.",
 ].join("\n");
 
 type Command =
@@ -54,6 +54,7 @@ function parseArgs(args: string[]): Result<Command> {
     "--berechtigt",
     "--bereich",
     "--max",
+    "--nach",
     "--datei",
   ]);
   const ebene = options?.get("--ebene");
@@ -73,7 +74,7 @@ function parseArgs(args: string[]): Result<Command> {
     return failure("Exportfilter sind unvollständig oder ungültig. --max liegt zwischen 1 und 25.");
   return success({
     kind: "export",
-    filter: { ebene, gebiet, berechtigt, bereiche, max },
+    filter: { ebene, gebiet, berechtigt, bereiche, max, nach: options?.get("--nach") },
     file: options?.get("--datei"),
   });
 }
@@ -122,7 +123,7 @@ async function loadPages(): Promise<Result<PageInput[]>> {
   return failure("Gib höchstens 100 Seiten mit Kennung, Adresse und Hash oder null an.");
 }
 
-async function run(command: Command, folder: string): Promise<Result<unknown>> {
+async function run(command: Command, folder: string): Promise<Result<unknown> | null> {
   if (command.kind === "remember") {
     const saved = await recordHash(folder, command.id, command.hash);
     return saved.error !== undefined
@@ -131,9 +132,14 @@ async function run(command: Command, folder: string): Promise<Result<unknown>> {
   }
   if (command.kind === "pages") {
     const items = await loadPages();
-    return items.error !== undefined ? items : success(await checkPages(items.value, folder));
+    if (items.error !== undefined) return items;
+    // One line per page, so an interrupted run keeps the finished results.
+    await checkPages(items.value, folder, {
+      report: (result) => console.log(JSON.stringify(result)),
+    });
+    return null;
   }
-  const bytes = await loadExport(command.file);
+  const bytes = await loadExport(folder, command.file);
   return bytes.error !== undefined ? bytes : listExport(bytes.value, folder, command.filter);
 }
 
@@ -150,6 +156,7 @@ async function main(args: string[]) {
   }
   const state = await stateDirectory(Bun.env.ZUWENDUNG_SUCHE_DIR);
   const result = state.error !== undefined ? state : await run(command.value, state.value);
+  if (!result) return;
   if (result.error !== undefined) {
     console.log(JSON.stringify({ fehler: result.error }));
     process.exitCode = 1;
