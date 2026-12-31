@@ -1,8 +1,7 @@
 import { createSignal, onCleanup, untrack } from "solid-js";
 
-const sameText = <T>(first: T, second: T) =>
-  first === second ||
-  (typeof first === "string" && typeof second === "string" && first.trim() === second.trim());
+/** For fields the server stores without surrounding spaces. */
+export const sameTrimmed = (first: string, second: string) => first.trim() === second.trim();
 
 /**
  * Shows the stored value until someone types, and remembers what was stored at that moment.
@@ -10,7 +9,8 @@ const sameText = <T>(first: T, second: T) =>
  */
 export const createField = <T>(
   stored: () => T,
-  same: (first: T, second: T) => boolean = sameText,
+  same: (first: T, second: T) => boolean = (first, second) => first === second,
+  text: (value: T) => string = String,
 ) => {
   const [edit, setEdit] = createSignal<{ value: T; base: T }>();
   const value = () => {
@@ -25,6 +25,11 @@ export const createField = <T>(
   return {
     value,
     dirty,
+    /** What someone typed, readable even after the stored value is gone. */
+    typed: () => {
+      const current = edit();
+      return current && !same(current.value, current.base) ? text(current.value) : null;
+    },
     conflict: () => {
       const current = edit();
       return current !== undefined && dirty() && !same(current.base, stored());
@@ -47,7 +52,7 @@ export const createField = <T>(
   };
 };
 export type Field<T> = ReturnType<typeof createField<T>>;
-export type Input = Pick<Field<unknown>, "dirty" | "discard">;
+export type Input = Pick<Field<unknown>, "dirty" | "typed" | "discard">;
 export type Tracked = Pick<Field<unknown>, "dirty" | "conflict" | "keep" | "discard">;
 
 /** Several text fields that are saved together. */
@@ -60,23 +65,42 @@ export const createForm = <K extends string>(fields: Record<K, Field<string>>) =
     settle: (sent: Record<K, string>) => {
       for (const [key, field] of entries) field.settle(sent[key]);
     },
+    discard: () => {
+      for (const [, field] of entries) field.discard();
+    },
     conflict: () => entries.some(([, field]) => field.conflict()),
   };
 };
 
+type Entry = { label: string; input: Input };
+
 /** Knows every input of the page that is not saved yet. */
 export const createInputs = () => {
   // Fields come and go while the page renders, for example with a new text.
-  const [inputs, setInputs] = createSignal<readonly Input[]>([], { ownedWrite: true });
+  const [shown, setShown] = createSignal<readonly Entry[]>([], { ownedWrite: true });
+  // Typed text outlives its field, for example if someone else deletes the entry.
+  const [gone, setGone] = createSignal<readonly Entry[]>([], { ownedWrite: true });
+  const left = () => gone().filter(({ input }) => input.typed() !== null);
+  const discardLeft = () => {
+    for (const { input } of untrack(gone)) input.discard();
+    setGone([]);
+  };
   return {
-    track: <T extends Input>(input: T) => {
-      setInputs((current) => [...current, input]);
-      onCleanup(() => setInputs((current) => current.filter((entry) => entry !== input)));
+    track: <T extends Input>(label: string, input: T) => {
+      const entry = { label, input };
+      setShown((current) => [...current, entry]);
+      onCleanup(() => {
+        setShown((current) => current.filter((other) => other !== entry));
+        if (untrack(input.typed) !== null) setGone((current) => [...current, entry]);
+      });
       return input;
     },
-    unsaved: () => inputs().some((input) => input.dirty()),
+    left,
+    unsaved: () => shown().some(({ input }) => input.dirty()) || left().length > 0,
+    discardLeft,
     discard: () => {
-      for (const input of untrack(inputs)) input.discard();
+      for (const { input } of untrack(shown)) input.discard();
+      discardLeft();
     },
   };
 };

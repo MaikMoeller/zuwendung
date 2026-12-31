@@ -51,7 +51,7 @@ export const readDraft = (db: ReadDb, id: string) => {
 };
 
 type Attempt = typeof submissions.$inferSelect;
-// One process owns the database. A mail it still has in hand may arrive, so nobody may resolve it yet.
+// A mail this process still has in hand may arrive, so nobody may resolve it yet.
 const running = new Set<string>();
 export const whileRunning = async <T>(id: string, run: () => Promise<T>) => {
   running.add(id);
@@ -62,7 +62,9 @@ export const whileRunning = async <T>(id: string, run: () => Promise<T>) => {
   }
 };
 
-// A "sending" that nobody works on was never recorded. After this time a person decides.
+// During an update a second instance shares the database and cannot see that map. A delivery ends
+// after 40 seconds at the latest (mail.ts), so after this time nobody works on it anymore, whoever
+// started it. The outcome was never recorded and a person decides.
 const sendLimitMs = 120_000;
 export const submissionStatus = ({ id, status, startedAt }: Attempt, now: number) =>
   status === "sending" && !running.has(id) && now - startedAt > sendLimitMs ? "uncertain" : status;

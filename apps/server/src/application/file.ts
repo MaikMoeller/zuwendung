@@ -91,8 +91,18 @@ const jpeg = (bytes: Buffer) => {
     const next = offset + 2 + bytes.readUInt16BE(offset + 2);
     if (marker < 0xc0 || next < offset + 4 || next > bytes.length) return false;
     // Phones append their own data after the end marker.
-    if (marker === 0xda) return framed && bytes.includes(Buffer.from("ffd9", "hex"), next);
-    framed ||= marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    const length = next - offset - 2;
+    if (marker === 0xda) {
+      const scans = bytes.readUInt8(offset + 4);
+      const end = bytes.indexOf(Buffer.from("ffd9", "hex"), next);
+      return framed && scans > 0 && length === 6 + 2 * scans && end > next;
+    }
+    if (marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      if (length < 11) return false;
+      const parts = bytes.readUInt8(offset + 9);
+      if (!parts || length !== 8 + 3 * parts || !bytes.readUInt16BE(offset + 7)) return false;
+      framed = true;
+    }
     offset = next;
   }
   return false;

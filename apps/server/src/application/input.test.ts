@@ -31,7 +31,14 @@ it("accepts photos with trailing data and PDFs with a space after the version", 
   expect(inspectFile("Foto.jpg", jpeg)).not.toBeNull();
   expect(inspectFile("Foto.jpg", Buffer.concat([jpeg, Buffer.from("SEFT")]))).not.toBeNull();
   expect(inspectFile("Foto.jpg", jpeg.subarray(0, -2))).toBeNull();
-  expect(inspectFile("Foto.jpg", Buffer.from(start + scan, "hex"))).toBeNull();
+  for (const broken of [
+    start + scan,
+    `${start}ffc00002${scan}`,
+    `${start}ffc0000b080001000001011100${scan}`,
+    `${start + frame}ffda0002ffd9`,
+    `${start + frame}ffda0008010100003f00ffd9`,
+  ])
+    expect(inspectFile("Foto.jpg", Buffer.from(broken, "hex"))).toBeNull();
   const text = Buffer.concat([
     Buffer.from("ffd8ffdaffd9", "hex"),
     Buffer.from("Nur Text. ".repeat(9)),

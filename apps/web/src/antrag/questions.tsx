@@ -1,8 +1,8 @@
-import { For, Show } from "solid-js";
+import { For, Show, untrack } from "solid-js";
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
-import { createField } from "./field.ts";
+import { createField, sameTrimmed } from "./field.ts";
 import { FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft } from "./types.ts";
@@ -17,16 +17,19 @@ const statusLabel = {
 
 const QuestionEntry = (props: { app: App; question: Question }) => {
   const action = createChange(props.app);
-  const answer = props.app.inputs.track(createField(() => props.question.answer));
+  const answer = props.app.inputs.track(
+    untrack(() => `${props.question.question}: ${m.question_answer()}`),
+    createField(() => props.question.answer, sameTrimmed),
+  );
   const headingId = () => `question-${props.question.id}`;
   const resolve = async (event: SubmitEvent) => {
     event.preventDefault();
     const status = event.submitter?.getAttribute("value");
     const sent = answer.value();
     const path = `/fragen/${encodeURIComponent(props.question.id)}`;
-    if (!(await action.change(path, "PUT", { status, answer: sent }, answer))) return;
-    answer.settle(sent);
-    focus(headingId());
+    const body = { status, answer: sent };
+    const form = { conflict: answer.conflict, settle: () => answer.settle(sent) };
+    if (await action.change(path, "PUT", body, form)) focus(headingId());
   };
   return (
     <li class="entry">
@@ -67,11 +70,19 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
 
 export const QuestionsSection = (props: { app: App; draft: Draft }) => {
   const action = createChange(props.app);
-  const question = props.app.inputs.track(createField(() => ""));
+  const question = props.app.inputs.track(
+    m.question_new(),
+    createField(() => "", sameTrimmed),
+  );
   const ask = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = question.value();
-    if (await action.change("/fragen", "POST", { question: sent })) question.settle(sent);
+    await action.change(
+      "/fragen",
+      "POST",
+      { question: sent },
+      { settle: () => question.settle(sent) },
+    );
   };
   return (
     <Section id="fragen" title={m.questions_title()}>

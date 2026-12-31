@@ -1,9 +1,9 @@
-import { For, Show } from "solid-js";
+import { For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
-import { createField, createForm } from "./field.ts";
+import { createField, createForm, sameTrimmed } from "./field.ts";
 import { FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { ApplicationText, Draft } from "./types.ts";
@@ -15,12 +15,14 @@ const createTextForm = (app: App, text: () => ApplicationText | undefined) => {
     limit: () => String(text()?.limit ?? ""),
     text: () => text()?.text ?? "",
   };
-  const field = (read: () => string) => app.inputs.track(createField(read));
+  const name = untrack(stored.heading) || m.text_new();
+  const field = (label: string, read: () => string, same?: typeof sameTrimmed) =>
+    app.inputs.track(`${name}: ${label}`, createField(read, same));
   const form = createForm({
-    heading: field(stored.heading),
-    instruction: field(stored.instruction),
-    limit: field(stored.limit),
-    text: field(stored.text),
+    heading: field(m.text_heading(), stored.heading, sameTrimmed),
+    instruction: field(m.text_instruction(), stored.instruction),
+    limit: field(m.text_limit(), stored.limit),
+    text: field(m.text_body(), stored.text),
   });
   return { ...form, stored };
 };
@@ -109,7 +111,10 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
     event.preventDefault();
     const values = form.values();
     const sent = { ...body(values), textId: props.text.id };
-    if (await action.change("/texte", "PUT", sent, form)) form.settle(values);
+    await action.change("/texte", "PUT", sent, {
+      conflict: form.conflict,
+      settle: () => form.settle(values),
+    });
   };
   // Moving sends the stored text, so unsaved typing is not saved along the way.
   const move = async (direction: "up" | "down") => {
@@ -128,8 +133,9 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
   };
   const remove = async () => {
     if (!window.confirm(m.text_remove_confirm({ name: props.text.heading }))) return;
-    const removed = await action.change(`/texte/${encodeURIComponent(props.text.id)}`, "DELETE");
-    if (removed) focus("texte");
+    const path = `/texte/${encodeURIComponent(props.text.id)}`;
+    // What was typed into a text goes with it.
+    if (await action.change(path, "DELETE", {}, { settle: form.discard })) focus("texte");
   };
   return (
     <li class="entry">
@@ -174,7 +180,7 @@ const NewText = (props: { app: App }) => {
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
     const values = form.values();
-    if (await action.change("/texte", "PUT", body(values))) form.settle(values);
+    await action.change("/texte", "PUT", body(values), { settle: () => form.settle(values) });
   };
   return (
     <>

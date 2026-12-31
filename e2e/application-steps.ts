@@ -64,10 +64,11 @@ export const addText = async (page: Page, heading: string, text: string) => {
   await expect(texts.getByLabel("Überschrift")).toHaveValue("");
 };
 
-export const chooseWay = async (page: Page, way: "email" | "portal", target: string) => {
+export const chooseWay = async (page: Page, way: "email" | "portal" | "post", target = "") => {
   const form = section(page, "Weg der Einreichung");
   await form.getByRole("combobox", { name: "Weg", exact: true }).selectOption(way);
-  await form.getByLabel(way === "email" ? "Empfänger" : "Adresse des Portals").fill(target);
+  if (way !== "post")
+    await form.getByLabel(way === "email" ? "Empfänger" : "Adresse des Portals").fill(target);
   await press(form.getByRole("button", { name: "Weg speichern" }));
   await expect(form.getByRole("status")).toHaveText("Gespeichert.");
 };

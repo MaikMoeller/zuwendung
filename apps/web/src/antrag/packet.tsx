@@ -1,11 +1,10 @@
-import { useRouter } from "@tanstack/solid-router";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { berlinDay, dayTimestamp } from "../../../../packages/foerderung/src/fields.ts";
 import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, applicationError, blocked, createAction } from "./action.ts";
+import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
 import { Contents, PortalLink } from "./contents.tsx";
 import { createField } from "./field.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
@@ -71,16 +70,17 @@ const Submitted = (props: { submission: Submission }) => (
 );
 
 const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => {
-  const router = useRouter();
   const action = createAction();
-  const today = untrack(() => berlinDay(Date.now()));
-  const day = createField(() => today);
+  const [today, setToday] = createSignal(berlinDay(Date.now()));
+  // The suggested day stays, even if the page is open past midnight.
+  const suggested = untrack(today);
+  const day = createField(() => suggested);
   const reference = createField(() => "");
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (blocked(props.app)) {
       action.setNotice("");
-      return void action.setError(m.unsaved_block());
+      return void action.setError(blockedText(props.app));
     }
     const submittedAt = dayTimestamp(day.value(), Date.now());
     void action.run(async () => {
@@ -90,24 +90,30 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
         ...(reference.value().trim() && { reference: reference.value().trim() }),
       });
       if (!result.ok) {
-        if (result.status === 409) await router.invalidate();
-        action.setError(applicationError(result.error));
+        action.setError(await rejected(props.app, result));
         return false;
       }
-      await router.invalidate();
+      if (!(await props.app.reload())) {
+        action.setError(m.saved_not_loaded());
+        return false;
+      }
       props.done();
       return true;
     });
   };
   return (
-    <form onSubmit={submit} aria-labelledby="submit-title">
+    <form
+      onSubmit={submit}
+      onFocusIn={() => setToday(berlinDay(Date.now()))}
+      aria-labelledby="submit-title"
+    >
       <h3 id="submit-title">{m.submit_title()}</h3>
       <label>
         {m.submitted_date()}
         <input
           type="date"
           required
-          max={today}
+          max={today()}
           value={day.value()}
           onInput={(event) => day.set(event.currentTarget.value)}
         />

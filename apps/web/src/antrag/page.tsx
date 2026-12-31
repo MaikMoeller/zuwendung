@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/solid-router";
-import { createSignal, Show } from "solid-js";
+import { Link, useBlocker } from "@tanstack/solid-router";
+import { createSignal, flush, Show, untrack } from "solid-js";
+import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import type { App } from "./action.ts";
 import { ApprovalSection } from "./approval.tsx";
@@ -8,21 +9,16 @@ import { CostSection } from "./costs.tsx";
 import { DispatchSection } from "./dispatch.tsx";
 import { createInputs } from "./field.ts";
 import { FilesSection } from "./files.tsx";
+import { LeftInputs, OutdatedNotice } from "./form-state.tsx";
+import { loadApplication } from "./load.ts";
 import { OpenPoints } from "./open-points.tsx";
 import { PacketSection } from "./packet.tsx";
 import { Section } from "./parts.tsx";
 import { QuestionsSection } from "./questions.tsx";
+import { createState } from "./state.ts";
 import { TextsSection } from "./texts.tsx";
-import type { Draft, FileInfo, Packet, Preview } from "./types.ts";
+import type { ApplicationData, Preview } from "./types.ts";
 import { CoverSection, WaySection } from "./way.tsx";
-
-export type ApplicationData = {
-  name: string;
-  draft: Draft;
-  preview: Preview | null;
-  packet: Packet | null;
-  library: FileInfo[];
-};
 
 const Editor = (props: {
   app: App;
@@ -52,9 +48,14 @@ const Editor = (props: {
   </>
 );
 
-export const ApplicationPage = (props: { akteId: string; data: ApplicationData }) => {
+const createApp = (props: { akteId: string; data: ApplicationData }) => {
+  const { data, outdated, reload } = createState(
+    () => props.data,
+    () => loadApplication(untrack(() => props.akteId)),
+  );
   const [lost, setLost] = createSignal(false);
   const [changes, setChanges] = createSignal(0);
+  const inputs = createInputs();
   const app: App = {
     get akteId() {
       return props.akteId;
@@ -62,33 +63,61 @@ export const ApplicationPage = (props: { akteId: string; data: ApplicationData }
     get base() {
       return `/akten/${encodeURIComponent(props.akteId)}/antrag`;
     },
-    version: () => props.data.draft.version,
+    version: () => data().draft.version,
     revoked: () => setLost(true),
-    inputs: createInputs(),
+    inputs,
+    reload: async (settle) => {
+      const before = untrack(inputs.left).length;
+      const loaded = await reload(settle);
+      flush();
+      // The focused field may be among those that are gone.
+      if (untrack(inputs.left).length > before && document.activeElement === document.body)
+        focus("eingaben");
+      return loaded;
+    },
+    outdated,
     changing: () => changes() > 0,
     setChanging: (step) => setChanges((current) => current + step),
   };
-  const draft = () => props.data.draft;
+  useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname &&
+      untrack(inputs.unsaved) &&
+      !window.confirm(m.leave_confirm()),
+    enableBeforeUnload: () => untrack(inputs.unsaved),
+  });
+  return { app, data, lost, approved: () => setLost(false) };
+};
+
+export const ApplicationPage = (props: { akteId: string; data: ApplicationData }) => {
+  const { app, data, lost, approved } = createApp(props);
+  const draft = () => data().draft;
   const byEmail = () =>
     draft().submission?.status === "sent"
       ? draft().submission?.way === "email"
       : draft().way?.kind === "email";
-  const packet = () =>
-    props.data.packet && props.data.packet.way?.kind !== "email" ? props.data.packet : null;
+  const packet = () => {
+    const current = data().packet;
+    return current && current.way?.kind !== "email" ? current : null;
+  };
   return (
     <>
-      <h1>{m.application_title({ name: props.data.name })}</h1>
+      <h1 id="antrag" tabindex={-1}>
+        {m.application_title({ name: data().name })}
+      </h1>
       <p>
         <Link class="action-link" to="/akten/$id" params={{ id: props.akteId }}>
           {m.back_to_case()}
         </Link>
       </p>
+      <OutdatedNotice app={app} />
+      <LeftInputs app={app} />
       <Show
-        when={props.data.preview}
+        when={data().preview}
         fallback={
           <>
             <p>{draft().status === "entwurf" ? m.locked_delivery() : m.locked_status()}</p>
-            <Show when={byEmail() ? props.data.packet : null}>
+            <Show when={byEmail() ? data().packet : null}>
               {(sent) => (
                 <Section id="fassung" title={m.approved_version()}>
                   <Contents
@@ -105,17 +134,11 @@ export const ApplicationPage = (props: { akteId: string; data: ApplicationData }
         }
       >
         {(preview) => (
-          <Editor
-            app={app}
-            data={props.data}
-            preview={preview()}
-            lost={lost()}
-            approved={() => setLost(false)}
-          />
+          <Editor app={app} data={data()} preview={preview()} lost={lost()} approved={approved} />
         )}
       </Show>
       <Show when={byEmail()}>
-        <DispatchSection app={app} draft={draft()} packet={props.data.packet} />
+        <DispatchSection app={app} draft={draft()} packet={data().packet} />
       </Show>
       <Show when={packet()}>
         {(current) => <PacketSection app={app} draft={draft()} packet={current()} />}

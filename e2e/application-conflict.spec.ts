@@ -154,3 +154,166 @@ test("Ein laufendes Hochladen lässt die nächste Auswahl stehen", async ({ page
   await expect(upload.getByRole("status")).toHaveText("Unterlage hochgeladen.");
   await expect(upload.getByLabel("Datei")).toHaveValue(/zweite\.pdf$/);
 });
+
+const rescued = (page: Page) => section(page, "Übrig gebliebene Eingaben");
+const accept = (page: Page) => page.once("dialog", (dialog) => void dialog.accept());
+
+test("Eingaben in einem fremd gelöschten Text bleiben erhalten", async ({ page }) => {
+  const base = await prepare(page);
+  await goalText(page).fill("Meine lange Fassung.");
+  const draft = await (await page.request.get(base)).json();
+  const data = { version: draft.version };
+  const path = `${base}/texte/${draft.texts[0].id}`;
+  expect((await page.request.delete(path, { headers, data })).status()).toBe(200);
+  await goal(page).getByRole("button", { name: "Text speichern" }).click();
+  await expect(goal(page)).toHaveCount(0);
+  await expect(rescued(page)).toContainText("Meine lange Fassung.");
+  await axe(page);
+  const approval = section(page, "Vorschau und Freigabe");
+  const button = approval.getByRole("button", { name: "Diesen Stand freigeben" });
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  accept(page);
+  await rescued(page).getByRole("button", { name: "Übrig gebliebene Eingaben verwerfen" }).click();
+  await expect(rescued(page)).toHaveCount(0);
+});
+
+test("Auch Leerzeilen am Ende zählen als Änderung", async ({ page }) => {
+  const base = await prepare(page);
+  await goalText(page).fill("Erste Fassung.\n");
+  await expect(goal(page).getByText("Ungespeicherte Eingaben.")).toBeVisible();
+  const button = section(page, "Vorschau und Freigabe").getByRole("button", {
+    name: "Diesen Stand freigeben",
+  });
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await writeElsewhere(page, base, "Erste Fassung.\n\n");
+  await goalText(page).fill("Meine Fassung.");
+  await goal(page).getByRole("button", { name: "Text speichern" }).click();
+  await expect(goal(page).getByText(/Jemand hat hier inzwischen/)).toBeVisible();
+  expect(await storedText(page, base)).toBe("Erste Fassung.\n\n");
+});
+
+test("Ein Fehler beim Neuladen verdrängt keine Eingaben", async ({ page }) => {
+  const base = await prepare(page);
+  const subject = section(page, "Anschreiben").getByLabel("Betreff");
+  await subject.fill("Mein neuer Betreff");
+  await page.route(`**${base}/vorschau`, (route) => route.abort());
+  await goalText(page).fill("Zweite Fassung.");
+  await goal(page).getByRole("button", { name: "Text speichern" }).click();
+  await expect(goal(page).getByRole("alert")).toContainText("ließ sich nicht laden");
+  await expect(subject).toHaveValue("Mein neuer Betreff");
+  await expect(goalText(page)).toHaveValue("Zweite Fassung.");
+  await axe(page);
+  await page.unroute(`**${base}/vorschau`);
+  await page.getByRole("button", { name: "Stand neu laden" }).click();
+  await expect(page.getByRole("button", { name: "Stand neu laden" })).toHaveCount(0);
+  await expect(goal(page).getByText("Ungespeicherte Eingaben.")).toHaveCount(0);
+  await expect(goalText(page)).toHaveValue("Zweite Fassung.");
+  await expect(subject).toHaveValue("Mein neuer Betreff");
+});
+
+test("Verlassen mit ungespeicherten Eingaben fragt nach", async ({ page }) => {
+  await prepare(page);
+  const back = page.getByRole("link", { name: "Zurück zur Akte" });
+  await goalText(page).fill("Noch nicht gespeichert.");
+  const asked: string[] = [];
+  page.once("dialog", (dialog) => {
+    asked.push(dialog.type());
+    void dialog.dismiss();
+  });
+  await back.click();
+  await expect(goalText(page)).toHaveValue("Noch nicht gespeichert.");
+  page.once("dialog", (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
+  await page.reload();
+  await expect(goalText(page)).toHaveValue("Erste Fassung.");
+  expect(asked).toEqual(["confirm", "beforeunload"]);
+  await goalText(page).fill("Wieder nicht gespeichert.");
+  accept(page);
+  await back.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sommerwerkstatt" })).toBeVisible();
+  await page.getByRole("link", { name: "Antrag öffnen" }).click();
+  await goalText(page).fill("Noch ein Versuch.");
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await page.evaluate(() => history.back());
+  await expect(goalText(page)).toHaveValue("Noch ein Versuch.");
+  await expect(page).toHaveURL(/\/antrag$/);
+});
+
+test("Während des Versands Getipptes bleibt erhalten", async ({ page }) => {
+  const base = await prepare(page);
+  await approve(page);
+  const release = Promise.withResolvers<void>();
+  await page.route(`**${base}/versand`, async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await send(page);
+  const dispatch = section(page, "Versand");
+  await expect(dispatch.getByRole("status")).toHaveText("Der Antrag wird gesendet …");
+  await goalText(page).fill("Nachtrag beim Warten.");
+  release.resolve();
+  await expect(dispatch.getByRole("status")).toHaveText("Der Antrag wurde gesendet.");
+  await expect(rescued(page)).toContainText("Nachtrag beim Warten.");
+});
+
+test("Die Meldung zum Versand folgt dem gespeicherten Stand", async ({ page }) => {
+  const base = await prepare(page);
+  await approve(page);
+  await page.route(`**${base}/versand`, async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const slow = { pending: true };
+  await page.route(`**${base}`, async (route) => {
+    const response = await route.fetch();
+    const draft = await response.json();
+    if (!slow.pending || !draft.submission) return route.fulfill({ response });
+    const submission = { ...draft.submission, status: "sending", submittedAt: null };
+    return route.fulfill({ response, json: { ...draft, status: "entwurf", submission } });
+  });
+  await send(page);
+  const dispatch = section(page, "Versand");
+  const reload = dispatch.getByRole("button", { name: "Stand neu laden" });
+  await expect(reload).toBeVisible();
+  await expect(dispatch.getByText("Der Antrag wird gesendet …").first()).toBeVisible();
+  slow.pending = false;
+  await reload.click();
+  await expect(dispatch.getByText(/^Gesendet am/)).toBeVisible();
+  await expect(dispatch.getByText("Der Antrag wird gesendet …")).toHaveCount(0);
+});
+
+test("Entwurf und Vorschau zeigen nie verschiedene Fassungen", async ({ page }) => {
+  const base = await prepare(page);
+  const state = { count: 0 };
+  await page.route(`**${base}/vorschau`, async (route) => {
+    state.count += 1;
+    await writeElsewhere(page, base, `Fremde Fassung ${state.count}.`);
+    await route.continue();
+  });
+  await section(page, "Weg der Einreichung").getByRole("button", { name: "Weg speichern" }).click();
+  await expect(page.getByRole("button", { name: "Stand neu laden" })).toBeVisible();
+  await expect(goalText(page)).toHaveValue("Erste Fassung.");
+  await expect(section(page, "Vorschau und Freigabe")).toContainText("Erste Fassung.");
+  await expect(
+    section(page, "Vorschau und Freigabe").getByRole("button", { name: "Diesen Stand freigeben" }),
+  ).toHaveAttribute("aria-disabled", "true");
+});
+
+test("Nach Mitternacht lässt sich der neue Tag wählen", async ({ page }) => {
+  await setUp(page);
+  const id = await createCase(page, "Sommerwerkstatt");
+  await openApplication(page, id);
+  await chooseWay(page, "post");
+  await addText(page, "Ziel", "Erste Fassung.");
+  await waiveCosts(page);
+  await page.clock.setFixedTime(new Date("2026-12-30T22:50:00Z"));
+  await approve(page);
+  const day = section(page, "Paket zum Einreichen").getByLabel("Eingereicht am");
+  await expect(day).toHaveValue("2026-12-30");
+  await page.clock.setFixedTime(new Date("2026-12-30T23:10:00Z"));
+  await day.focus();
+  await expect(day).toHaveAttribute("max", "2026-12-31");
+  await expect(day).toHaveValue("2026-12-30");
+});

@@ -61,3 +61,11 @@ export type Preview = Content & {
   openPoints: OpenPoint[];
 };
 export type Packet = Preview & { approval: Approval };
+
+export type ApplicationData = {
+  name: string;
+  draft: Draft;
+  preview: Preview | null;
+  packet: Packet | null;
+  library: FileInfo[];
+};

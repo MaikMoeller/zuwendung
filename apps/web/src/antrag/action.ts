@@ -1,4 +1,3 @@
-import { useRouter } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
 import { api } from "../api.ts";
 import { m } from "../paraglide/messages.js";
@@ -56,19 +55,35 @@ export type App = {
   version: () => number;
   revoked: () => void;
   inputs: Inputs;
+  /** Shows the current state and then settles saved input. False if it could not be loaded. */
+  reload: (settle?: () => void) => Promise<boolean>;
+  /** True while the page may show an old state, because loading failed. */
+  outdated: () => boolean;
   /** True while a change to the draft is on its way. */
   changing: () => boolean;
   setChanging: (step: 1 | -1) => void;
 };
 
-/** Approving or sending now would leave out what is typed or on its way. */
-export const blocked = (app: App) => app.changing() || app.inputs.unsaved();
+/** Approving or sending now would leave out what is typed, on its way or stored by others. */
+export const blocked = (app: App) => app.outdated() || app.changing() || app.inputs.unsaved();
+export const blockedText = (app: App) => (app.outdated() ? m.outdated_block() : m.unsaved_block());
+
+/** Shows the current state after a rejected request and explains the rejection. */
+export const rejected = async (
+  app: App,
+  result: { error: string; status: number },
+  message = applicationError,
+) => (result.status === 409 && !(await app.reload()) ? m.outdated_block() : message(result.error));
 
 /** A change to the draft: sends the version, reloads and reports a lost approval. */
 export const createChange = (app: App) => {
-  const router = useRouter();
   const action = createAction();
-  const send = async (path: string, method: string, body: Record<string, unknown> | FormData) => {
+  const send = async (
+    path: string,
+    method: string,
+    body: Record<string, unknown> | FormData,
+    settle?: () => void,
+  ) => {
     const version = app.version();
     if (body instanceof FormData) body.set("version", String(version));
     const result = await api<{ approvalRevoked: boolean }>(
@@ -78,13 +93,15 @@ export const createChange = (app: App) => {
     );
     // Reload first: edited fields keep their values, everything else shows the current state.
     if (!result.ok) {
-      if (result.status === 409) await router.invalidate();
       const message = body instanceof FormData ? uploadError : applicationError;
-      action.setError(message(result.error));
+      action.setError(await rejected(app, result, message));
       return false;
     }
-    await router.invalidate();
     if (result.data.approvalRevoked) app.revoked();
+    if (!(await app.reload(settle))) {
+      action.setError(m.saved_not_loaded());
+      return false;
+    }
     action.setNotice(
       result.data.approvalRevoked ? `${m.saved()} ${m.approval_revoked_notice()}` : m.saved(),
     );
@@ -94,16 +111,20 @@ export const createChange = (app: App) => {
     path: string,
     method: string,
     body: Record<string, unknown> | FormData = {},
-    form?: { conflict: () => boolean },
+    form?: { conflict?: () => boolean; settle?: () => void },
   ) =>
     action.run(async () => {
-      if (form?.conflict()) {
+      if (app.outdated()) {
+        action.setError(m.outdated_block());
+        return false;
+      }
+      if (form?.conflict?.()) {
         action.setError(m.conflict_error());
         return false;
       }
       app.setChanging(1);
       try {
-        return await send(path, method, body);
+        return await send(path, method, body, form?.settle);
       } finally {
         app.setChanging(-1);
       }

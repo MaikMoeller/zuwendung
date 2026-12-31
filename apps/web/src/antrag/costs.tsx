@@ -89,6 +89,7 @@ const rowText = ({ kind, label, amount }: Row) => {
   const cents = euroToCents(amount);
   return `${costLabel[kind]()}: ${label.trim()}, ${cents === null ? amount : eurosLabel(cents)}`;
 };
+const rowsText = (rows: Row[]) => rows.map(rowText).join("\n");
 const sameRows = (first: Row[], second: Row[]) =>
   JSON.stringify(first.map(rowText)) === JSON.stringify(second.map(rowText));
 
@@ -101,7 +102,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
       label: item.label,
       amount: germanEuros(item.cents),
     }));
-  const rows = props.app.inputs.track(createField(stored, sameRows));
+  const rows = props.app.inputs.track(m.cost_title(), createField(stored, sameRows, rowsText));
   const state = { added: 0 };
   const add = () => {
     const key = `new-${++state.added}`;
@@ -122,7 +123,12 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
       action.setNotice("");
       return void action.setError(m.cost_error());
     }
-    if (await action.change("/kostenplan", "PUT", { items }, rows)) rows.settle(sent);
+    await action.change(
+      "/kostenplan",
+      "PUT",
+      { items },
+      { conflict: rows.conflict, settle: () => rows.settle(sent) },
+    );
   };
   const totals = () => {
     const items = parse(rows.value());
@@ -151,7 +157,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
             {
               label: m.cost_title(),
               field: rows,
-              stored: () => stored().map(rowText).join("\n"),
+              stored: () => rowsText(stored()),
             },
           ]}
         />

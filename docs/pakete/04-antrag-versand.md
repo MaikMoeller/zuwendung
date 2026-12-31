@@ -30,7 +30,11 @@ etwas am Antrag, erlischt die Freigabe.
 - Bearbeiten geht nur, solange die Akte im Entwurf ist und kein Versand läuft oder ungeklärt ist. Jede Änderung braucht
   die aktuelle Version des Antrags.
 - Ungespeicherte Eingaben sperren Freigabe, Versand und Einreichen. Hat jemand anderes dasselbe Feld inzwischen geändert,
-  zeigt die Seite beide Stände. Ein Mensch wählt, welcher gilt, nichts wird still überschrieben.
+  zeigt die Seite beide Stände. Ein Mensch wählt, welcher gilt, nichts wird still überschrieben. Auch Leerzeilen am Ende
+  zählen als Änderung.
+- Getippter Text geht nicht still verloren. Lässt sich der neue Stand nicht laden, bleibt die Seite stehen, sagt das und
+  sperrt weitere Schritte bis zum Neuladen. Verschwindet ein Feld, etwa weil jemand den Text löscht oder der Versand
+  fertig ist, steht das Getippte weiter zum Kopieren da. Wer die Seite mit ungespeicherten Eingaben verlässt, wird gefragt.
 
 **Offene Punkte** kommen als Liste aus einer Regel in `packages/foerderung`: Weg fehlt, Angaben zum Weg fehlen, kein Text,
 leerer Text, Text zu lang, offene Frage, Kostenplan fehlt oder geht nicht auf, Anlagen zu groß, Zeichen im PDF nicht
@@ -57,7 +61,9 @@ Unterlage abgelaufen.
 - **Gesendet:** Der Server des Förderers hat angenommen. Akte wird „eingereicht“, Zeitpunkt, Person und Message-ID stehen
   dabei. **Fehlgeschlagen:** sicher nicht angenommen, erneuter Versand derselben Freigabe ist möglich. **Ungeklärt:**
   Abbruch nach Beginn der Übertragung oder Neustart. Die App sendet nie von selbst erneut, ein Mensch entscheidet
-  „angekommen“ oder „nicht angekommen“. Solange die Zustellung noch läuft, lässt sich nichts klären.
+  „angekommen“ oder „nicht angekommen“. Solange die Zustellung noch läuft, lässt sich nichts klären. Eine Zustellung endet
+  spätestens nach 40 Sekunden. Fehlt nach zwei Minuten ein Ergebnis, gilt der Versand als ungeklärt, auch wenn ihn eine
+  andere Instanz begonnen hat, zum Beispiel beim Update.
 - Die Kopie an das Vereinspostfach ist eine zweite Zustellung derselben Mail nach der ersten. Scheitert sie, bleibt der
   Antrag gesendet und die App zeigt einen Hinweis.
 - `ZUWENDUNG_SMTP_URL` und `ZUWENDUNG_MAIL_FROM`, beide oder keine. Ohne sie bleibt alles nutzbar, nur Senden ist aus.

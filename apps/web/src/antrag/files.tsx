@@ -26,8 +26,10 @@ export const clearPicked = (form: HTMLFormElement, sent: File) => {
 /** A picked file counts as unsaved until it is uploaded. */
 const createPick = (app: App) => {
   const [picked, setPicked] = createSignal<HTMLInputElement>();
-  app.inputs.track({
+  app.inputs.track(m.file_upload_label(), {
     dirty: () => picked() !== undefined,
+    // A picked file cannot be shown again without its form. It is still on the computer.
+    typed: () => null,
     discard: () => {
       const input = untrack(picked);
       if (input) input.value = "";
@@ -61,7 +63,8 @@ const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) =
 
 export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[] }) => {
   const action = createChange(props.app);
-  const chosen = props.app.inputs.track(createField(() => ""));
+  const chosen = createField(() => "");
+  props.app.inputs.track(m.library_choose(), { ...chosen, typed: () => null });
   const { pick, uploaded } = createPick(props.app);
   const upload = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -73,13 +76,14 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
     }
     const data = new FormData();
     data.set("file", file);
-    if (await action.change("/dateien", "POST", data)) uploaded(form, file);
+    await action.change("/dateien", "POST", data, { settle: () => uploaded(form, file) });
   };
   const select = async (event: SubmitEvent) => {
     event.preventDefault();
     const documentId = chosen.value();
     if (!documentId) return void action.setError(m.file_choose_document());
-    if (await action.change("/unterlagen", "POST", { documentId })) chosen.settle(documentId);
+    const settle = () => chosen.settle(documentId);
+    await action.change("/unterlagen", "POST", { documentId }, { settle });
   };
   const remove = async (file: FileInfo) => {
     if (!window.confirm(m.file_remove_confirm({ name: file.name }))) return;

@@ -1,8 +1,9 @@
 import { For, Show } from "solid-js";
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
-import type { App } from "./action.ts";
+import { type App, createAction } from "./action.ts";
 import type { Tracked } from "./field.ts";
+import { busyState, Messages, Section } from "./parts.tsx";
 
 type Entry = { label: string; field: Tracked; stored: () => string };
 
@@ -58,6 +59,59 @@ export const UnsavedNotice = (props: { app: App; focusId: string }) => {
       <button type="button" onClick={discard}>
         {m.unsaved_discard()}
       </button>
+    </Show>
+  );
+};
+
+/** Typed text whose field is gone, so it can still be copied. */
+export const LeftInputs = (props: { app: App }) => {
+  const discard = () => {
+    if (!window.confirm(m.left_discard_confirm())) return;
+    props.app.inputs.discardLeft();
+    focus("antrag");
+  };
+  return (
+    <Show when={props.app.inputs.left().length}>
+      <Section id="eingaben" title={m.left_title()}>
+        <p>{m.left_hint()}</p>
+        <dl class="facts">
+          <For each={props.app.inputs.left()}>
+            {(entry) => (
+              <div>
+                <dt>{entry.label}</dt>
+                <dd class="record-text">{entry.input.typed() || m.conflict_empty()}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+        <button type="button" onClick={discard}>
+          {m.left_discard()}
+        </button>
+      </Section>
+    </Show>
+  );
+};
+
+/** The page keeps the last loaded state if loading fails, and says so. */
+export const OutdatedNotice = (props: { app: App }) => {
+  const action = createAction();
+  const reload = async () => {
+    const loaded = await action.run(async () => {
+      if (await props.app.reload()) return true;
+      action.setError(m.error_generic());
+      return false;
+    });
+    if (loaded) focus("antrag");
+  };
+  return (
+    <Show when={props.app.outdated()}>
+      <div class="entry">
+        <p class="error">{m.outdated_hint()}</p>
+        <button type="button" aria-disabled={busyState(action)} onClick={() => void reload()}>
+          {m.reload_state()}
+        </button>
+        <Messages action={action} />
+      </div>
     </Show>
   );
 };

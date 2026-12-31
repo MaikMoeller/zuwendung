@@ -29,21 +29,6 @@ const markSubmitted = (
 };
 const sqlVersion = sql`${akte.version} + 1`;
 
-export const recoverSubmissions = (db: Db) =>
-  db.transaction(
-    (tx) => {
-      tx.update(submissions)
-        .set({ status: "uncertain" })
-        .where(eq(submissions.status, "sending"))
-        .run();
-      tx.update(submissions)
-        .set({ copyStatus: "failed" })
-        .where(eq(submissions.copyStatus, "pending"))
-        .run();
-    },
-    { behavior: "immediate" },
-  );
-
 const approvedWrite =
   (db: Db, from: string | null) =>
   <T>(

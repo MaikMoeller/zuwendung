@@ -1,10 +1,9 @@
-import { useRouter } from "@tanstack/solid-router";
 import { Show } from "solid-js";
 import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, applicationError, blocked, createAction } from "./action.ts";
+import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
 import { Contents } from "./contents.tsx";
 import { UnsavedNotice } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
@@ -18,18 +17,19 @@ export const ApprovalSection = (props: {
   lost: boolean;
   approved: () => void;
 }) => {
-  const router = useRouter();
   const action = createAction();
   const send = (method: "POST" | "DELETE", checksum: string, done: string) =>
     action.run(async () => {
       const result = await api(`${props.app.base}/freigabe`, method, { checksum });
       if (!result.ok) {
-        if (result.status === 409) await router.invalidate();
-        action.setError(applicationError(result.error));
+        action.setError(await rejected(props.app, result));
         return false;
       }
       if (method === "POST") props.approved();
-      await router.invalidate();
+      if (!(await props.app.reload())) {
+        action.setError(m.saved_not_loaded());
+        return false;
+      }
       action.setNotice(done);
       focus("vorschau");
       return true;
@@ -37,7 +37,7 @@ export const ApprovalSection = (props: {
   const approve = () => {
     if (blocked(props.app)) {
       action.setNotice("");
-      return void action.setError(m.unsaved_block());
+      return void action.setError(blockedText(props.app));
     }
     if (props.preview.openPoints.length) {
       action.setNotice("");

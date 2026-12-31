@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import { smtpMailer } from "./mail.ts";
 import { smtpTestServer } from "./smtp-test.ts";
-import { recoverSubmissions } from "./submit.ts";
 import { email, match, png, setupApplication, timestamp } from "./test-fixture.ts";
 
 const club = "verein@example.invalid";
@@ -123,13 +122,12 @@ it("retains a successful submission if the club copy is refused", async () => {
   }
 });
 
-it("rechecks the source hash and conservatively recovers an interrupted send on startup", async () => {
-  const f = await setupApplication({
-    from: club,
-    deliver: async () => {
-      throw new Error("Unexpected send");
-    },
-  });
+it("rechecks the source hash and conservatively recovers an interrupted send", async () => {
+  const clock = { now: timestamp };
+  const deliver = async () => {
+    throw new Error("Unexpected send");
+  };
+  const f = await setupApplication({ from: club, deliver }, () => clock.now);
   using db = f.sqlite;
   const a = await f.makeCase();
   await a.prepare(email);
@@ -148,12 +146,16 @@ it("rechecks the source hash and conservatively recovers an interrupted send on 
     FROM application_snapshot WHERE checksum = ?`,
     [latest.checksum],
   );
-  recoverSubmissions(f.db);
+  const resolve = () =>
+    a.request("/versand/klaerung", "POST", { attemptId: "attempt", arrived: false });
+  // Another instance may still be delivering this one, so nobody can settle it yet.
+  clock.now += 60_000;
+  expect(await match(await a.request())).toMatchObject({ submission: { status: "sending" } });
+  expect(await match(await resolve(), 409)).toMatchObject({ error: "locked" });
   expect(await match(await send(latest.checksum), 409)).toMatchObject({ error: "locked" });
+
+  clock.now += 60_001;
   expect(await match(await a.request())).toMatchObject({ submission: { status: "uncertain" } });
-  expect(
-    await match(
-      await a.request("/versand/klaerung", "POST", { attemptId: "attempt", arrived: false }),
-    ),
-  ).toMatchObject({ submission: { status: "failed" } });
+  expect(await match(await send(latest.checksum), 409)).toMatchObject({ error: "locked" });
+  expect(await match(await resolve())).toMatchObject({ submission: { status: "failed" } });
 });

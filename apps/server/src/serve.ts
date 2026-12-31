@@ -4,7 +4,6 @@ import { accounts } from "./accounts.ts";
 import { createApp } from "./app.ts";
 import { maxUploadBody } from "./application/api.ts";
 import { smtpMailer } from "./application/mail.ts";
-import { recoverSubmissions } from "./application/submit.ts";
 import { clientIpResolver, parseProxies, withClientIp } from "./auth/client-ip.ts";
 import { openDatabase } from "./db/open.ts";
 import type { readEnv } from "./env.ts";
@@ -16,7 +15,6 @@ export const serve = (env: ReturnType<typeof readEnv>) => {
   try {
     if (!env.setupCode && !accounts(db, Date.now).clubInfo())
       throw new Error("ZUWENDUNG_SETUP_CODE is required for initial setup");
-    recoverSubmissions(db);
     const mailer = env.mail && smtpMailer(env.mail.url, env.mail.from);
     const app = createApp({ ...env, db, ...(mailer && { mailer }) });
     const server = Bun.serve({

@@ -1,10 +1,9 @@
-import { useRouter } from "@tanstack/solid-router";
-import { Show } from "solid-js";
+import { createSignal, Show, untrack } from "solid-js";
 import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, applicationError, blocked, createAction } from "./action.ts";
+import { type App, applicationError, blocked, blockedText, createAction } from "./action.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft, Packet, Submission } from "./types.ts";
 
@@ -43,37 +42,45 @@ const outcome = ({ status, resolvedBy }: Submission) =>
     // A person settled this one, so the app cannot claim that nothing went out.
     failed: resolvedBy ? m.delivery_not_arrived : m.delivery_failed,
   })[status]();
-const stateOf = (submission: Submission | null) => `${submission?.id} ${submission?.status}`;
+/** Messages about a delivery only hold for the state they were written for. */
+const stateOf = ({ submission, approval }: Draft) =>
+  `${submission?.id} ${submission?.status} ${approval?.id}`;
 
-const createDispatch = (app: App, submission: () => Submission | null) => {
-  const router = useRouter();
+const createDispatch = (app: App, draft: () => Draft) => {
   const action = createAction();
-  const changed = async (before: string) => {
-    const draft = await api<Draft>(app.base);
-    return draft.ok && stateOf(draft.data.submission) !== before ? draft.data.submission : null;
+  const [about, setAbout] = createSignal("");
+  const say = (kind: "error" | "notice", text: string) => {
+    setAbout(stateOf(untrack(draft)));
+    action.setError(kind === "error" ? text : "");
+    action.setNotice(kind === "notice" ? text : "");
   };
   const post = (path: string, body: object, pending: string) =>
     action.run(async () => {
-      action.setNotice(pending);
-      const before = stateOf(submission());
+      say("notice", pending);
+      const attemptOf = ({ submission }: Draft) => `${submission?.id} ${submission?.status}`;
+      const before = attemptOf(untrack(draft));
       const result = await api<{ submission: Submission }>(`${app.base}${path}`, "POST", body);
-      // A lost connection leaves the outcome open, so ask for the stored state.
-      const latest = result.ok ? result.data.submission : await changed(before);
-      await router.invalidate();
-      action.setNotice("");
+      const loaded = await app.reload();
+      // A lost connection leaves the outcome open, so the stored state decides.
+      const stored = untrack(draft);
+      const latest = result.ok
+        ? result.data.submission
+        : attemptOf(stored) !== before
+          ? stored.submission
+          : null;
+      if (latest) say("notice", outcome(latest));
+      else if (!result.ok)
+        say("error", loaded ? applicationError(result.error) : m.outdated_block());
       focus("versand");
-      if (!result.ok && !latest) {
-        action.setError(applicationError(result.error));
-        return false;
-      }
-      if (latest) action.setNotice(outcome(latest));
-      return true;
+      return latest !== null;
     });
-  return { action, post, reload: () => router.invalidate() };
+  const current = (text: () => string) => () => (about() === stateOf(draft()) ? text() : "");
+  const messages = { error: current(action.error), notice: current(action.notice) };
+  return { action, messages, post, say };
 };
 
 export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet | null }) => {
-  const { action, post, reload } = createDispatch(props.app, () => props.draft.submission);
+  const { action, messages, post, say } = createDispatch(props.app, () => props.draft);
   const submission = () => props.draft.submission;
   const status = () => submission()?.status;
   const way = () => {
@@ -91,21 +98,11 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
       ? attempt
       : null;
   };
-  const messages = {
-    error: action.error,
-    notice: () => (status() === "failed" && !failure() && !action.busy() ? "" : action.notice()),
-  };
   const send = () => {
-    if (blocked(props.app)) {
-      action.setNotice("");
-      return void action.setError(m.unsaved_block());
-    }
+    if (blocked(props.app)) return say("error", blockedText(props.app));
     const packet = props.packet;
     const mail = packet?.way?.kind === "email" ? packet.way : undefined;
-    if (!packet || !mail) {
-      action.setNotice("");
-      return void action.setError(m.approval_required_error());
-    }
+    if (!packet || !mail) return say("error", m.approval_required_error());
     if (!window.confirm(m.send_confirm({ recipient: mail.recipient, subject: mail.subject })))
       return;
     void post(
@@ -130,7 +127,7 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
       </Show>
       <Show when={status() === "sending"}>
         <p>{m.delivery_sending()}</p>
-        <button type="button" onClick={() => void reload()}>
+        <button type="button" onClick={() => void props.app.reload()}>
           {m.reload_state()}
         </button>
       </Show>
