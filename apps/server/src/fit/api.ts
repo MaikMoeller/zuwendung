@@ -6,6 +6,7 @@ import { withVersion } from "../application/input.ts";
 import type { Db } from "../db/open.ts";
 import { actor, handle, respond } from "../deadlines/api.ts";
 import { reason } from "../funding-input.ts";
+import { historyFor } from "../protocol.ts";
 import { createObligation } from "../reports/input.ts";
 import { fitService } from "./conditions.ts";
 import { giverService } from "./givers.ts";
@@ -23,7 +24,8 @@ const notFound = (c: Context<ApiEnv>) => c.json({ error: "not_found" }, 404);
 const profileRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
   const service = profileService(db, now);
   const field = z.enum(profileFields);
-  api.get("/profil", (c) => c.json(readProfile(db)));
+  // The history stays out of readProfile, which also feeds the MCP tools.
+  api.get("/profil", (c) => c.json({ ...readProfile(db), history: historyFor(db, "profil") }));
   api.put("/profil/felder/:field", async (c: Context<ApiEnv>) => {
     const name = field.safeParse(c.req.param("field"));
     if (!name.success) return notFound(c);

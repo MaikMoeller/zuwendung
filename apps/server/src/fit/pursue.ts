@@ -31,6 +31,7 @@ export const casesOf = (db: ReadDb, trefferId: string, running = false) =>
       name: akte.name,
       status: akte.status,
       ideaId: akte.ideaId,
+      deadlineState: akte.deadlineState,
       deadline: akte.deadline,
     })
     .from(akte)

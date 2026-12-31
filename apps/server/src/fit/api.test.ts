@@ -131,3 +131,19 @@ it("keeps a linked idea that a case rests on and accepts a fitting deadline rule
   await read(f.api(`/treffer/${lead}/ideen/${idea.id}`, "DELETE"), 409);
   expect((await f.passung(lead)).akten).toHaveLength(1);
 });
+
+it("tells the history of the profile with purposes and proofs", async () => {
+  const f = await fitFixture();
+  const put = (path: string, body: object) => read(f.api(`/profil${path}`, "PUT", body));
+  expect((await read(f.api("/profil"))).history).toEqual([]);
+  await put("/felder/sitz", { version: 1, text: "Testsee" });
+  await put("/satzung-beschlossen", { version: 1, text: "Förderung der Bildung" });
+  const registered = { version: 2, date: "2026-12-30" };
+  await read(f.api("/profil/satzung-beschlossen/eingetragen", "POST", registered));
+  const { history } = await read(f.api("/profil"));
+  expect(history.map(({ action }: { action: string }) => action)).toEqual([
+    "satzung_eingetragen",
+    "satzung_beschlossen",
+    "profil_updated",
+  ]);
+});
