@@ -64,6 +64,35 @@ docker build -f Containerfile -t zuwendung:ci .
 bash scripts/image-test.sh zuwendung:ci
 ```
 
+## Fristen, Erinnerungen und Bescheid
+
+Fristen und Aufgaben legst du mit `POST /api/akten/:id/fristen` an. Mit
+`PUT /api/akten/:id/fristen/:entryId` änderst du einen offenen Eintrag. Mit
+`POST /api/akten/:id/fristen/:entryId/erledigt` setzt du ihn auf erledigt oder öffnest ihn wieder.
+`DELETE /api/akten/:id/fristen/:entryId` entfernt einen offenen Eintrag. Bestehende Einträge
+brauchen bei jeder Änderung ihre aktuelle Version. `GET /api/akten/:id` liefert die Einträge,
+Personen, Zuständigkeit und den Bescheid. `PUT /api/akten/:id/zustaendig` ändert die
+Zuständigkeit mit der Aktenversion. `GET /api/fristen` liefert offene Einträge und den Zustand
+von Mail und Kalender. Alle diese Routen brauchen eine Sitzung.
+
+`PUT /api/akten/:id/bescheid` bearbeitet den Bescheid in bewilligten und abgeschlossenen Akten.
+Die erste Version ist 0. Unter `/api/akten/:id/bescheid/datei` lädt `POST` mit den Formularfeldern
+`file` und `version` die Bescheiddatei hoch, `GET` lädt sie herunter und `DELETE` entfernt sie
+mit der aktuellen Bescheidversion. Die Datei darf bis zu 10 MB groß sein.
+
+Morgenmail und Wochenmail nutzen `ZUWENDUNG_SMTP_URL` und `ZUWENDUNG_MAIL_FROM`. Für Erinnerungen
+ist die Vereinsadresse zugleich Absender und einziger Empfänger. Der Lauf beginnt ab 7 Uhr
+Berliner Zeit. Die Morgenmail läuft täglich, die Wochenmail einmal je Woche ab Montag.
+Wenn eine Zustellung ungeklärt bleibt, zeigt die Fristenliste ihren Inhalt. Mit
+`POST /api/erinnerungen/:mailId/bestaetigen` und `{}` bestätigst du sie.
+
+Für den Kalender setzt du optional `ZUWENDUNG_CALDAV_URL` auf die Kalenderadresse mit Benutzer
+und App-Passwort, etwa `https://test:platzhalter@kalender.example.invalid/dav/fristen/`.
+Der Server nutzt HTTPS. HTTP ist für lokale Tests auf Loopback möglich. Verwende ein App-Passwort
+mit Kalenderrechten und prüfe den Abgleich vor dem Betrieb an deinem Kalender. Ein Wechsel der
+Kalenderadresse legt die offenen Termine im neuen Kalender an. Zugangsdaten gehören nur in die
+Laufzeitumgebung.
+
 ## MCP-Zugänge
 
 Öffne in der App **Zugänge**, gib dem Zugang einen Namen und wähle das passende Recht.
@@ -75,6 +104,11 @@ Für den Antrag braucht ein Zugang das Recht **Schreiben**. Die Werkzeuge dafür
 `antrag_text_schreiben`, `antrag_anschreiben_aendern`, `antrag_kostenplan_schreiben`,
 `antrag_frage_stellen`, `antrag_unterlage_anhaengen` und `portalpaket_lesen`. Eine Änderung lässt eine
 bestehende Freigabe erlöschen. Freigeben, Senden und Einreichen gibt es nicht als Werkzeug.
+
+Mit **Schreiben** stehen auch `fristen_lesen`, `frist_anlegen` und `frist_aendern` zur Verfügung.
+Damit liest du Fristen, Aufgaben und Personenkennungen ohne Mailadressen und bearbeitest offene
+Einträge. Für Erledigen, Wiederöffnen, Löschen, Bescheide und Mailstatus brauchst du eine Sitzung
+in der App.
 
 Kopiere den Token beim Anlegen. Die App zeigt ihn nur in diesem Moment. Ein Zugang gilt
 ein Jahr. Alle Vorstandsmitglieder können ihn unter **Zugänge** jederzeit sperren. Wenn du

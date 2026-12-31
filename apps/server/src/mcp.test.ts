@@ -13,6 +13,9 @@ const writeTools = [
   "antrag_lesen",
   "antrag_text_schreiben",
   "antrag_unterlage_anhaengen",
+  "frist_aendern",
+  "frist_anlegen",
+  "fristen_lesen",
   "portalpaket_lesen",
   ...searchTools,
 ];

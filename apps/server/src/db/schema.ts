@@ -49,6 +49,7 @@ export const mcpAccess = sqliteTable(
 );
 
 export type Details = {
+  title?: string;
   accessName?: string;
   accessRight?: (typeof accessRights)[number];
   reason?: string;
