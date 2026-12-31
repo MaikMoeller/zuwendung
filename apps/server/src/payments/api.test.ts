@@ -208,3 +208,21 @@ it("rejects a valid writing token on every new API route", async () => {
     );
   }
 });
+
+it("records allocations in the history of their case, without the payee", async () => {
+  const f = await fixture();
+  await f.ingest(csv(booking(1, "-100,00")));
+  const [expense] = await f.expenses();
+  const url = await f.propose("a", expense.id, await f.plan("a"), 9000, 9000);
+  await match(await f.api(`${url}/bestaetigung`, "PUT", { version: 1 }));
+  await match(await f.api(url, "DELETE", { version: 2 }));
+  const { history } = await match(await f.api("/akten/a"));
+  const entries = history.filter((entry: { action: string }) =>
+    entry.action.startsWith("allocation_"),
+  );
+  expect(entries).toMatchObject([
+    { action: "allocation_removed", details: { title: "1 (2026)" } },
+    { action: "allocation_confirmed", details: { title: "1 (2026)" } },
+    { action: "allocation_proposed", details: { title: "1 (2026)" } },
+  ]);
+});

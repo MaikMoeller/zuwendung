@@ -149,6 +149,7 @@ test("Import, Beleg, Pflicht, Zuordnung und Bericht bis zur Freigabe", async ({ 
 
   await page.goto(`/akten/${id}`);
   await expect(section(page, "Verlauf").getByText("Bericht freigegeben")).toBeVisible();
+  await expect(section(page, "Verlauf").getByText("Zuordnung bestätigt")).toBeVisible();
   await axe(page);
   await button(page, "Abschließen").click();
   await expect(page.getByText(`Diese Pflichten sind noch offen: ${duty}`)).toBeVisible();

@@ -49,6 +49,10 @@ const historyLabels: Record<string, () => string> = {
   bericht_revoked: m.history_revoked,
   bericht_sending: m.history_sending,
   grant_plan_updated: m.history_plan,
+  allocation_proposed: m.history_allocation_proposed,
+  allocation_confirmed: m.history_allocation_confirmed,
+  allocation_updated: m.history_allocation_updated,
+  allocation_removed: m.history_allocation_removed,
 };
 
 /** Delivery entries carry the state of a mail, not of the case. */

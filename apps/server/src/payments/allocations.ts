@@ -14,9 +14,12 @@ const findItem = (db: ReadDb, akteId: string, itemId: string) =>
     .where(and(eq(grantPlanItem.akteId, akteId), eq(grantPlanItem.id, itemId)))
     .get();
 
-const isMissing = (db: ReadDb, paymentId: string) =>
-  db.select({ missing: payment.missing }).from(payment).where(eq(payment.id, paymentId)).get()
-    ?.missing;
+const findPayment = (db: ReadDb, id: string) =>
+  db.select().from(payment).where(eq(payment.id, id)).get();
+
+/** Names the booking in the history of the case, without its payee. */
+const named = (expense?: { number: string; year: number }) =>
+  expense ? { title: `${expense.number} (${expense.year})` } : {};
 
 export const readAllocations = (db: ReadDb, akteId: string) => {
   const current = eligibleCase(db, akteId);
@@ -41,7 +44,7 @@ export const proposeAllocation = (
   write(db, actorId, (tx, actor) => {
     const current = eligibleCase(tx, akteId);
     if ("error" in current) return current;
-    const expense = tx.select().from(payment).where(eq(payment.id, input.paymentId)).get();
+    const expense = findPayment(tx, input.paymentId);
     if (!expense) return { error: "not_found" as const };
     if (expense.role !== "ausgabe") return { error: "expense_required" as const };
     if (expense.missing) return { error: "payment_missing" as const };
@@ -59,8 +62,8 @@ export const proposeAllocation = (
       })
       .returning()
       .get();
-    log(tx, actor, now(), "allocation_proposed", id, {
-      akteId,
+    log(tx, actor, now(), "allocation_proposed", akteId, {
+      ...named(expense),
       ...(accessName ? { accessName } : {}),
     });
     return { allocation: row };
@@ -89,15 +92,15 @@ export const editAllocation = (
       .get();
     if (!existing) return { error: "not_found" as const };
     if (existing.version !== edit.value.version) return { error: "stale_version" as const };
+    const expense = findPayment(tx, existing.paymentId);
     if (edit.kind === "remove") {
       tx.delete(allocation).where(eq(allocation.id, id)).run();
-      log(tx, actor, now(), "allocation_removed", id, { akteId });
+      log(tx, actor, now(), "allocation_removed", akteId, named(expense));
       return { ok: true };
     }
     if (edit.kind === "confirm" && existing.state !== "vorschlag")
       return { error: "locked" as const };
-    if (edit.kind === "confirm" && isMissing(tx, existing.paymentId))
-      return { error: "payment_missing" as const };
+    if (edit.kind === "confirm" && expense?.missing) return { error: "payment_missing" as const };
     const values = edit.kind === "confirm" ? edit.value.correction : edit.value;
     if (values && !findItem(tx, akteId, values.itemId)) return { error: "not_found" as const };
     const state = edit.kind === "confirm" ? "bestaetigt" : existing.state;
@@ -116,8 +119,8 @@ export const editAllocation = (
       actor,
       now(),
       edit.kind === "confirm" ? "allocation_confirmed" : "allocation_updated",
-      id,
-      { akteId },
+      akteId,
+      named(expense),
     );
     return { allocation: row };
   });

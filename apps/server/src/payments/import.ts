@@ -93,23 +93,33 @@ const saveChange = (tx: Tx, change: Change, year: number) => {
 };
 
 /** One change can make room for another, so refused ones get another try while anything succeeds. */
+const saveUpdates = (tx: Tx, changes: Change[], year: number): Map<string, string> => {
+  const refused = changes.flatMap((change) => {
+    const reason = saveChange(tx, change, year);
+    return reason ? [{ change, reason }] : [];
+  });
+  if (refused.length && refused.length < changes.length)
+    return saveUpdates(
+      tx,
+      refused.map(({ change }) => change),
+      year,
+    );
+  return new Map(refused.map(({ change, reason }) => [change.number, reason]));
+};
+
 const saveChanges = (tx: Tx, changes: Change[], year: number) => {
   // New expenses first, a refund may point to them. New refunds last, a refused one stops the import.
   const added = changes.filter(({ previous }) => !previous);
   for (const change of added.filter(({ fields }) => fields.role === "ausgabe"))
     saveChange(tx, change, year);
-  // let: shrinks until a pass saves nothing.
-  let open = changes.filter(({ previous }) => previous).map((change) => ({ change, reason: "" }));
-  for (let before = Number.POSITIVE_INFINITY; open.length < before; ) {
-    before = open.length;
-    open = open.flatMap(({ change }) => {
-      const reason = saveChange(tx, change, year);
-      return reason ? [{ change, reason }] : [];
-    });
-  }
+  const refused = saveUpdates(
+    tx,
+    changes.filter(({ previous }) => previous),
+    year,
+  );
   for (const change of added.filter(({ fields }) => fields.role !== "ausgabe"))
     saveChange(tx, change, year);
-  return new Map(open.map(({ change, reason }) => [change.number, reason]));
+  return refused;
 };
 
 const missingPayment = (
