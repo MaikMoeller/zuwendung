@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { type AccessKey, api, auth, type Member } from "../api.ts";
-import { ErrorMessage } from "../forms.tsx";
+import { ErrorMessage, focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 
 const People = () => {
@@ -47,10 +47,14 @@ const People = () => {
         return;
       }
       await router.invalidate();
+      setNotice(m.person_removed({ name: person.name }));
+      focus("members-title");
     });
   return (
     <>
-      <h1>{m.members()}</h1>
+      <h1 id="members-title" tabindex={-1}>
+        {m.members()}
+      </h1>
       <section class="panel" aria-label={m.members()}>
         <ul class="entries">
           <For each={members().people}>
@@ -65,7 +69,11 @@ const People = () => {
                   </p>
                 </div>
                 <Show when={members().people.length > 1}>
-                  <button type="button" disabled={busy()} onClick={() => void remove(person)}>
+                  <button
+                    type="button"
+                    aria-disabled={busy() ? "true" : "false"}
+                    onClick={() => void remove(person)}
+                  >
                     {m.remove_person({ name: person.name })}
                   </button>
                 </Show>
@@ -76,7 +84,12 @@ const People = () => {
         <Show when={members().people.length === 1}>
           <p class="hint">{m.last_member()}</p>
         </Show>
-        <button type="button" class="primary" disabled={busy()} onClick={() => void invite()}>
+        <button
+          type="button"
+          class="primary"
+          aria-disabled={busy() ? "true" : "false"}
+          onClick={() => void invite()}
+        >
           {m.invite_create()}
         </button>
         <Show when={link()}>
@@ -94,7 +107,11 @@ const People = () => {
             <p class="hint" id="link-expiry">
               {m.invite_expiry()}
             </p>
-            <button type="button" disabled={busy()} onClick={() => void copy()}>
+            <button
+              type="button"
+              aria-disabled={busy() ? "true" : "false"}
+              onClick={() => void copy()}
+            >
               {m.invite_copy()}
             </button>
           </div>
@@ -126,7 +143,8 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
         return;
       }
       await router.invalidate();
-      if (!id) setNotice(m.passkey_added());
+      setNotice(id ? m.passkey_removed() : m.passkey_added());
+      if (id) focus("passkeys-title");
     } catch {
       setError(m.error_generic());
     } finally {
@@ -135,14 +153,20 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
   };
   return (
     <section class="panel" aria-labelledby="passkeys-title">
-      <h2 id="passkeys-title">{m.passkeys()}</h2>
+      <h2 id="passkeys-title" tabindex={-1}>
+        {m.passkeys()}
+      </h2>
       <Show when={props.keys.length}>
         <ul class="entries">
           <For each={props.keys}>
             {(key) => (
               <li>
                 <span>{key.name ?? m.passkey_default()}</span>
-                <button type="button" disabled={busy()} onClick={() => void change(key.id)}>
+                <button
+                  type="button"
+                  aria-disabled={busy() ? "true" : "false"}
+                  onClick={() => void change(key.id)}
+                >
                   {m.passkey_remove()}
                 </button>
               </li>
@@ -151,7 +175,7 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
         </ul>
       </Show>
       <p class="hint">{m.passkey_note()}</p>
-      <button type="button" disabled={busy()} onClick={() => void change()}>
+      <button type="button" aria-disabled={busy() ? "true" : "false"} onClick={() => void change()}>
         {m.passkey_add()}
       </button>
       <ErrorMessage text={error()} />
