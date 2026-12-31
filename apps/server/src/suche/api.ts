@@ -1,6 +1,5 @@
 import { berlinDay } from "@zuwendung/foerderung";
 import { type Context, Hono } from "hono";
-import { z } from "zod";
 import type { ApiEnv } from "../api-input.ts";
 import { withVersion } from "../application/input.ts";
 import type { Db } from "../db/open.ts";
@@ -59,11 +58,13 @@ export const searchApi = (db: Db, now: () => number) => {
   );
   api.post(
     "/suche/aenderungen/:id/annehmen",
-    handle(z.strictObject({}), (c) => changes.accept(actor(c), param(c))),
+    handle(withVersion, (c, { version }) => changes.accept(actor(c), param(c), version)),
   );
   api.post(
     "/suche/aenderungen/:id/verwerfen",
-    handle(input.rejectChange, (c, { reason }) => changes.reject(actor(c), param(c), reason)),
+    handle(input.rejectChange, (c, { version, reason }) =>
+      changes.reject(actor(c), param(c), version, reason),
+    ),
   );
   return api;
 };

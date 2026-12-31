@@ -64,6 +64,8 @@ export const changeProposal = sqliteTable(
     decidedByName: text("decided_by_name"),
     decidedAt: integer("decided_at"),
     reason: text(),
+    /** Moves with every new proof, so a decision counts for what the person has read. */
+    version: integer().notNull().default(1),
   },
   (t) => [
     uniqueIndex("change_proposal_open").on(t.trefferId, t.target).where(sql`${t.state} = 'offen'`),

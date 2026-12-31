@@ -39,7 +39,7 @@ it("concurrent decisions have a single winner and one decision in history", asyn
   const { change } = await f.propose(id, deadline("2027-05-01"));
   const path = `/suche/aenderungen/${change.id}/`;
   const results = await Promise.all(
-    ["annehmen", "verwerfen"].map((step) => f.api(path + step, "POST", {})),
+    ["annehmen", "verwerfen"].map((step) => f.api(path + step, "POST", { version: 1 })),
   );
   expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
   expect(

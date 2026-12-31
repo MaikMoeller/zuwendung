@@ -40,10 +40,18 @@ export const searchFixture = async () => {
       numbers: { newPrograms: 0, changes: 0, sources: 0, ratings: 0 },
       remark,
     });
-  const accept = (id: string, status = 200) =>
-    read(f.api(`/suche/aenderungen/${id}/annehmen`, "POST", {}), status);
+  /** The version a person reads right now, for a proposal that is gone any will do. */
+  const versionOf = (id: string) =>
+    f.sqlite
+      .query<{ version: number }, [string]>("SELECT version FROM change_proposal WHERE id = ?")
+      .get(id)?.version ?? 1;
+  const accept = (id: string, status = 200, version = versionOf(id)) =>
+    read(f.api(`/suche/aenderungen/${id}/annehmen`, "POST", { version }), status);
   const reject = (id: string, body: object = {}, status = 200) =>
-    read(f.api(`/suche/aenderungen/${id}/verwerfen`, "POST", body), status);
+    read(
+      f.api(`/suche/aenderungen/${id}/verwerfen`, "POST", { version: versionOf(id), ...body }),
+      status,
+    );
   const pursue = async (trefferId: string) => {
     const body = { version: 1, ideaId: null, deadlineState: "bekannt", deadline: "2027-01-03" };
     const answer = await read(f.api(`/treffer/${trefferId}/akten`, "POST", body), 201);

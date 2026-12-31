@@ -87,3 +87,13 @@ it("knows when a part and when a whole run is due", () => {
   expect(runOverdue("2027-01-12", "2027-01-01")).toBe(true);
   expect(runOverdue("2027-01-12", null)).toBe(false);
 });
+
+it("spells an address so that it is safe between quotes and stays the same page", () => {
+  const address = sourceAddress("https://foerderer.example/a'$(b)'?c=`d`\\&e=f");
+  expect(address).toBe("https://foerderer.example/a%27%24%28b%29%27?c=%60d%60%5C&e=f");
+  expect(sourceAddress(address ?? "")).toBe(address);
+  expect(sourceAddress("http://[2001:db8::1]:8080/x")).toBe("http://[2001:db8::1]:8080/x");
+  expect(sourceAddress("https://förderer.example/")).toBe("https://xn--frderer-90a.example/");
+  for (const host of ["a'b", "a$(b)", "a`b`", "a;b", "a&b"])
+    expect(sourceAddress(`https://${host}.example/`)).toBeNull();
+});

@@ -15,6 +15,7 @@ CREATE TABLE `change_proposal` (
 	`decided_by_name` text,
 	`decided_at` integer,
 	`reason` text,
+	`version` integer DEFAULT 1 NOT NULL,
 	FOREIGN KEY (`treffer_id`) REFERENCES `treffer`(`id`) ON UPDATE no action ON DELETE cascade,
 	CONSTRAINT "change_proposal_state_known" CHECK("change_proposal"."state" IN ('offen', 'angenommen', 'verworfen', 'ersetzt')),
 	CONSTRAINT "change_proposal_json" CHECK(json_valid("change_proposal"."old_value") AND json_valid("change_proposal"."new_value")),

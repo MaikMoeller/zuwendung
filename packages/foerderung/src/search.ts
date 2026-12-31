@@ -40,12 +40,20 @@ export const manualOnly = (url: string) => onHost(url, manualHosts);
 /** Collections of programmes. They give hints, but never prove what a funder says. */
 export const aggregator = (url: string) => onHost(url, aggregatorHosts);
 
-/** One spelling per page: no fragment, host in lower case. Null for anything but http and https. */
+/** Characters a shell would act on, although an address may contain them as they are. */
+const shellSigns = /['()$`\\]/g;
+/**
+ * One spelling per page: no fragment, host in lower case. Null for anything but http and https.
+ * Assistants pass addresses on, so no address can close a quotation or start a command.
+ */
 export const sourceAddress = (value: string) => {
   const url = source(value);
-  if (!url) return null;
+  if (!url || !/^[\w.:[\]-]+$/.test(url.host)) return null;
   url.hash = "";
-  return url.href;
+  return url.href.replace(
+    shellSigns,
+    (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 };
 
 /** The day after which something with this rhythm is due again. */

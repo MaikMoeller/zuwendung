@@ -47,7 +47,7 @@ export const updateSource = createSource.extend({
   checkedOn: date.nullable(),
 });
 export const setPause = z.strictObject({ version, paused: z.boolean() });
-export const rejectChange = z.strictObject({ reason: reason.optional() });
+export const rejectChange = z.strictObject({ version, reason: reason.optional() });
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const sourceReports = z.strictObject({

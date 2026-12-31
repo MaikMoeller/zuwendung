@@ -31,6 +31,8 @@ export const guidance = {
   search_paused: "Die Suche ist in der App pausiert. Beende den Lauf.",
   older_check:
     "Zu dieser Angabe liegt schon ein Vorschlag mit neuerem Prüfdatum vor. Prüfe die Seite erneut.",
+  too_many_changes:
+    "Zu diesem Treffer liegen schon 50 offene Vorschläge vor. Schlage keine weiteren vor, bis eine Person darüber entschieden hat.",
   unchanged: "Der Wert steht schon so im Treffer. Schlage nur Unterschiede vor.",
   already_rejected:
     "Eine Person hat genau diesen Wert schon verworfen. Schlage ihn nicht noch einmal vor.",
