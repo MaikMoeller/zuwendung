@@ -3,6 +3,7 @@ import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import type { FileInfo } from "../antrag/types.ts";
 import { get } from "../fit/load.ts";
 import { createPage } from "../fit/page.ts";
+import { HistoryEntries } from "../history.tsx";
 import { m } from "../paraglide/messages.js";
 import { FieldEntry } from "./field-entry.tsx";
 import { PendingPurposes } from "./pending.tsx";
@@ -33,6 +34,7 @@ export const ProfilePage = (props: { loaded: Awaited<ReturnType<typeof loadProfi
       </For>
       <PendingPurposes work={work} profile={data().profile} />
       <Proofs work={work} profile={data().profile} files={data().files} />
+      <HistoryEntries entries={data().profile.history} />
     </>
   );
 };

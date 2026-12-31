@@ -4,7 +4,7 @@ import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction } from "../deadlines/work.ts";
 import { createPage } from "../fit/page.ts";
 import { focus } from "../forms.tsx";
-import { HistoryEntries } from "../funding-detail.tsx";
+import { HistoryEntries } from "../history.tsx";
 import { m } from "../paraglide/messages.js";
 import { IdeaForm } from "./form.tsx";
 import { type IdeaData, loadIdea } from "./load.ts";

@@ -1,7 +1,7 @@
 import { Show, untrack } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { createPage } from "../fit/page.ts";
-import { HistoryEntries } from "../funding-detail.tsx";
+import { HistoryEntries } from "../history.tsx";
 import { m } from "../paraglide/messages.js";
 import { GiverForm } from "./form.tsx";
 import { type GiverData, loadGiver } from "./load.ts";

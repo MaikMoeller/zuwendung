@@ -1,3 +1,4 @@
+import type { CaseFit, ExpectedDuty } from "../fit/types.ts";
 import type { Case, History } from "../funding.ts";
 import type { Granted } from "../granted/types.ts";
 
@@ -36,6 +37,9 @@ export type CaseData = {
   /** Only set for approved and closed cases. */
   notice: Notice | null;
   granted: Granted | null;
+  fit: CaseFit;
+  /** Expected duties of the programme, only loaded for approved and closed cases. */
+  expected: ExpectedDuty[];
 };
 
 export type Row = {

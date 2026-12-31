@@ -1,3 +1,4 @@
+import type { deadlineStates } from "../../../../packages/foerderung/src/fields.ts";
 import type {
   ConditionKind,
   DeadlineRule,
@@ -108,5 +109,24 @@ export type CaseSummary = {
   name: string;
   status: CaseStatus;
   ideaId: string | null;
+  deadlineState: (typeof deadlineStates)[number];
   deadline: string | null;
+};
+/** How a case fits its programme, read only. */
+export type CaseFit = {
+  today: string;
+  trefferId: string | null;
+  idea: Idea | null;
+  counts: Counts | null;
+  conditions: Condition[];
+  documents: RequiredDocument[];
+};
+/** An expected duty of the programme and what was decided about it in one case. */
+export type ExpectedDuty = Duty & {
+  match: {
+    decision: "uebernommen" | "geaendert" | "verworfen";
+    reason: string | null;
+    decidedBy: string;
+    decidedAt: number;
+  } | null;
 };

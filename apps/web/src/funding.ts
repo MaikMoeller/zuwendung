@@ -118,7 +118,10 @@ export const amountLabel = ({ amountFromCents: from, amountToCents: to }: Fields
   if (from !== null) return m.amount_at_least({ amount: eurosLabel(from) });
   return to === null ? m.unknown() : m.amount_up_to({ amount: eurosLabel(to) });
 };
-export const deadlineLabel = ({ deadline, deadlineState }: Fields, today: string) => {
+export const deadlineLabel = (
+  { deadline, deadlineState }: Pick<Fields, "deadline" | "deadlineState">,
+  today: string,
+) => {
   if (deadline)
     return deadline < today ? m.expired({ date: dateLabel(deadline) }) : dateLabel(deadline);
   return deadlineState === "laufend" ? m.ongoing() : m.unknown();
@@ -142,26 +145,4 @@ export const writeError = (error: string) => {
     locked: m.locked_error,
   };
   return (labels[error] ?? m.error_generic)();
-};
-
-/** Following creates a case. A passed yearly date or window is not carried over, the next one is not known yet. */
-export const statusRequest = (
-  row: Lead | Case,
-  status: LeadStatus | CaseStatus,
-  reason: string | undefined,
-  today: string,
-) => {
-  if (status !== "verfolgt") return ["status", { status, version: row.version, reason }] as const;
-  const passed =
-    "deadlineRule" in row &&
-    (row.deadlineRule === "jaehrlich" || row.deadlineRule === "fenster") &&
-    row.deadline !== null &&
-    row.deadline < today;
-  const body = {
-    version: row.version,
-    ideaId: null,
-    deadlineState: passed ? "unklar" : row.deadlineState,
-    deadline: passed ? null : row.deadline,
-  };
-  return ["akten", body] as const;
 };

@@ -27,6 +27,8 @@ export const fitHistoryLabels: Record<string, () => string> = {
   programmpflicht_updated: m.history_duty_updated,
   programmpflicht_confirmed: m.history_duty_confirmed,
   programmpflicht_removed: m.history_duty_removed,
+  programmpflicht_verworfen: m.history_duty_discarded,
+  programmpflicht_reopened: m.history_duty_reopened,
   profil_updated: m.history_profile_updated,
   profil_released: m.history_profile_released,
   profil_withdrawn: m.history_profile_withdrawn,

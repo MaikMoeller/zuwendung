@@ -2,21 +2,17 @@ import { Link, useRouter } from "@tanstack/solid-router";
 import type { Element } from "solid-js";
 import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "./api.ts";
-import { fitHistoryLabels } from "./fit/history.ts";
-
 import {
   type Case,
   type CaseStatus,
   type History,
   type Lead,
   type LeadStatus,
-  statusLabel,
-  statusRequest,
-  timestampLabel,
   writeError,
 } from "./funding.ts";
 import { FundingForm } from "./funding-form.tsx";
 import { RecordFacts } from "./funding-list.tsx";
+import { HistoryEntries } from "./history.tsx";
 import { m } from "./paraglide/messages.js";
 
 const focusHeading = () => {
@@ -24,70 +20,12 @@ const focusHeading = () => {
   document.getElementById("funding-heading")?.focus();
 };
 
-const historyLabels: Record<string, () => string> = {
-  akte_created: m.history_created,
-  akte_followed: m.history_followed,
-  akte_status: m.history_status,
-  treffer_created: m.history_lead_created,
-  treffer_updated: m.history_changed,
-  antrag_updated: m.history_application_changed,
-  antrag_approved: m.history_approved,
-  antrag_revoked: m.history_revoked,
-  antrag_sending: m.history_sending,
-  akte_assigned: m.history_assigned,
-  frist_created: m.history_entry_created,
-  frist_updated: m.history_entry_updated,
-  frist_done: m.history_entry_done,
-  frist_reopened: m.history_entry_reopened,
-  frist_removed: m.history_entry_removed,
-  bescheid_updated: m.history_notice,
-  pflicht_created: m.history_obligation_created,
-  pflicht_updated: m.history_obligation_updated,
-  pflicht_fulfilled: m.history_obligation_fulfilled,
-  pflicht_reopened: m.history_obligation_reopened,
-  pflicht_removed: m.history_obligation_removed,
-  bericht_updated: m.history_report_changed,
-  bericht_approved: m.history_report_approved,
-  bericht_revoked: m.history_revoked,
-  bericht_sending: m.history_sending,
-  grant_plan_updated: m.history_plan,
-  allocation_proposed: m.history_allocation_proposed,
-  allocation_confirmed: m.history_allocation_confirmed,
-  allocation_updated: m.history_allocation_updated,
-  allocation_removed: m.history_allocation_removed,
-  ...fitHistoryLabels,
-};
-
-/** Delivery entries carry the state of a mail, not of the case. */
-const deliveryLabels: Record<string, () => string> = {
-  sent: m.history_sent,
-  failed: m.history_send_failed,
-  uncertain: m.history_send_uncertain,
-};
-
-const historyText = (entry: History) => {
-  if (entry.action === "treffer_status") {
-    if (entry.details?.status === "neu") return m.history_lead_restored();
-    if (entry.details?.status === "abgelehnt") return m.history_lead_rejected();
-    if (entry.details?.status === "verfolgt") return m.history_lead_followed();
-  }
-  const delivery = deliveryLabels[entry.details?.status ?? ""];
-  if (entry.action === "antrag_delivery" && delivery) return delivery();
-  if (entry.action === "bericht_delivery" && delivery) return delivery();
-  if (entry.action === "antrag_delivery_resolved" || entry.action === "bericht_delivery_resolved")
-    return entry.details?.status === "sent" ? m.history_arrived() : m.history_not_arrived();
-  return (historyLabels[entry.action] ?? m.history_status)();
-};
-
 type Choice = { status: LeadStatus | CaseStatus; label: () => string; withReason?: boolean };
 
 const choices = (row: Lead | Case): Choice[] => {
   if ("rejectionReason" in row) {
-    if (row.status === "neu")
-      return [
-        { status: "verfolgt", label: m.follow },
-        { status: "abgelehnt", label: m.reject, withReason: true },
-      ];
+    // Following is its own form on the programme page, it asks for idea and deadline.
+    if (row.status === "neu") return [{ status: "abgelehnt", label: m.reject, withReason: true }];
     return row.status === "abgelehnt" ? [{ status: "neu", label: m.restore_lead }] : [];
   }
   if (row.status === "entwurf")
@@ -108,7 +46,6 @@ const StatusActions = (props: {
   group: "treffer" | "akten";
   row: Lead | Case;
   refresh: Refresh;
-  today: string;
 }) => {
   const router = useRouter();
   const [busy, setBusy] = createSignal(false);
@@ -123,11 +60,11 @@ const StatusActions = (props: {
     setError("");
     setConflict(false);
     try {
-      const [path, body] = statusRequest(props.row, choice.status, reason, props.today);
-      const result = await api<{
-        akteId?: string;
-        openObligations?: { id: string; title: string }[];
-      }>(`${endpoint()}/${path}`, "POST", body);
+      const result = await api<{ openObligations?: { id: string; title: string }[] }>(
+        `${endpoint()}/status`,
+        "POST",
+        { status: choice.status, version: props.row.version, reason },
+      );
       if (!result.ok) {
         setError(writeError(result.error));
         setConflict(result.status === 409);
@@ -136,8 +73,6 @@ const StatusActions = (props: {
       setOpen(result.data.openObligations ?? []);
       if (props.refresh) {
         if (!(await props.refresh())) return void setError(m.saved_not_loaded());
-      } else if (result.data.akteId) {
-        await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
       } else {
         await router.invalidate();
       }
@@ -220,66 +155,10 @@ const StatusActions = (props: {
   );
 };
 
-const historyActor = (entry: History) =>
-  entry.details?.accessName
-    ? m.history_via_access({ person: entry.actorName, access: entry.details.accessName })
-    : entry.actorName;
-
-const caseStatus = (entry: History) => {
-  const status = entry.details?.status;
-  return status && Object.hasOwn(statusLabel, status)
-    ? statusLabel[status as keyof typeof statusLabel]
-    : undefined;
-};
-
-export const HistoryEntries = (props: { entries: History[] }) => (
-  <section class="panel" aria-labelledby="history">
-    <h2 id="history">{m.history()}</h2>
-    <Show when={props.entries.length} fallback={<p>{m.history_empty()}</p>}>
-      <ol class="history-list">
-        <For each={props.entries} keyed={(entry) => entry.id}>
-          {(entry) => (
-            <li>
-              <strong>
-                {m.history_entry({
-                  actor: historyActor(entry()),
-                  date: timestampLabel(entry().timestamp),
-                })}
-              </strong>
-              <Show when={entry().action !== "akte_updated"}>
-                <p>{historyText(entry())}</p>
-              </Show>
-              <Show when={entry().details?.title}>
-                <p class="record-text">{entry().details?.title}</p>
-              </Show>
-              <Show
-                when={
-                  !["antrag_updated", "bericht_updated"].includes(entry().action) &&
-                  entry().details?.fieldsChanged
-                }
-              >
-                <p>{m.history_changed()}</p>
-              </Show>
-              <Show when={entry().details?.notesChanged}>
-                <p>{m.history_notes()}</p>
-              </Show>
-              <Show when={caseStatus(entry())}>{(status) => <p>{status()()}</p>}</Show>
-              <Show when={entry().details?.reason}>
-                <p class="record-text">{entry().details?.reason}</p>
-              </Show>
-            </li>
-          )}
-        </For>
-      </ol>
-    </Show>
-  </section>
-);
-
 export const FundingDetail = (props: {
   group: "treffer" | "akten";
   row: Lead | Case;
   today: string;
-  akten?: { id: string }[] | undefined;
   history?: History[];
   /** Sections of a case between its status and its history. */
   children?: Element;
@@ -319,13 +198,6 @@ export const FundingDetail = (props: {
         <p>{m.external_case()}</p>
       </Show>
       <div class="record-actions">
-        <For each={props.akten}>
-          {(entry) => (
-            <Link to="/akten/$id" params={{ id: entry.id }}>
-              {m.open_case()}
-            </Link>
-          )}
-        </For>
         <Show when={entry()?.trefferId}>
           {(id) => (
             <Link to="/treffer/$id" params={{ id: id() }}>
@@ -388,12 +260,7 @@ export const FundingDetail = (props: {
         </p>
       </Show>
       <Show when={!editing()}>
-        <StatusActions
-          group={props.group}
-          row={props.row}
-          refresh={props.refresh}
-          today={props.today}
-        />
+        <StatusActions group={props.group} row={props.row} refresh={props.refresh} />
       </Show>
       {props.children}
       <Show when={props.history}>{(history) => <HistoryEntries entries={history()} />}</Show>
