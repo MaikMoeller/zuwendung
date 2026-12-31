@@ -13,7 +13,7 @@ import { z } from "zod";
 import { id } from "../application/input.ts";
 import { title } from "../deadlines/input.ts";
 import { plainText, reason, version } from "../funding-input.ts";
-import { createObligation } from "../reports/input.ts";
+import { createObligation, obligationFields } from "../reports/input.ts";
 
 /** Upper bounds, so that one page stays readable and a request stays small. */
 export const limits = {
@@ -163,5 +163,9 @@ export const createDuty = z.strictObject(dutyShape);
 export const updateDuty = z.strictObject({ ...dutyShape, version });
 
 /** A decision names the version of the expected duty the person compared. */
-export const adoptDuty = createObligation.extend({ version });
+export const adoptDuty = createObligation.extend({
+  version,
+  /** Where the notice says so. The announcement of the programme is not enough. */
+  source: obligationFields.source.refine((value) => value.trim() !== ""),
+});
 export const discardDuty = z.strictObject({ reason, version });

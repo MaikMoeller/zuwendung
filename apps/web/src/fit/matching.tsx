@@ -91,7 +91,7 @@ const Adopt = (props: Props) => {
   return (
     <form onSubmit={submit} aria-label={m.matching_adopt({ name: props.duty.title })}>
       <Input label={m.matching_due()} field={f.due} type="date" />
-      <Input label={m.matching_source()} field={f.source} maxlength={1000} />
+      <Input label={m.matching_source()} field={f.source} required maxlength={1000} />
       <Show when={changing()}>
         <Changes fields={f} />
       </Show>

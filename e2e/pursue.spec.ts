@@ -190,6 +190,7 @@ test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
   await test.step("Geändert übernehmen", async () => {
     const form = matching.getByRole("form", { name: `Übernehmen: ${second}` });
     await form.getByLabel("Datum aus dem Bescheid (leer heißt unklar)").fill("2027-06-30");
+    await form.getByLabel("Fundstelle im Bescheid").fill("Bescheid Seite 3");
     await form.getByRole("button", { name: `Vorher ändern: ${second}` }).click();
     await form.getByRole("textbox", { name: "Titel" }).fill("Schlussnachweis");
     await form.getByRole("button", { name: `Geändert übernehmen: ${second}` }).click();

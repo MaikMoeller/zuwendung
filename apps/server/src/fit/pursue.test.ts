@@ -220,3 +220,14 @@ it("decides only on the duty as it was read and shows later changes", async () =
   expect(match(first.id)).toMatchObject({ dutyVersion: 2, changedSince: true });
   expect(match(second.id)).toMatchObject({ dutyVersion: 2, changedSince: false });
 });
+
+it("adopts a duty only with a source from the notice", async () => {
+  const f = await granted();
+  const [first] = f.duties;
+  const before = f.snapshot();
+  for (const source of ["", "   "]) {
+    const body = { ...adopted, source };
+    await read(f.api(`${f.path}/${first.id}/uebernehmen`, "POST", body), 400);
+  }
+  expect(f.snapshot()).toEqual(before);
+});
