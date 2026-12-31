@@ -4,7 +4,8 @@ import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { composeMail, type Delivery, type Mailer } from "../application/mail.ts";
 import { deadlineShift, reminderMail, reminderMark, reminderRun } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
-import { type Message, morningMessages, weeklyMessage } from "./messages.ts";
+import { morningMessages, weeklyMessage } from "./messages.ts";
+import type { Message } from "./text.ts";
 
 const berlinHour = new Intl.DateTimeFormat("en", {
   timeZone: "Europe/Berlin",
@@ -20,8 +21,9 @@ const running = new Set<string>();
 export const periodFor = (kind: Mail["kind"], today: string) =>
   kind === "morgen" ? today : berlinWeek(today);
 export const expired = (today: string) =>
-  sql`(${reminderMail.kind} = 'morgen' AND ${reminderMail.period} < ${today})
-    OR (${reminderMail.kind} = 'woche' AND ${reminderMail.period} < ${berlinWeek(today)})`;
+  // and() and not() add no parentheses of their own around raw SQL.
+  sql`((${reminderMail.kind} = 'morgen' AND ${reminderMail.period} < ${today})
+    OR (${reminderMail.kind} = 'woche' AND ${reminderMail.period} < ${berlinWeek(today)}))`;
 
 const enqueue = (
   tx: Tx,
