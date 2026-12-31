@@ -1,11 +1,15 @@
 import { For, Show } from "solid-js";
+import { kindText } from "../fit/key-data.tsx";
+import { deadlineKind } from "../fit/key-values.ts";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
 const asDate = (value: unknown) => (typeof value === "string" ? dateLabel(value) : m.unknown());
 const asEuros = (value: unknown) => (typeof value === "number" ? eurosLabel(value) : m.unknown());
 
-const fields: Record<string, [() => string, ((value: unknown) => string)?]> = {
+type Values = Record<string, unknown>;
+
+const fields: Record<string, [() => string, ((value: unknown, values: Values) => string)?]> = {
   deadlineState: [
     m.status,
     (value) => (value === "bekannt" ? m.known() : value === "laufend" ? m.ongoing() : m.unknown()),
@@ -13,12 +17,8 @@ const fields: Record<string, [() => string, ((value: unknown) => string)?]> = {
   deadline: [m.deadline, asDate],
   deadlineRule: [
     m.deadline_kind,
-    (value) => {
-      if (value === "jaehrlich") return m.deadline_yearly();
-      if (value === "fenster") return m.deadline_window();
-      if (value === "pausiert") return m.deadline_paused();
-      return m.unknown();
-    },
+    // The rule alone is empty for a fixed or an ongoing deadline.
+    (_, values) => kindText(deadlineKind(values as Parameters<typeof deadlineKind>[0])),
   ],
   deadlineFrom: [m.key_window_from, asDate],
   deadlineFixed: [
@@ -50,7 +50,7 @@ const fields: Record<string, [() => string, ((value: unknown) => string)?]> = {
   source: [m.condition_source],
 };
 
-export const ChangeValues = (props: { values: Record<string, unknown> }) => {
+export const ChangeValues = (props: { values: Values }) => {
   const keys = () => Object.keys(fields).filter((key) => Object.hasOwn(props.values, key));
   return (
     <Show when={keys().length} fallback={<p>{m.unknown()}</p>}>
@@ -65,7 +65,9 @@ export const ChangeValues = (props: { values: Record<string, unknown> }) => {
               <>
                 <dt>{label()}</dt>
                 <dd class="record-text">
-                  {format ? format(value()) : String(value() ?? "").trim() || m.unknown()}
+                  {format
+                    ? format(value(), props.values)
+                    : String(value() ?? "").trim() || m.unknown()}
                 </dd>
               </>
             );

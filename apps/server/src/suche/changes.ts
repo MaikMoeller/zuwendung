@@ -38,7 +38,10 @@ const columns = {
   berichtspflichten: ["reportingDuties"],
 } as const satisfies Partial<Record<ChangeGroup, readonly (keyof Program)[]>>;
 type Fact = keyof typeof columns;
-/** As many as a programme has conditions at most, so nobody has to read an endless list. */
+/**
+ * As many as a programme has conditions at most, so nobody has to read an endless list.
+ * Figures and dates have one open proposal each, so they never have to wait for conditions.
+ */
 const maxOpen = 50;
 const isFact = (group: ChangeGroup): group is Fact => Object.hasOwn(columns, group);
 
@@ -142,7 +145,8 @@ const store = (
     .get();
   // An earlier look at the page says nothing about what was found there since.
   if (open && open.checkedAt > checkedAt) return { error: "older_check" as const };
-  if (!open && openCount(db, trefferId) >= maxOpen) return { error: "too_many_changes" as const };
+  if (!open && !isFact(change.group) && openCount(db, trefferId) >= maxOpen)
+    return { error: "too_many_changes" as const };
   const proof = { passage, sourceUrl, checkedAt, accessName };
   // Found once more with the same result: it stays the same proposal, so no mail repeats it.
   if (

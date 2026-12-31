@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { manualOnly, rhythms } from "../../../../packages/foerderung/src/search.ts";
 import { FormState } from "../antrag/form-state.tsx";
+import { busyState } from "../antrag/parts.tsx";
 import type { Work, WorkAction } from "../deadlines/work.ts";
 import { Input, Select } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
@@ -37,6 +38,16 @@ export const SourceForm = (props: {
       show: (value) => props.givers?.find((giver) => giver.id === value)?.name ?? m.unknown(),
     },
   });
+  /** An automatic date must not turn into a reminder for a manual check. */
+  const setRhythm = (rhythm: string) => {
+    const stored = props.source;
+    const next = form.fields.nextCheckOn;
+    if (stored && stored.rhythm !== "aus") {
+      if (rhythm === "aus" && next.value() === stored.nextCheckOn) next.set("");
+      if (rhythm !== "aus" && next.value() === "") next.discard();
+    }
+    form.fields.rhythm.set(rhythm);
+  };
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
@@ -91,7 +102,11 @@ export const SourceForm = (props: {
           </label>
         )}
       </Show>
-      <Select field={form.fields.rhythm} label={m.search_rhythm()} options={options} />
+      <Select
+        field={{ ...form.fields.rhythm, set: setRhythm }}
+        label={m.search_rhythm()}
+        options={options}
+      />
       <Show when={manualOnly(form.fields.url.value())}>
         <p class="hint">{m.search_manual_source()}</p>
       </Show>
@@ -113,13 +128,14 @@ export const SourceForm = (props: {
       />
       <FormState focusId={sourceAddressInput} entries={form.states()} />
       <div class="record-actions">
-        <button type="submit" class="primary" disabled={props.action.busy()}>
+        <button type="submit" class="primary" aria-disabled={busyState(props.action)}>
           {m.search_save_source()}
         </button>
         <button
           type="button"
-          disabled={props.action.busy()}
+          aria-disabled={busyState(props.action)}
           onClick={() => {
+            if (props.action.busy()) return;
             form.discard();
             props.close();
           }}

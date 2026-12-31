@@ -20,7 +20,7 @@ const kinds = (): [string, string][] => [
   ["laufend", m.ongoing()],
   ["pausiert", m.deadline_paused()],
 ];
-const kindText = (value: string) => new Map(kinds()).get(value) ?? value;
+export const kindText = (value: string) => new Map(kinds()).get(value) ?? value;
 const yesNo = (value: string | null) =>
   value === "ja" ? m.answer_yes() : value === "nein" ? m.answer_no() : m.unknown();
 

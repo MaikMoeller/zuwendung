@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { Messages, Section } from "../antrag/parts.tsx";
+import { nextCheck } from "../../../../packages/foerderung/src/search.ts";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { ExternalLink } from "../fit/fields.tsx";
 import { focus } from "../forms.tsx";
@@ -17,6 +18,14 @@ import type { Source } from "./types.ts";
 import { resultLabels, rhythmLabels, sourceErrors } from "./words.ts";
 
 const day = (value: string | null) => (value ? dateLabel(value) : m.unknown());
+
+/** The server fills in the date from the rhythm, so nothing planned here is unknown. */
+const nextDay = ({ rhythm, checkedOn, nextCheckOn, due }: Source) => {
+  if (due) return m.search_next_run();
+  const next = nextCheckOn ?? (checkedOn && nextCheck(checkedOn, rhythm));
+  if (next) return dateLabel(next);
+  return rhythm === "aus" ? m.search_next_none() : m.search_next_run();
+};
 
 const SourceFacts = (props: { source: Source; showGiver: boolean }) => (
   <>
@@ -49,7 +58,7 @@ const SourceFacts = (props: { source: Source; showGiver: boolean }) => (
       </div>
       <div>
         <dt>{m.giver_next_check()}</dt>
-        <dd>{day(props.source.nextCheckOn)}</dd>
+        <dd>{nextDay(props.source)}</dd>
       </div>
     </dl>
     <Show when={props.source.due}>
@@ -72,6 +81,7 @@ export const Sources = (props: {
   const current = () => props.sources.find(({ id }) => id === editor()?.id);
   const formOpen = () => editor() && (editor()?.id === null || current());
   const open = (id: string | null) => {
+    if (action.busy()) return;
     action.setError("");
     action.setNotice("");
     setEditor({ id });
@@ -82,6 +92,7 @@ export const Sources = (props: {
     focus(sourcesHeading);
   };
   const remove = async (source: Source) => {
+    if (action.busy()) return;
     if (!window.confirm(m.entry_remove_confirm({ name: source.url }))) return;
     if (
       await action.send(
@@ -99,7 +110,7 @@ export const Sources = (props: {
       <Show
         when={formOpen()}
         fallback={
-          <button type="button" disabled={action.busy()} onClick={() => open(null)}>
+          <button type="button" aria-disabled={busyState(action)} onClick={() => open(null)}>
             {m.giver_add_source()}
           </button>
         }
@@ -123,14 +134,16 @@ export const Sources = (props: {
                 <div class="record-actions">
                   <button
                     type="button"
-                    disabled={action.busy() || Boolean(formOpen())}
+                    aria-disabled={busyState(action)}
+                    disabled={Boolean(formOpen())}
                     onClick={() => open(source().id)}
                   >
                     {m.entry_edit_name({ name: source().url })}
                   </button>
                   <button
                     type="button"
-                    disabled={action.busy() || Boolean(formOpen())}
+                    aria-disabled={busyState(action)}
+                    disabled={Boolean(formOpen())}
                     onClick={() => void remove(source())}
                   >
                     {m.entry_remove({ name: source().url })}

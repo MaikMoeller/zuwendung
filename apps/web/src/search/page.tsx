@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
-import { Messages, Section } from "../antrag/parts.tsx";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { ExternalLink } from "../fit/fields.tsx";
 import { get } from "../fit/load.ts";
@@ -36,7 +36,7 @@ const RunStatus = (props: { data: Data; work: Work }) => {
       <Show when={props.data.paused}>
         <p>{m.search_paused()}</p>
       </Show>
-      <button type="button" disabled={action.busy()} onClick={toggle}>
+      <button type="button" aria-disabled={busyState(action)} onClick={toggle}>
         {props.data.paused ? m.search_resume() : m.search_pause()}
       </button>
       <Messages action={action} />

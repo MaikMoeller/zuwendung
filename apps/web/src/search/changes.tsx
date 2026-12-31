@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/solid-router";
-import { For, Show } from "solid-js";
-import { Messages, Section } from "../antrag/parts.tsx";
+import { For, Show, untrack } from "solid-js";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
-import { ExternalLink } from "../fit/fields.tsx";
+import { Area, ExternalLink } from "../fit/fields.tsx";
+import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
 import { dateLabel, statusLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -33,41 +34,65 @@ const CaseDeadlines = (props: { cases: ChangeCase[] }) => (
   </Show>
 );
 
-const Review = (props: { change: Change; action: WorkAction }) => {
-  const decide = async (choice: "annehmen" | "verwerfen", reason?: string) => {
+/** Tells proposals apart where only the name of a button is read out. */
+const changeName = ({ group, old, new: next }: Change) => {
+  const text = next.text ?? old.text;
+  const label = changeLabels[group]();
+  return typeof text === "string" ? `${label}: ${text.slice(0, 80)}` : label;
+};
+
+const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
+  const name = () => changeName(props.change);
+  const form = createTracked(props.work, untrack(name), {
+    reason: { label: m.search_optional_reason(), stored: () => "" },
+  });
+  const decide = async (choice: "annehmen" | "verwerfen") => {
+    const sent = form.values();
+    const reason = choice === "verwerfen" && sent.reason.trim();
     const done = await props.action.send(
       `/suche/aenderungen/${encodeURIComponent(props.change.id)}/${choice}`,
       "POST",
       { version: props.change.version, ...(reason && { reason }) },
-      { errors: choice === "annehmen" ? acceptErrors : proposalErrors },
+      {
+        errors: choice === "annehmen" ? acceptErrors : proposalErrors,
+        settle: () => form.settle(sent),
+      },
       choice === "annehmen" ? m.search_accepted() : m.search_rejected(),
     );
     if (done || document.activeElement === document.body) focus(heading);
   };
   return (
     <form
+      aria-label={name()}
       onSubmit={(event) => {
         event.preventDefault();
-        const reason = new FormData(event.currentTarget).get("reason")?.toString().trim();
-        void decide("verwerfen", reason);
+        void decide("verwerfen");
       }}
     >
       <div>
         <button
           type="button"
           class="primary"
-          disabled={props.action.busy() || props.change.outdated}
+          aria-label={`${m.search_accept()}: ${name()}`}
+          aria-disabled={busyState(props.action)}
+          disabled={props.change.outdated}
           onClick={() => void decide("annehmen")}
         >
           {m.search_accept()}
         </button>
       </div>
-      <label>
-        {m.search_optional_reason()}
-        <textarea name="reason" maxlength={1000} rows={2} />
-      </label>
+      <Area
+        field={form.fields.reason}
+        label={m.search_optional_reason()}
+        maxlength={1000}
+        rows={2}
+      />
       <div>
-        <button type="submit" disabled={props.action.busy()}>
+        <button
+          type="submit"
+          aria-label={`${m.search_discard()}: ${name()}`}
+          aria-disabled={busyState(props.action)}
+        >
           {m.search_discard()}
         </button>
       </div>
@@ -122,7 +147,9 @@ export const Changes = (props: { changes: Change[]; work?: Work }) => {
                   </div>
                 </dl>
                 <CaseDeadlines cases={change().cases} />
-                {action && <Review change={change()} action={action} />}
+                {action && props.work && (
+                  <Review change={change()} work={props.work} action={action} />
+                )}
               </li>
             )}
           </For>

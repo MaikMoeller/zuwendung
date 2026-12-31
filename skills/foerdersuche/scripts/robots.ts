@@ -7,8 +7,9 @@ export type Robots = { allows: (url: URL) => boolean; delayMs: number };
 const maxDelayMs = 10_000;
 
 // Compare octets. Unreserved escapes compare with their literal character, reserved escapes stay encoded.
+// The app stores brackets, quotes and backslashes encoded, so both forms count as the same here.
 function octets(value: string): string {
-  return value.replace(/%[\da-f]{2}|[^\x21-\x7e%]|%/giu, (part) => {
+  return value.replace(/%[\da-f]{2}|[^\x21-\x7e]|[%'()`\\]/giu, (part) => {
     if (part.length === 3 && part.startsWith("%")) {
       const decoded = String.fromCharCode(Number.parseInt(part.slice(1), 16));
       return /^[\w.~-]$/.test(decoded) ? decoded : part.toUpperCase();
@@ -19,6 +20,10 @@ function octets(value: string): string {
     ).join("");
   });
 }
+
+/** Only a dollar sign at the end of a rule is an anchor. Everywhere else it is a plain character. */
+const ruleOctets = (value: string) => octets(value).replace(/\$(?!$)/g, "%24");
+const targetOctets = (value: string) => octets(value).replaceAll("$", "%24");
 
 function groups(text: string): Group[] {
   const result: Group[] = [];
@@ -43,7 +48,7 @@ function groups(text: string): Group[] {
     if (field === "allow" || field === "disallow") {
       records = true;
       if (value.startsWith("/"))
-        group.rules.push({ path: octets(value), allow: field === "allow" });
+        group.rules.push({ path: ruleOctets(value), allow: field === "allow" });
     }
     if (field === "crawl-delay" && /^\d+(?:\.\d+)?$/.test(value)) {
       group.delay = Math.max(group.delay, Math.ceil(Number(value) * 1000));
@@ -91,7 +96,7 @@ export function parseRobots(text: string): Robots {
     allows: (url) => {
       if (delayMs > maxDelayMs) return false;
       // Once per address, a page may bring tens of thousands of rules.
-      const target = octets(requestTarget(url));
+      const target = targetOctets(requestTarget(url));
       return rules.find((rule) => matches(target, rule.path))?.allow ?? true;
     },
   };

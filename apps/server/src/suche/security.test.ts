@@ -136,7 +136,12 @@ it("an access cannot pile up open proposals without a limit", async () => {
     });
   // A programme itself holds at most 50 conditions.
   expect((await f.overview()).changes).toHaveLength(50);
-  expect((await f.propose(id, deadline("2027-05-01"))).error).toBe("too_many_changes");
+  const next = { kind: "verein", text: "Regel 110", source: "Abschnitt 1" };
+  expect((await f.propose(id, { group: "bedingung_neu", value: next })).error).toBe(
+    "too_many_changes",
+  );
+  // A new deadline is too important to wait until someone has read all conditions.
+  expect(await f.propose(id, deadline("2027-05-01"))).toHaveProperty("change");
   // One that is open already can still get a newer proof.
   const known = { kind: "verein", text: "Regel 0", source: "Abschnitt 2" };
   expect(await f.propose(id, { group: "bedingung_neu", value: known })).toHaveProperty("change");

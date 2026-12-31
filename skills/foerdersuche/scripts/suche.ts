@@ -79,8 +79,11 @@ function parseArgs(args: string[]): Result<Command> {
   });
 }
 
+/** The app stores up to 2,048 typed characters, each percent-encoded as up to nine. */
+const maxAddress = 9 * 2048;
+
 async function loadPages(): Promise<Result<PageInput[]>> {
-  const limit = 512 * 1024;
+  const limit = 4 * 1024 * 1024;
   try {
     const reader = Bun.stdin.stream().getReader();
     const decoder = new TextDecoder();
@@ -111,7 +114,7 @@ async function loadPages(): Promise<Result<PageInput[]>> {
           "url" in item &&
           typeof item.url === "string" &&
           item.url.length > 0 &&
-          item.url.length <= 4096 &&
+          item.url.length <= maxAddress &&
           "hash" in item &&
           (item.hash === null || validHash(item.hash)),
       )

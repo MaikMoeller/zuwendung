@@ -1,54 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { headers, section, setUp } from "./application-steps.ts";
+import { section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
+import { funder, lead, passage, post, program, searchAssistant, source } from "./search-steps.ts";
 
-const funder = "Beispielstiftung Ahorn";
-const program = "Ahornfonds";
-const source = "https://example.invalid/ahorn";
 const earlierSource = "https://example.invalid/wurzel";
-const passage = 'Abschnitt 4 <angebot data-test="text">';
 const condition = { kind: "verein", text: "Der Verein hat eine Werkstatt.", source: "Abschnitt 5" };
-
-const post = async (page: Page, path: string, data: object, status = 201) => {
-  const response = await page.request.post(path, { headers, data });
-  expect(response.status(), `${path} ${await response.text()}`).toBe(status);
-  return response.json();
-};
-
-const lead = async (page: Page, name: string, url: string) => {
-  const { row } = await post(page, "/api/treffer", {
-    name,
-    giver: funder,
-    kind: "Stiftung",
-    sourceUrl: url,
-    checkedAt: "2020-01-01",
-    deadlineState: "bekannt",
-    deadline: "2099-01-31",
-    amountState: "unklar",
-    amountFromCents: null,
-    amountToCents: null,
-    rationale: "Passt zur Werkstatt.",
-  });
-  return String(row.id);
-};
-
-const searchAssistant = async (page: Page) => {
-  const { token } = await post(page, "/api/zugaenge", { name: "Testsuche", right: "suche" });
-  return async (name: string, args: object) => {
-    const response = await page.request.post("/mcp", {
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/json, text/event-stream",
-        "mcp-protocol-version": "2025-11-25",
-      },
-      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
-    });
-    const answer = await response.json();
-    expect(answer.error, name).toBeUndefined();
-    expect(answer.result.isError, `${name} ${JSON.stringify(answer.result)}`).toBeFalsy();
-    return answer.result.structuredContent;
-  };
-};
 
 const seed = async (page: Page) => {
   const trefferId = await lead(page, program, source);
