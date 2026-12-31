@@ -16,13 +16,16 @@ CREATE TABLE `club` (
 --> statement-breakpoint
 CREATE TABLE `invitation` (
 	`hash` text PRIMARY KEY NOT NULL,
+	`created_by` text NOT NULL,
 	`expires_at` integer NOT NULL,
-	`used_at` integer
+	`used_at` integer,
+	FOREIGN KEY (`created_by`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE TABLE `protokoll` (
 	`id` text PRIMARY KEY NOT NULL,
 	`actor` text NOT NULL,
+	`actor_name` text NOT NULL,
 	`timestamp` integer NOT NULL,
 	`action` text NOT NULL,
 	`subject` text NOT NULL
@@ -42,8 +45,9 @@ CREATE TABLE `treffer` (
 	`rationale` text NOT NULL,
 	`status` text DEFAULT 'neu' NOT NULL,
 	`rejection_reason` text,
-	CONSTRAINT "treffer_deadline" CHECK(("treffer"."deadline_state" = 'bekannt' AND "treffer"."deadline" IS NOT NULL)
-    OR ("treffer"."deadline_state" = 'unklar' AND "treffer"."deadline" IS NULL)),
+	CONSTRAINT "treffer_deadline" CHECK(("treffer"."deadline_state" = 'bekannt' AND "treffer"."deadline" IS NOT NULL
+    AND date("treffer"."deadline") IS "treffer"."deadline")
+    OR ("treffer"."deadline_state" IN ('unklar', 'laufend') AND "treffer"."deadline" IS NULL)),
 	CONSTRAINT "treffer_amount" CHECK(("treffer"."amount_state" = 'bekannt' AND typeof("treffer"."amount_cents") = 'integer'
     AND "treffer"."amount_cents" BETWEEN 0 AND 9007199254740991)
     OR ("treffer"."amount_state" = 'unklar' AND "treffer"."amount_cents" IS NULL)),

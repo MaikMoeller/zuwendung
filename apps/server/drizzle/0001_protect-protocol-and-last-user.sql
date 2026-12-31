@@ -9,7 +9,7 @@ BEGIN
 END;
 --> statement-breakpoint
 CREATE TRIGGER protokoll_no_replace BEFORE INSERT ON protokoll
-WHEN EXISTS (SELECT 1 FROM protokoll WHERE id = NEW.id)
+WHEN EXISTS (SELECT 1 FROM protokoll WHERE id = NEW.id OR rowid = NEW.rowid)
 BEGIN
   SELECT RAISE(ABORT, 'protokoll is append only');
 END;

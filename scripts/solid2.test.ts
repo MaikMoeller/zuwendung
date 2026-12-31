@@ -3,7 +3,7 @@ import { pruefeText } from "./solid2.ts";
 
 const regeln = (text: string) => pruefeText("x.tsx", text).map((f) => f.regel);
 
-describe("the Solid 2.0 check (docs/solid-2.0/MIGRATION.md)", () => {
+describe("the Solid 2.0 check", () => {
   it.each([
     ["const [u] = createResource(id, laden);", "createResource"],
     ["<Suspense fallback={x}>", "Suspense"],

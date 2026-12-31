@@ -51,8 +51,21 @@ const insertUser = (db: Write, input: AuthInput, hashed: string, date: Date) => 
   return id;
 };
 
-const log = (db: Write, actor: string, timestamp: number, action: string, subject: string) =>
-  db.insert(protocol).values({ id: randomUUID(), actor, timestamp, action, subject }).run();
+type Actor = { id: string; name: string };
+const log = (db: Write, actor: Actor, timestamp: number, action: string, subject: string) =>
+  db
+    .insert(protocol)
+    .values({
+      id: randomUUID(),
+      actor: actor.id,
+      actorName: actor.name,
+      timestamp,
+      action,
+      subject,
+    })
+    .run();
+const findActor = (db: Pick<Db, "select">, id: string) =>
+  db.select({ id: user.id, name: user.name }).from(user).where(eq(user.id, id)).get();
 
 export const accounts = (db: Db, now: () => number) => {
   const clubInfo = () => db.select({ name: club.name }).from(club).get();
@@ -79,23 +92,24 @@ export const accounts = (db: Db, now: () => number) => {
           const timestamp = now();
           tx.insert(club).values({ id: 1, name: input.club }).run();
           const id = insertUser(tx, input, hashed, new Date(timestamp));
-          log(tx, id, timestamp, "club_created", "1");
+          log(tx, { id, name: input.name }, timestamp, "club_created", "1");
           return true;
         },
         { behavior: "immediate" },
       );
     },
-    invite: (actor: string) =>
+    invite: (actorId: string) =>
       db.transaction(
         (tx) => {
-          if (!tx.select({ id: user.id }).from(user).where(eq(user.id, actor)).get()) return null;
+          const actor = findActor(tx, actorId);
+          if (!actor) return null;
           const token = randomBytes(32).toString("base64url");
           const timestamp = now();
           const expiresAt = timestamp + invitationLifetime;
-          tx.insert(invitation)
-            .values({ hash: tokenHash(token), expiresAt })
-            .run();
-          log(tx, actor, timestamp, "invitation_created", "1");
+          const hash = tokenHash(token);
+          tx.insert(invitation).values({ hash, createdBy: actor.id, expiresAt }).run();
+          // The same hash in invitation_accepted shows who invited whom.
+          log(tx, actor, timestamp, "invitation_created", hash);
           return { token, expiresAt };
         },
         { behavior: "immediate" },
@@ -106,14 +120,15 @@ export const accounts = (db: Db, now: () => number) => {
       return db.transaction(
         (tx) => {
           const timestamp = now();
-          const condition = valid(tokenHash(input.token), timestamp);
+          const hash = tokenHash(input.token);
+          const condition = valid(hash, timestamp);
           if (!tx.select({ hash: invitation.hash }).from(invitation).where(condition).get())
             return "invalid";
           if (tx.select({ id: user.id }).from(user).where(eq(user.email, input.email)).get())
             return "duplicate";
           const id = insertUser(tx, input, hashed, new Date(timestamp));
           tx.update(invitation).set({ usedAt: timestamp }).where(condition).run();
-          log(tx, id, timestamp, "invitation_accepted", id);
+          log(tx, { id, name: input.name }, timestamp, "invitation_accepted", hash);
           return "accepted";
         },
         { behavior: "immediate" },
@@ -125,11 +140,11 @@ export const accounts = (db: Db, now: () => number) => {
         .from(user)
         .orderBy(user.name, user.id)
         .all(),
-    remove: (actor: string, id: string) =>
+    remove: (actorId: string, id: string) =>
       db.transaction(
         (tx) => {
-          if (!tx.select({ id: user.id }).from(user).where(eq(user.id, actor)).get())
-            return "unauthorized";
+          const actor = findActor(tx, actorId);
+          if (!actor) return "unauthorized";
           const total = tx.select({ count: sql<number>`count(*)` }).from(user).get();
           if (total?.count === 1) return "last";
           const removed = tx.delete(user).where(eq(user.id, id)).returning({ id: user.id }).get();

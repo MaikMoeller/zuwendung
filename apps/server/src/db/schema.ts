@@ -1,6 +1,7 @@
 import { akteStatuses, trefferStatuses } from "@zuwendung/foerderung";
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { user } from "./auth-schema.ts";
 
 export const club = sqliteTable(
   "club",
@@ -13,6 +14,10 @@ export const club = sqliteTable(
 
 export const invitation = sqliteTable("invitation", {
   hash: text().primaryKey(),
+  // Removing a member also removes their invitations, so nobody can return with a link they kept.
+  createdBy: text("created_by")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
   expiresAt: integer("expires_at").notNull(),
   usedAt: integer("used_at"),
 });
@@ -20,6 +25,8 @@ export const invitation = sqliteTable("invitation", {
 export const protocol = sqliteTable("protokoll", {
   id: text().primaryKey(),
   actor: text().notNull(),
+  // Kept in the entry because the user row disappears when a member is removed.
+  actorName: text("actor_name").notNull(),
   timestamp: integer().notNull(),
   action: text().notNull(),
   subject: text().notNull(),
@@ -34,7 +41,7 @@ export const treffer = sqliteTable(
     kind: text().notNull(),
     sourceUrl: text("source_url").notNull(),
     checkedAt: integer("checked_at").notNull(),
-    deadlineState: text("deadline_state", { enum: ["unklar", "bekannt"] })
+    deadlineState: text("deadline_state", { enum: ["unklar", "bekannt", "laufend"] })
       .notNull()
       .default("unklar"),
     deadline: text(),
@@ -49,8 +56,9 @@ export const treffer = sqliteTable(
   (table) => [
     check(
       "treffer_deadline",
-      sql`(${table.deadlineState} = 'bekannt' AND ${table.deadline} IS NOT NULL)
-    OR (${table.deadlineState} = 'unklar' AND ${table.deadline} IS NULL)`,
+      sql`(${table.deadlineState} = 'bekannt' AND ${table.deadline} IS NOT NULL
+    AND date(${table.deadline}) IS ${table.deadline})
+    OR (${table.deadlineState} IN ('unklar', 'laufend') AND ${table.deadline} IS NULL)`,
     ),
     check(
       "treffer_amount",

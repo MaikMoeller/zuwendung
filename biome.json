@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!design/mockup", "!**/*.gen.ts", "!**/drizzle/meta"]
+    "includes": ["**", "!**/*.md", "!**/*.gen.ts", "!**/drizzle/meta"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -28,11 +28,6 @@
     "formatter": {
       "quoteStyle": "double",
       "semicolons": "always"
-    }
-  },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
     }
   },
   "overrides": [

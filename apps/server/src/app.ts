@@ -112,8 +112,9 @@ export const createApp = (options: Options) => {
   api.route("/", accountsApi(accounts(db, now), setupCode));
 
   const app = new Hono();
-  app.onError((_error, c) => {
-    console.error("Request failed");
+  app.onError((error, c) => {
+    // Only the kind of error: its message may contain personal data from a query.
+    console.error(`Request failed: ${c.req.method} ${c.req.path} (${error.name})`);
     return c.json({ error: "server_error" }, 500);
   });
   app.use(

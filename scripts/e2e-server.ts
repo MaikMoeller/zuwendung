@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createApp } from "../apps/server/src/app.ts";
-import { mitClientIp } from "../apps/server/src/auth/client-ip.ts";
+import { withClientIp } from "../apps/server/src/auth/client-ip.ts";
 import { openDatabase } from "../apps/server/src/db/open.ts";
 
 const setupCode = process.env.ZUWENDUNG_E2E_SETUP;
@@ -28,7 +28,7 @@ const server = Bun.serve({
       clock.advance += 48 * 60 * 60 * 1000;
       return new Response(null, { status: 204 });
     }
-    return api.fetch(mitClientIp(request, server.requestIP(request)?.address));
+    return api.fetch(withClientIp(request, server.requestIP(request)?.address));
   },
 });
 

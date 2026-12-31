@@ -59,6 +59,14 @@ const signOut = async (page: Page) => {
   await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
 };
 
+const passwordSignIn = async (guest: Page, entry: ReturnType<typeof person>) => {
+  await signOut(guest);
+  await guest.getByLabel("E-Mail-Adresse").fill(entry.email);
+  await guest.getByLabel("Passwort", { exact: true }).fill(entry.password);
+  await guest.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+};
+
 const passkeySignIn = async (guest: Page) => {
   const cdp = await guest.context().newCDPSession(guest);
   await cdp.send("WebAuthn.enable");
@@ -129,7 +137,9 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
         await guest.getByRole("button", { name: "Einladung annehmen" }).click();
         expect((await loggedIn).status()).toBe(200);
         await expect(guest.getByRole("heading", { name: club })).toBeVisible();
-        if (member === second) await test.step("Mit Passkey anmelden", () => passkeySignIn(guest));
+        if (member === first)
+          await test.step("Mit Passwort anmelden", () => passwordSignIn(guest, member));
+        else await test.step("Mit Passkey anmelden", () => passkeySignIn(guest));
         await signOut(guest);
         await guest.goto(invitationPage + hash);
         await expect(guest.getByRole("alert")).toContainText("bereits verwendet");

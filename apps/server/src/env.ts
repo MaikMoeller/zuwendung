@@ -9,10 +9,14 @@ const schema = z.object({
     );
   }),
   ZUWENDUNG_SECRET_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
-  ZUWENDUNG_SETUP_CODE: z
-    .string()
-    .regex(/^[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}$/)
-    .optional(),
+  // Compose files pass an unset variable as an empty string.
+  ZUWENDUNG_SETUP_CODE: z.preprocess(
+    (value) => value || undefined,
+    z
+      .string()
+      .regex(/^[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}$/)
+      .optional(),
+  ),
   ZUWENDUNG_PORT: z.coerce.number().int().min(1).max(65535).default(8210),
   ZUWENDUNG_HOST: z.string().min(1).default("127.0.0.1"),
   ZUWENDUNG_DATA_DIR: z.string().min(1).default("data"),

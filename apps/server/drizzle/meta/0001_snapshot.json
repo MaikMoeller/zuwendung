@@ -1,6 +1,6 @@
 {
-  "id": "70c7333f-de30-487f-af91-05ea5db09950",
-  "prevId": "9ebcbea3-28f9-4d78-bc62-cb94f247f202",
+  "id": "0751f84a-cb5c-4348-ae38-f41650617bda",
+  "prevId": "7a166acb-956b-4e4b-8953-67be92ab2e90",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -109,6 +109,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "integer",
@@ -125,7 +132,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "invitation_created_by_user_id_fk": {
+          "name": "invitation_created_by_user_id_fk",
+          "tableFrom": "invitation",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -142,6 +163,13 @@
         },
         "actor": {
           "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -280,7 +308,7 @@
       "checkConstraints": {
         "treffer_deadline": {
           "name": "treffer_deadline",
-          "value": "(\"treffer\".\"deadline_state\" = 'bekannt' AND \"treffer\".\"deadline\" IS NOT NULL)\n    OR (\"treffer\".\"deadline_state\" = 'unklar' AND \"treffer\".\"deadline\" IS NULL)"
+          "value": "(\"treffer\".\"deadline_state\" = 'bekannt' AND \"treffer\".\"deadline\" IS NOT NULL\n    AND date(\"treffer\".\"deadline\") IS \"treffer\".\"deadline\")\n    OR (\"treffer\".\"deadline_state\" IN ('unklar', 'laufend') AND \"treffer\".\"deadline\" IS NULL)"
         },
         "treffer_amount": {
           "name": "treffer_amount",

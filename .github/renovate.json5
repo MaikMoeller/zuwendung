@@ -14,7 +14,9 @@
     {
       matchPackageNames: ["bun", "oven/bun", "docker.io/oven/bun"],
       groupName: "Bun",
+      schedule: ["at any time"],
       automerge: false,
+      dependencyDashboardApproval: false,
     },
   ],
 }

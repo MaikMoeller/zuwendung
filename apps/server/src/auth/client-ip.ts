@@ -14,30 +14,28 @@ import { parseNetwork } from "@speicherstadt/auth-security/ip";
 export const CLIENT_IP_HEADER = "x-zuwendung-client-ip";
 
 /** Parses ZUWENDUNG_TRUSTED_PROXIES (IP addresses or CIDR networks separated by comma or whitespace); throws on invalid entries */
-export const proxysLesen = (text: string | undefined): string[] => {
-  const eintraege = (text ?? "").split(/[\s,]+/).filter(Boolean);
-  for (const eintrag of eintraege) {
+export const parseProxies = (text: string | undefined): string[] => {
+  const entries = (text ?? "").split(/[\s,]+/).filter(Boolean);
+  for (const entry of entries) {
     try {
-      parseNetwork(eintrag);
+      parseNetwork(entry);
     } catch {
-      throw new Error(
-        `ZUWENDUNG_TRUSTED_PROXIES: "${eintrag}" is not an IP address or CIDR network`,
-      );
+      throw new Error(`ZUWENDUNG_TRUSTED_PROXIES: "${entry}" is not an IP address or CIDR network`);
     }
   }
-  return eintraege;
+  return entries;
 };
 
 /** Resolves the client IP from the peer address and, only behind trusted proxies, X-Forwarded-For */
-export const clientIpErmittler = (
-  proxys: readonly string[],
+export const clientIpResolver = (
+  proxies: readonly string[],
 ): ((headers: Headers, remoteAddress: string | undefined) => string | undefined) => {
-  const ermittle = createClientIp({ trustedProxies: proxys });
-  return (headers, remoteAddress) => ermittle(headers, remoteAddress) ?? undefined;
+  const resolve = createClientIp({ trustedProxies: proxies });
+  return (headers, remoteAddress) => resolve(headers, remoteAddress) ?? undefined;
 };
 
 /** Strips any caller-supplied CLIENT_IP_HEADER and sets the resolved client IP */
-export const mitClientIp = (request: Request, ip: string | undefined): Request => {
+export const withClientIp = (request: Request, ip: string | undefined): Request => {
   const copy = new Request(request);
   copy.headers.delete(CLIENT_IP_HEADER);
   if (ip) copy.headers.set(CLIENT_IP_HEADER, ip);

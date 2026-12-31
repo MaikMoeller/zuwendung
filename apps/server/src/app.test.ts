@@ -116,7 +116,7 @@ it("consumes an invitation atomically and revokes sessions when a member is remo
     const { token } = await invitation.json();
     expect(sqlite.query("SELECT hash FROM invitation").get()).not.toEqual({ hash: token });
     expect((await api("/api/invitations/accept", "POST", { ...setup, token })).status).toBe(409);
-    const member = { ...input(), email: "beta@example.invalid", token };
+    const member = { ...input(), name: "Testperson Beta", email: "beta@example.invalid", token };
     const accepted = await Promise.all([
       api("/api/invitations/accept", "POST", member),
       api("/api/invitations/accept", "POST", member),
@@ -129,7 +129,27 @@ it("consumes an invitation atomically and revokes sessions when a member is remo
       .map((entry) => entry.split(";")[0])
       .join("; ");
     const { id } = await (await api("/api/session", "GET", undefined, memberCookie)).json();
+    const kept = await (await api("/api/invitations", "POST", {}, memberCookie)).json();
+    const check = () => api("/api/invitations/check", "POST", { token: kept.token });
+    expect((await check()).status).toBe(200);
     expect((await api(`/api/members/${id}`, "DELETE", undefined, cookie)).status).toBe(204);
+    expect((await check()).status).toBe(410);
+    expect(
+      (await api("/api/invitations/accept", "POST", { ...member, token: kept.token })).status,
+    ).toBe(410);
+    const entries = sqlite
+      .query<{ action: string; actor_name: string; subject: string }, []>(
+        "SELECT action, actor_name, subject FROM protokoll ORDER BY rowid",
+      )
+      .all();
+    expect(entries.map((entry) => entry.action)).toEqual([
+      "club_created",
+      "invitation_created",
+      "invitation_accepted",
+      "invitation_created",
+      "user_removed",
+    ]);
+    expect(entries[2]).toMatchObject({ actor_name: member.name, subject: entries[1]?.subject });
     expect((await api("/api/session", "GET", undefined, memberCookie)).status).toBe(401);
   } finally {
     sqlite.close();

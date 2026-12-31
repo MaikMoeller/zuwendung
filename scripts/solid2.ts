@@ -1,6 +1,6 @@
 /**
- * Fails on Solid 1.x forms in the client code (docs/entwicklung.md, "Solid 2.0"; source of every rule:
- * docs/solid-2.0/MIGRATION.md). The compiler already rejects some of them on native elements
+ * Fails on Solid 1.x forms in the client code (rules taken from Soll; source of every rule:
+ * the Solid 2.0 migration guide). The compiler already rejects some of them on native elements
  * (classList, use:, on:, attr:, bool:); this check also catches them in .ts files, on components,
  * and the 1.x APIs that still type-check but behave as 1.x did.
  */
@@ -158,7 +158,7 @@ if (import.meta.main) {
   for (const f of funde)
     console.error(`${f.datei}:${f.zeile}  Solid 1.x (${f.regel}); use ${f.statt}`);
   if (funde.length > 0) {
-    console.error(`\nsolid2: ${funde.length} 1.x form(s), see docs/solid-2.0/MIGRATION.md`);
+    console.error(`\nsolid2: ${funde.length} 1.x form(s), see the Solid 2.0 migration guide`);
     process.exit(1);
   }
   console.log("solid2: no Solid 1.x forms");
