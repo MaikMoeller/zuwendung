@@ -7,9 +7,9 @@ export type Robots = { allows: (url: URL) => boolean; delayMs: number };
 const maxDelayMs = 10_000;
 
 // Compare octets. Unreserved escapes compare with their literal character, reserved escapes stay encoded.
-// The app stores brackets, quotes and backslashes encoded, so both forms count as the same here.
+// Signs that the URL parser or the app encodes in an address count the same in both forms.
 function octets(value: string): string {
-  return value.replace(/%[\da-f]{2}|[^\x21-\x7e]|[%'()`\\]/giu, (part) => {
+  return value.replace(/%[\da-f]{2}|[^\x21-\x7e]|[%"'()<>\\^`{|}]/giu, (part) => {
     if (part.length === 3 && part.startsWith("%")) {
       const decoded = String.fromCharCode(Number.parseInt(part.slice(1), 16));
       return /^[\w.~-]$/.test(decoded) ? decoded : part.toUpperCase();

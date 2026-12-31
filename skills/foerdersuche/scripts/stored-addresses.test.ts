@@ -60,3 +60,21 @@ test("a dollar sign only ends a robots rule in the last place", () => {
   expect(allows("/ende$")).toBe(true);
   expect(allows("/ende/seite")).toBe(true);
 });
+
+test.each(["(", ")", "[", "]", "{", "}", '"', "'", "`", "$", "<", ">", "|", "^"])(
+  "a robots rule with %s blocks the stored address, in the path and in the query",
+  (sign) => {
+    for (const path of [`/a${sign}b/`, `/a?x=${sign}b`]) {
+      const robots = parseRobots(`User-agent: *\nDisallow: ${path}`);
+      const { href } = new URL(`https://foerderer.example.invalid${path}`);
+      expect(robots.allows(new URL(href)), href).toBe(false);
+      expect(robots.allows(new URL(stored(href))), stored(href)).toBe(false);
+    }
+  },
+);
+
+test("a robots rule with a backslash in the query blocks the encoded address", () => {
+  const robots = parseRobots("User-agent: *\nDisallow: /a?x=\\b");
+  for (const sign of ["\\", "%5C"])
+    expect(robots.allows(new URL(`https://foerderer.example.invalid/a?x=${sign}b`))).toBe(false);
+});

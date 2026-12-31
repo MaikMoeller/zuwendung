@@ -20,8 +20,11 @@ import { resultLabels, rhythmLabels, sourceErrors } from "./words.ts";
 const day = (value: string | null) => (value ? dateLabel(value) : m.unknown());
 
 /** The server fills in the date from the rhythm, so nothing planned here is unknown. */
-const nextDay = ({ rhythm, checkedOn, nextCheckOn, due }: Source) => {
+const nextDay = ({ rhythm, checkedOn, nextCheckOn, due, programs }: Source) => {
   if (due) return m.search_next_run();
+  // The search leaves out a source that only rejected programmes use.
+  const left = programs.length > 0 && programs.every(({ status }) => status === "abgelehnt");
+  if (left && rhythm !== "aus") return m.search_next_none();
   const next = nextCheckOn ?? (checkedOn && nextCheck(checkedOn, rhythm));
   if (next) return dateLabel(next);
   return rhythm === "aus" ? m.search_next_none() : m.search_next_run();

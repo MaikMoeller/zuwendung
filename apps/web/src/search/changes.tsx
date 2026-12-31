@@ -36,9 +36,10 @@ const CaseDeadlines = (props: { cases: ChangeCase[] }) => (
 
 /** Tells proposals apart where only the name of a button is read out. */
 const changeName = ({ group, old, new: next }: Change) => {
-  const text = next.text ?? old.text;
+  const { kind, text } = { ...old, ...next };
   const label = changeLabels[group]();
-  return typeof text === "string" ? `${label}: ${text.slice(0, 80)}` : label;
+  if (typeof text !== "string") return label;
+  return `${label}, ${kind === "projekt" ? m.condition_project() : m.condition_club()}: ${text}`;
 };
 
 const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
@@ -74,9 +75,11 @@ const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
           type="button"
           class="primary"
           aria-label={`${m.search_accept()}: ${name()}`}
-          aria-disabled={busyState(props.action)}
-          disabled={props.change.outdated}
-          onClick={() => void decide("annehmen")}
+          // A really disabled button would lose the focus when the proposal turns out to be outdated.
+          aria-disabled={props.change.outdated ? "true" : busyState(props.action)}
+          onClick={() => {
+            if (!props.change.outdated) void decide("annehmen");
+          }}
         >
           {m.search_accept()}
         </button>

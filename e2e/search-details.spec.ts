@@ -178,9 +178,94 @@ test("Knöpfe mehrerer Vorschläge sind am Namen zu unterscheiden", async ({ pag
   await propose({ group: "bedingung_neu", value: { kind: "verein", text, source: "Abschnitt 5" } });
   await page.goto(`/treffer/${trefferId}`);
   const changes = section(page, "Offene Änderungen");
-  for (const name of ["Frist", `Neue Bedingung: ${text}`])
+  for (const name of ["Frist", `Neue Bedingung, Vereinsbedingung: ${text}`])
     for (const choice of ["Annehmen", "Verwerfen"])
       await expect(
         changes.getByRole("button", { name: `${choice}: ${name}`, exact: true }),
       ).toHaveCount(1);
+});
+
+const conditionText = "Der Verein hat eine Werkstatt.";
+const seedCondition = async (page: Page) => {
+  await setUp(page);
+  const trefferId = await lead(page, program, source);
+  const call = await searchAssistant(page);
+  const propose = (kind: string) =>
+    call("aenderung_vorschlagen", {
+      trefferId,
+      passage,
+      sourceUrl: source,
+      checkedAt: "2020-01-02",
+      change: {
+        group: "bedingung_neu",
+        value: { kind, text: conditionText, source: "Abschnitt 5" },
+      },
+    });
+  return { trefferId, call, propose };
+};
+const nextCheck = (page: Page) =>
+  section(page, "Quellen").locator("dt", { hasText: "Nächste Prüfung am" }).locator("+ dd");
+
+test("Annehmen eines veralteten Vorschlags verliert den Fokus nicht", async ({ page }) => {
+  const { trefferId, propose } = await seedCondition(page);
+  await propose("verein");
+  await page.goto(`/treffer/${trefferId}`);
+  const changes = section(page, "Offene Änderungen");
+  const accept = changes.getByRole("button", { name: /^Annehmen/ });
+  await expect(accept).toBeEnabled();
+  // Somebody else adds the same condition meanwhile.
+  await post(page, `/api/treffer/${trefferId}/bedingungen`, {
+    kind: "verein",
+    text: conditionText,
+    source: "Abschnitt 5",
+  });
+  await accept.focus();
+  await page.keyboard.press("Enter");
+  await expect(changes.getByRole("alert")).toBeVisible();
+  await expect(accept).toBeDisabled();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+  // A disabled button may still be the active element, but no longer takes keys.
+  expect(await page.evaluate(() => document.activeElement?.matches(":disabled"))).toBe(false);
+});
+
+test("Quelle eines abgelehnten Programms verspricht keine Prüfung", async ({ page }) => {
+  const { trefferId, call } = await seedCondition(page);
+  await post(
+    page,
+    `/api/treffer/${trefferId}/status`,
+    { version: 1, status: "abgelehnt", reason: "Passt nicht." },
+    200,
+  );
+  // The next run does not get this source.
+  expect((await call("suchauftrag_lesen", {})).sources).toEqual([]);
+  await page.goto("/suche");
+  await expect(nextCheck(page)).toBeVisible();
+  await expect(nextCheck(page)).not.toHaveText("Beim nächsten Suchlauf");
+});
+
+test("Gleiche Bedingung für Verein und Vorhaben hat eigene Knopfnamen", async ({ page }) => {
+  const { trefferId, propose } = await seedCondition(page);
+  await propose("verein");
+  await propose("projekt");
+  await page.goto(`/treffer/${trefferId}`);
+  const accept = section(page, "Offene Änderungen").getByRole("button", { name: /^Annehmen/ });
+  await expect(accept).toHaveCount(2);
+  const names = await accept.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+  expect(new Set(names).size).toBe(2);
+});
+
+test("Ein selbst geleertes Prüfdatum kommt beim Rhythmuswechsel nicht zurück", async ({ page }) => {
+  const { call } = await seedCondition(page);
+  const [entry] = (await call("suchauftrag_lesen", {})).sources;
+  await call("quellen_melden", {
+    sources: [{ id: entry.id, result: "nicht_pruefbar", hash: null }],
+  });
+  await page.goto("/suche");
+  const sources = section(page, "Quellen");
+  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  const date = sources.getByLabel("Nächste Prüfung am");
+  await expect(date).not.toHaveValue("");
+  await date.fill("");
+  await sources.getByLabel("Prüfrhythmus").selectOption("woechentlich");
+  await expect(date).toHaveValue("");
 });

@@ -39,12 +39,18 @@ export const SourceForm = (props: {
     },
   });
   /** An automatic date must not turn into a reminder for a manual check. */
+  const automatic = { cleared: false };
   const setRhythm = (rhythm: string) => {
     const stored = props.source;
     const next = form.fields.nextCheckOn;
     if (stored && stored.rhythm !== "aus") {
-      if (rhythm === "aus" && next.value() === stored.nextCheckOn) next.set("");
-      if (rhythm !== "aus" && next.value() === "") next.discard();
+      if (rhythm === "aus" && next.value() === stored.nextCheckOn) {
+        next.set("");
+        automatic.cleared = true;
+      } else if (rhythm !== "aus" && automatic.cleared) {
+        if (next.value() === "") next.discard();
+        automatic.cleared = false;
+      }
     }
     form.fields.rhythm.set(rhythm);
   };
