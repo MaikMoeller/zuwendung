@@ -1,0 +1,234 @@
+import { Link, useRouter } from "@tanstack/solid-router";
+import { createSignal, For, Show } from "solid-js";
+import { api } from "./api.ts";
+import { ErrorMessage } from "./forms.tsx";
+import {
+  type Case,
+  type CaseStatus,
+  type History,
+  type Lead,
+  type LeadStatus,
+  statusLabel,
+  timestampLabel,
+  writeError,
+} from "./funding.ts";
+import { FundingForm } from "./funding-form.tsx";
+import { RecordFacts } from "./funding-list.tsx";
+import { m } from "./paraglide/messages.js";
+
+type Choice = { status: LeadStatus | CaseStatus; label: () => string; withReason?: boolean };
+
+const choices = (row: Lead | Case): Choice[] => {
+  if ("rejectionReason" in row) {
+    if (row.status === "neu")
+      return [
+        { status: "verfolgt", label: m.follow },
+        { status: "abgelehnt", label: m.reject, withReason: true },
+      ];
+    return row.status === "abgelehnt" ? [{ status: "neu", label: m.restore_lead }] : [];
+  }
+  if (row.status === "entwurf")
+    return [{ status: "verworfen", label: m.discard, withReason: true }];
+  if (row.status === "verworfen") return [{ status: "entwurf", label: m.restore_case }];
+  if (row.external && row.status === "eingereicht")
+    return [
+      { status: "bewilligt", label: m.approve_external },
+      { status: "abgelehnt", label: m.reject_external },
+    ];
+  return row.external && row.status === "bewilligt"
+    ? [{ status: "abgeschlossen", label: m.close_external }]
+    : [];
+};
+
+const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) => {
+  const router = useRouter();
+  const [busy, setBusy] = createSignal(false);
+  const [error, setError] = createSignal("");
+  const endpoint = () => `/${props.group}/${encodeURIComponent(props.row.id)}`;
+  const update = async (choice: Choice, reason?: string) => {
+    if (busy()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ akteId?: string }>(`${endpoint()}/status`, "POST", {
+        status: choice.status,
+        version: props.row.version,
+        reason,
+      });
+      if (!result.ok) return void setError(writeError(result.error));
+      if (result.data.akteId) {
+        await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
+      } else {
+        await router.invalidate();
+      }
+    } catch {
+      setError(m.error_generic());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Show when={choices(props.row).length}>
+      <section class="panel" aria-label={m.status()}>
+        <div class="record-actions">
+          <For each={choices(props.row).filter((choice) => !choice.withReason)}>
+            {(choice) => (
+              <button type="button" disabled={busy()} onClick={() => void update(choice)}>
+                {choice.label()}
+              </button>
+            )}
+          </For>
+        </div>
+        <For each={choices(props.row).filter((choice) => choice.withReason)}>
+          {(choice) => (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const reason = new FormData(event.currentTarget).get("reason");
+                if (typeof reason === "string") void update(choice, reason);
+              }}
+            >
+              <label>
+                {m.reason()}
+                <textarea name="reason" required maxlength={1000} rows={2} />
+              </label>
+              <button type="submit" disabled={busy()}>
+                {choice.label()}
+              </button>
+            </form>
+          )}
+        </For>
+        <ErrorMessage text={error()} />
+      </section>
+    </Show>
+  );
+};
+
+const HistoryEntries = (props: { entries: History[] }) => (
+  <section class="panel" aria-labelledby="history">
+    <h2 id="history">{m.history()}</h2>
+    <Show when={props.entries.length} fallback={<p>{m.history_empty()}</p>}>
+      <ol class="history-list">
+        <For each={props.entries}>
+          {(entry) => (
+            <li>
+              <strong>
+                {m.history_entry({ actor: entry.actorName, date: timestampLabel(entry.timestamp) })}
+              </strong>
+              <Show when={entry.action === "akte_created"}>
+                <p>{m.history_created()}</p>
+              </Show>
+              <Show when={entry.action === "akte_followed"}>
+                <p>{m.history_followed()}</p>
+              </Show>
+              <Show when={entry.action === "akte_status"}>
+                <p>{m.history_status()}</p>
+              </Show>
+              <Show when={entry.details?.fieldsChanged}>
+                <p>{m.history_changed()}</p>
+              </Show>
+              <Show when={entry.details?.notesChanged}>
+                <p>{m.history_notes()}</p>
+              </Show>
+              <Show when={entry.details?.status}>
+                {(status) => <p>{statusLabel[status()]()}</p>}
+              </Show>
+              <Show when={entry.details?.reason}>
+                <p class="record-text">{entry.details?.reason}</p>
+              </Show>
+            </li>
+          )}
+        </For>
+      </ol>
+    </Show>
+  </section>
+);
+
+export const FundingDetail = (props: {
+  group: "treffer" | "akten";
+  row: Lead | Case;
+  today: string;
+  akteId?: string | undefined;
+  history?: History[];
+}) => {
+  const router = useRouter();
+  const [editing, setEditing] = createSignal(false);
+  const [saved, setSaved] = createSignal(false);
+  const lead = () => ("rejectionReason" in props.row ? props.row : undefined);
+  const entry = () => ("trefferId" in props.row ? props.row : undefined);
+  const reason = () => lead()?.rejectionReason ?? entry()?.discardReason;
+
+  const onSaved = async () => {
+    await router.invalidate();
+    setEditing(false);
+    setSaved(true);
+  };
+
+  return (
+    <>
+      <h1>{props.row.name}</h1>
+      <Show when={entry()?.external}>
+        <p>{m.external_case()}</p>
+      </Show>
+      <div class="record-actions">
+        <Show when={props.akteId}>
+          {(id) => (
+            <Link to="/akten/$id" params={{ id: id() }}>
+              {m.open_case()}
+            </Link>
+          )}
+        </Show>
+        <Show when={entry()?.trefferId}>
+          {(id) => (
+            <Link to="/treffer/$id" params={{ id: id() }}>
+              {m.open_lead()}
+            </Link>
+          )}
+        </Show>
+      </div>
+      <RecordFacts row={props.row} today={props.today} />
+      <Show when={reason()}>
+        <p class="record-text">
+          <strong>{m.reason()}</strong> {reason()}
+        </p>
+      </Show>
+      <Show when={entry()}>
+        {(current) => (
+          <section class="panel" aria-labelledby="record-notes">
+            <h2 id="record-notes">{m.notes()}</h2>
+            <p class="record-text">{current().notes || m.no_notes()}</p>
+          </section>
+        )}
+      </Show>
+      <Show when={entry() || lead()?.status === "neu"}>
+        <Show
+          when={editing()}
+          fallback={
+            <button
+              type="button"
+              onClick={() => {
+                setSaved(false);
+                setEditing(true);
+              }}
+            >
+              {m.edit_details()}
+            </button>
+          }
+        >
+          <FundingForm
+            group={props.group}
+            record={props.row}
+            onSaved={onSaved}
+            onCancel={() => setEditing(false)}
+          />
+        </Show>
+        <p role="status">{saved() ? m.saved() : ""}</p>
+      </Show>
+      <Show when={!editing()}>
+        <StatusActions group={props.group} row={props.row} />
+      </Show>
+      <Show when={props.history}>{(history) => <HistoryEntries entries={history()} />}</Show>
+    </>
+  );
+};

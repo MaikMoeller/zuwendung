@@ -17,9 +17,15 @@ export const auth: {
   };
 } = createAuthClient({ plugins: [passkeyClient()] });
 
-type Result<T> = { ok: true; data: T } | { ok: false; error: string; status: number };
+type Result<T, ErrorDetails> =
+  | { ok: true; data: T }
+  | { ok: false; error: string; status: number; details?: ErrorDetails };
 
-export const api = async <T>(path: string, method = "GET", body?: object): Promise<Result<T>> => {
+export const api = async <T, ErrorDetails = unknown>(
+  path: string,
+  method = "GET",
+  body?: object,
+): Promise<Result<T, ErrorDetails>> => {
   try {
     const response = await fetch(`/api${path}`, {
       method,
@@ -29,7 +35,7 @@ export const api = async <T>(path: string, method = "GET", body?: object): Promi
     const result = await response.json();
     return response.ok
       ? { ok: true, data: result as T }
-      : { ok: false, error: result.error, status: response.status };
+      : { ok: false, error: result.error, status: response.status, details: result };
   } catch {
     return { ok: false, error: "network", status: 0 };
   }

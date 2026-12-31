@@ -2,17 +2,6 @@ import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-const invitationPage = "/einladung";
-const club = "Sternwiesenrunde";
-const person = (name: string, local: string) => ({
-  name,
-  email: `${local}@example.invalid`,
-  password: randomBytes(20).toString("base64"),
-});
-const owner = person("Testperson Alpha", "alpha");
-const first = person("Testperson Beta", "beta");
-const second = person("Testperson Gamma", "gamma");
-
 const axe = async (page: Page) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   for (const [width, height] of [
@@ -32,6 +21,17 @@ const axe = async (page: Page) => {
     }
   }
 };
+
+const invitationPage = "/einladung";
+const club = "Sternwiesenrunde";
+const person = (name: string, local: string) => ({
+  name,
+  email: `${local}@example.invalid`,
+  password: randomBytes(20).toString("base64"),
+});
+const owner = person("Testperson Alpha", "alpha");
+const first = person("Testperson Beta", "beta");
+const second = person("Testperson Gamma", "gamma");
 
 const fillCredentials = async (page: Page, entry: ReturnType<typeof person>) => {
   await page.getByLabel("Dein Name").fill(entry.name);
@@ -93,6 +93,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
   browser,
   request,
 }) => {
+  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
   const other = await browser.newContext({ locale: "de" });
   try {
     const guest = await other.newPage();
@@ -165,4 +166,195 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
   } finally {
     await other.close();
   }
+});
+
+const fundingClub = "Testverein Wiesenkreis";
+const leadName = "Fonds für die Testwiese";
+const editedName = "Fonds für die große Testwiese";
+const manualName = "Testförderung für Saatgut";
+const apiSource = "https://example.invalid/wiesenfonds";
+
+const login = async (page: Page) => {
+  await page.goto("/einrichtung");
+  await page.getByLabel("Name des Vereins").fill(fundingClub);
+  await page.getByLabel("Einrichtungscode").fill(process.env.ZUWENDUNG_E2E_SETUP ?? "");
+  await page.getByLabel("Dein Name").fill("Testperson Wiese");
+  await page.getByLabel("E-Mail-Adresse").fill("wiese@example.invalid");
+  await page.getByLabel("Passwort", { exact: true }).fill(randomBytes(20).toString("base64"));
+  await page.getByRole("button", { name: "Verein einrichten" }).click();
+  await expect(page.getByRole("heading", { name: fundingClub })).toBeVisible();
+};
+
+const fields = async (page: Page, name: string) => {
+  await page.getByRole("textbox", { name: "Name der Förderung" }).fill(name);
+  await page.getByLabel("Fördergeber", { exact: true }).fill("Stiftung Testwiese");
+  await page.getByRole("combobox", { name: "Art des Fördergebers" }).selectOption("Stiftung");
+};
+const actions = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüfen", async ({
+  page,
+  request,
+}) => {
+  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  await page.goto("/treffer");
+  await expect(page).toHaveURL(/\/anmelden$/);
+  await expect(page.getByRole("link", { name: "Verein einrichten" })).toBeVisible();
+  await login(page);
+  const guest = await page.context().browser()?.newContext();
+  try {
+    const anonymous = await guest?.newPage();
+    if (!anonymous) throw new Error("Missing guest context");
+    for (const path of [
+      "/treffer",
+      "/treffer/neu",
+      "/treffer/kein-treffer",
+      "/akten",
+      "/akten/neu",
+      "/akten/keine-akte",
+      "/intern",
+    ]) {
+      await anonymous.goto(path);
+      await expect(anonymous).toHaveURL(/\/anmelden$/);
+    }
+  } finally {
+    await guest?.close();
+  }
+
+  await test.step("Treffer anlegen, bearbeiten und Konflikt abfangen", async () => {
+    await page.goto("/treffer");
+    await axe(page);
+    await page.getByRole("link", { name: "Treffer anlegen", exact: true }).click();
+    await expect(page).toHaveURL(/\/treffer\/neu$/);
+    await axe(page);
+    await fields(page, leadName);
+    await page.getByLabel("Quelle", { exact: true }).fill(apiSource);
+    await page.getByLabel("Prüfdatum").fill("2026-12-31");
+    await page.getByRole("combobox", { name: "Frist", exact: true }).selectOption("bekannt");
+    await page.getByLabel("Datum der Frist").fill("2020-03-20");
+    await page.getByRole("combobox", { name: "Förderhöhe" }).selectOption("bekannt");
+    await page.getByLabel("Von (Euro)").fill("1.234,56");
+    await page.getByLabel("Warum passt die Förderung?").fill("Testprojekt für die Wiesenpflege");
+    await actions(page, "Speichern").click();
+    await expect(page.getByRole("heading", { name: leadName })).toBeVisible();
+    await expect(page.getByText("Abgelaufen am", { exact: false })).toBeVisible();
+    await axe(page);
+    const secondTab = await page.context().newPage();
+    try {
+      await secondTab.goto(page.url());
+      await actions(secondTab, "Angaben bearbeiten").click();
+      await secondTab
+        .getByRole("textbox", { name: "Name der Förderung" })
+        .fill("Mein eigener Testname");
+      await actions(page, "Angaben bearbeiten").click();
+      await expect(page.getByLabel("Von (Euro)")).toHaveValue("1.234,56");
+      await page.getByRole("textbox", { name: "Name der Förderung" }).fill(editedName);
+      await actions(page, "Speichern").click();
+      await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
+      await actions(secondTab, "Speichern").click();
+      await expect(secondTab.getByRole("alert")).toContainText("Deine Eingaben bleiben hier");
+      await expect(secondTab.getByRole("textbox", { name: "Name der Förderung" })).toHaveValue(
+        "Mein eigener Testname",
+      );
+    } finally {
+      await secondTab.close();
+    }
+  });
+
+  await test.step("Doppelten melden und ausdrücklich bestätigen", async () => {
+    const original = page.url();
+    await page.goto("/treffer/neu");
+    await fields(page, "Zweiter Testfonds");
+    await page
+      .getByLabel("Quelle", { exact: true })
+      .fill("https://EXAMPLE.invalid/wiesenfonds/?utm_source=test#info");
+    await page.getByLabel("Prüfdatum").fill("2026-12-31");
+    await page.getByLabel("Warum passt die Förderung?").fill("Zweites Testprojekt");
+    await actions(page, "Speichern").click();
+    await expect(page.getByRole("alert")).toContainText("doppelt");
+    await expect(page.getByRole("link", { name: editedName })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Name der Förderung" })).toHaveValue(
+      "Zweiter Testfonds",
+    );
+    await actions(page, "Trotzdem anlegen").click();
+    await expect(page.getByRole("heading", { name: "Zweiter Testfonds" })).toBeVisible();
+    await page.goto(original);
+  });
+
+  await test.step("Ablehnen, filtern, zurücknehmen und verfolgen", async () => {
+    await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für die Ablehnung");
+    await actions(page, "Treffer ablehnen").click();
+    await expect(page.getByText("Testgrund für die Ablehnung", { exact: false })).toBeVisible();
+    await page.getByRole("navigation").getByRole("link", { name: "Treffer" }).click();
+    await page.getByRole("combobox", { name: "Status" }).selectOption("abgelehnt");
+    await expect(page).toHaveURL(/status=abgelehnt/);
+    await page.getByRole("link", { name: editedName }).click();
+    await actions(page, "Ablehnung zurücknehmen").click();
+    await actions(page, "Verfolgen und Akte öffnen").click();
+    await expect(page).toHaveURL(/\/akten\/[a-f0-9-]+$/);
+    await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Zugehörigen Treffer öffnen" })).toBeVisible();
+    await axe(page);
+  });
+
+  await test.step("Entwurf verwerfen und zurückholen", async () => {
+    await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für das Verwerfen");
+    await actions(page, "Entwurf verwerfen").click();
+    await expect(actions(page, "Entwurf zurückholen")).toBeVisible();
+    await actions(page, "Entwurf zurückholen").click();
+    await expect(actions(page, "Entwurf verwerfen")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Verlauf" })).toContainText(
+      "Testgrund für das Verwerfen",
+    );
+  });
+
+  await test.step("Laufende Förderung von Hand aufnehmen", async () => {
+    await page.goto("/akten");
+    await axe(page);
+    await page.getByRole("link", { name: "Akte anlegen" }).click();
+    await expect(page).toHaveURL(/\/akten\/neu$/);
+    await axe(page);
+    await fields(page, manualName);
+    await page.getByRole("combobox", { name: "Status" }).selectOption("eingereicht");
+    await page.getByLabel("Notizen").fill("Testnotiz zur externen Einreichung");
+    await page.getByRole("combobox", { name: "Frist" }).selectOption("bekannt");
+    await page.getByLabel("Datum der Frist").fill("2099-12-31");
+    await actions(page, "Speichern").click();
+    await expect(page.getByRole("heading", { name: manualName })).toBeVisible();
+    await expect(page.getByText("Ohne Quelle")).toBeVisible();
+    await expect(
+      page.getByText("Der Antrag läuft außerhalb der App.", { exact: false }),
+    ).toBeVisible();
+    const detail = page.url();
+    await page.goto("/");
+    await expect(
+      page.getByRole("region", { name: "Nächste Fristen" }).getByRole("link", { name: manualName }),
+    ).toBeVisible();
+    await page.goto(detail);
+    await actions(page, "Als bewilligt markieren").click();
+    await actions(page, "Abschließen").click();
+    await expect(page.getByText("Abgeschlossen", { exact: true }).first()).toBeVisible();
+    await page.goto("/akten");
+    await expect(page.getByRole("link", { name: manualName })).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Status" }).selectOption("abgeschlossen");
+    await expect(page.getByRole("link", { name: manualName })).toBeVisible();
+  });
+  await test.step("Englische Fachseiten öffnen", async () => {
+    const browser = page.context().browser();
+    if (!browser) throw new Error("Missing browser");
+    const context = await browser.newContext({
+      locale: "en",
+      storageState: await page.context().storageState(),
+    });
+    try {
+      const english = await context.newPage();
+      await english.goto("/treffer/neu");
+      await expect(english.getByRole("heading", { name: "Add lead" })).toBeVisible();
+      await expect(english.getByRole("textbox", { name: "Funding name" })).toBeVisible();
+      await english.goto("/akten");
+      await expect(english.getByRole("heading", { name: "Cases" })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
 });
