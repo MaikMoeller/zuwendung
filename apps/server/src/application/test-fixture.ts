@@ -1,5 +1,5 @@
 import type { Way } from "@zuwendung/foerderung";
-import { expect } from "vitest";
+import { expect, onTestFinished, vi } from "vitest";
 import { fixture } from "../app-test-fixture.ts";
 import type { Mailer } from "./mail.ts";
 
@@ -95,4 +95,12 @@ export const setupApplication = async (mailer?: Mailer, now = () => timestamp) =
     return { id: row.id as string, path, request, view, approve, prepare };
   };
   return { ...f, rawApi: f.api, cookie, api, form, makeCase };
+};
+
+/** The time limit of a delivery counts how long this process has run, not the wall clock. */
+export const mockUptime = () => {
+  const uptime = { ms: 5_000 };
+  const spy = vi.spyOn(performance, "now").mockImplementation(() => uptime.ms);
+  onTestFinished(() => spy.mockRestore());
+  return uptime;
 };

@@ -36,7 +36,11 @@ export const createField = <T>(
     },
     set: (next: T) => {
       const base = untrack(stored);
-      setEdit((current) => ({ value: next, base: current ? current.base : base }));
+      // Without a change the stored value is on screen, so the new one builds on that.
+      setEdit((current) => ({
+        value: next,
+        base: current && !same(current.value, current.base) ? current.base : base,
+      }));
     },
     /** After saving: show the stored value again, unless something newer was typed meanwhile. */
     settle: (sent: T) =>
@@ -80,6 +84,7 @@ export const createInputs = () => {
   const [shown, setShown] = createSignal<readonly Entry[]>([], { ownedWrite: true });
   // Typed text outlives its field, for example if someone else deletes the entry.
   const [gone, setGone] = createSignal<readonly Entry[]>([], { ownedWrite: true });
+  const state = { unsaved: new Set<Input>() };
   const left = () => gone().filter(({ input }) => input.typed() !== null);
   const discardLeft = () => {
     for (const { input } of untrack(gone)) input.discard();
@@ -91,9 +96,15 @@ export const createInputs = () => {
       setShown((current) => [...current, entry]);
       onCleanup(() => {
         setShown((current) => current.filter((other) => other !== entry));
-        if (untrack(input.typed) !== null) setGone((current) => [...current, entry]);
+        if (state.unsaved.has(input) && untrack(input.typed) !== null)
+          setGone((current) => [...current, entry]);
       });
       return input;
+    },
+    /** Call right before fields may go away. Afterwards they no longer know what was stored. */
+    remember: () => {
+      const dirty = untrack(shown).filter(({ input }) => untrack(input.dirty));
+      state.unsaved = new Set(dirty.map(({ input }) => input));
     },
     left,
     unsaved: () => shown().some(({ input }) => input.dirty()) || left().length > 0,

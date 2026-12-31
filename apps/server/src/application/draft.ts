@@ -63,11 +63,23 @@ export const whileRunning = async <T>(id: string, run: () => Promise<T>) => {
 };
 
 // During an update a second instance shares the database and cannot see that map. A delivery ends
-// after 40 seconds at the latest (mail.ts), so after this time nobody works on it anymore, whoever
-// started it. The outcome was never recorded and a person decides.
+// after 40 seconds at the latest (mail.ts), so this long after this process first saw it, nobody
+// works on it anymore, whoever started it. The outcome was never recorded and a person decides.
+// The wall clock may be corrected at any time, so only the time this process has run counts.
 const sendLimitMs = 120_000;
-export const submissionStatus = ({ id, status, startedAt }: Attempt, now: number) =>
-  status === "sending" && !running.has(id) && now - startedAt > sendLimitMs ? "uncertain" : status;
+const firstSeen = new Map<string, number>();
+export const submissionStatus = ({ id, status }: Attempt) => {
+  if (status !== "sending" || running.has(id)) return status;
+  const uptime = performance.now();
+  const since = firstSeen.get(id) ?? uptime;
+  firstSeen.set(id, since);
+  return uptime - since > sendLimitMs ? "uncertain" : status;
+};
+/** Starts the wait for deliveries that an earlier or another instance left open. */
+export const watchSending = (db: ReadDb) => {
+  const open = db.select().from(submissions).where(eq(submissions.status, "sending")).all();
+  for (const attempt of open) submissionStatus(attempt);
+};
 export const copyStatus = ({ id, copyStatus: status }: Attempt) =>
   status === "pending" && !running.has(id) ? "failed" : status;
 

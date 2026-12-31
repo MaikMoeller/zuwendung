@@ -134,8 +134,10 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
   const remove = async () => {
     if (!window.confirm(m.text_remove_confirm({ name: props.text.heading }))) return;
     const path = `/texte/${encodeURIComponent(props.text.id)}`;
-    // What was typed into a text goes with it.
-    if (await action.change(path, "DELETE", {}, { settle: form.discard })) focus("texte");
+    // What was typed so far goes with the text. What is typed from now on stays.
+    const sent = form.values();
+    const settle = () => form.settle(sent);
+    if (await action.change(path, "DELETE", {}, { settle })) props.app.focus("texte");
   };
   return (
     <li class="entry">

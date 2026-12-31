@@ -1,0 +1,97 @@
+import { createRoot, createSignal, flush } from "solid-js";
+import { expect, it } from "vitest";
+import { createField, createForm, createInputs } from "./field.ts";
+import { createState } from "./state.ts";
+import type { ApplicationData } from "./types.ts";
+
+const stateOf = (name: string): ApplicationData =>
+  ({ name, draft: {}, preview: null, packet: null, library: [] }) as unknown as ApplicationData;
+
+it("stays outdated if an older load arrives after a newer one failed", async () => {
+  const loads: PromiseWithResolvers<ApplicationData>[] = [];
+  const load = () => {
+    const next = Promise.withResolvers<ApplicationData>();
+    loads.push(next);
+    return next.promise;
+  };
+  const state = createRoot(() => createState(() => stateOf("start"), load));
+  const settled: string[] = [];
+  const first = state.reload(() => settled.push("first"));
+  const second = state.reload(() => settled.push("second"));
+  loads[1]?.reject(new Error("offline"));
+  expect(await second).toBe(false);
+  loads[0]?.resolve(stateOf("older"));
+  await first;
+  flush();
+  expect(state.data().name).toBe("older");
+  expect(state.outdated()).toBe(true);
+  expect(settled).toEqual(["first"]);
+
+  const third = state.reload();
+  loads[2]?.resolve(stateOf("newest"));
+  expect(await third).toBe(true);
+  expect(state.outdated()).toBe(false);
+  expect(settled).toEqual(["first", "second"]);
+});
+
+const setUp = (value: string) =>
+  createRoot(() => {
+    const [stored, setStored] = createSignal(value);
+    const field = createField(stored);
+    const type = (next: string) => {
+      field.set(next);
+      flush();
+    };
+    const store = (next: string) => {
+      setStored(next);
+      flush();
+    };
+    return { field, type, store };
+  });
+
+it("keeps an old value that someone types again over a newer stored one", () => {
+  const { field, type, store } = setUp("A");
+  type("B");
+  type("A");
+  store("C");
+  expect(field.value()).toBe("C");
+  type("A");
+  expect(field.value()).toBe("A");
+  expect(field.typed()).toBe("A");
+  expect(field.dirty()).toBe(true);
+  expect(field.conflict()).toBe(false);
+});
+
+it("keeps what is typed while the entry is being removed", () => {
+  const { field, type } = setUp("A");
+  const form = createForm({ field });
+  type("B");
+  const sent = form.values();
+  type("B and more");
+  form.settle(sent);
+  flush();
+  expect(field.typed()).toBe("B and more");
+  type(sent.field);
+  form.settle(sent);
+  flush();
+  expect(field.typed()).toBeNull();
+});
+
+it("rescues only input that was unsaved when its field went away", () => {
+  const { field, type, store } = setUp("A");
+  const other = setUp("A");
+  const inputs = createRoot(() => createInputs());
+  const drop = createRoot((dispose) => {
+    inputs.track("Saved by someone else", field);
+    inputs.track("Unsaved", other.field);
+    return dispose;
+  });
+  type("B");
+  other.type("B");
+  store("B");
+  expect(field.dirty()).toBe(false);
+  inputs.remember();
+  drop();
+  flush();
+  expect(inputs.left().map(({ label }) => label)).toEqual(["Unsaved"]);
+});

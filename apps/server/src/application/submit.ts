@@ -10,6 +10,7 @@ import {
   latestSubmission,
   readDraft,
   submissionStatus,
+  watchSending,
   whileRunning,
 } from "./draft.ts";
 import type * as input from "./input.ts";
@@ -189,7 +190,7 @@ const resolveMail =
         if (
           draft.record.status !== "entwurf" ||
           attempt?.id !== attemptId ||
-          submissionStatus(attempt, timestamp) !== "uncertain"
+          submissionStatus(attempt) !== "uncertain"
         )
           return { error: "locked" as const };
         const status = arrived ? "sent" : "failed";
@@ -259,6 +260,7 @@ const recordSubmission =
 
 export const submissionService = (db: Db, now: () => number, mailer?: Mailer) => {
   const withApproval = approvedWrite(db, mailer?.from ?? null);
+  watchSending(db);
   return {
     send: sendMail(db, now, withApproval, mailer),
     resolve: resolveMail(db, now, mailer),

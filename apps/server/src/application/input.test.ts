@@ -37,6 +37,9 @@ it("accepts photos with trailing data and PDFs with a space after the version", 
     `${start}ffc0000b080001000001011100${scan}`,
     `${start + frame}ffda0002ffd9`,
     `${start + frame}ffda0008010100003f00ffd9`,
+    `${start + frame}ffda0002`,
+    `${start}ffc0000b000001000101011100${scan}`,
+    `${start + frame}ffda0008010200003f000102ffd9`,
   ])
     expect(inspectFile("Foto.jpg", Buffer.from(broken, "hex"))).toBeNull();
   const text = Buffer.concat([

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { smtpMailer } from "./mail.ts";
 import { smtpTestServer } from "./smtp-test.ts";
-import { email, match, png, setupApplication, timestamp } from "./test-fixture.ts";
+import { email, match, mockUptime, png, setupApplication, timestamp } from "./test-fixture.ts";
 
 const club = "verein@example.invalid";
 
@@ -124,6 +124,7 @@ it("retains a successful submission if the club copy is refused", async () => {
 
 it("rechecks the source hash and conservatively recovers an interrupted send", async () => {
   const clock = { now: timestamp };
+  const uptime = mockUptime();
   const deliver = async () => {
     throw new Error("Unexpected send");
   };
@@ -149,12 +150,15 @@ it("rechecks the source hash and conservatively recovers an interrupted send", a
   const resolve = () =>
     a.request("/versand/klaerung", "POST", { attemptId: "attempt", arrived: false });
   // Another instance may still be delivering this one, so nobody can settle it yet.
-  clock.now += 60_000;
+  expect(await match(await a.request())).toMatchObject({ submission: { status: "sending" } });
+  uptime.ms += 60_000;
+  // A corrected wall clock says nothing about how long the delivery really takes.
+  clock.now += 3_600_000;
   expect(await match(await a.request())).toMatchObject({ submission: { status: "sending" } });
   expect(await match(await resolve(), 409)).toMatchObject({ error: "locked" });
   expect(await match(await send(latest.checksum), 409)).toMatchObject({ error: "locked" });
 
-  clock.now += 60_001;
+  uptime.ms += 60_001;
   expect(await match(await a.request())).toMatchObject({ submission: { status: "uncertain" } });
   expect(await match(await send(latest.checksum), 409)).toMatchObject({ error: "locked" });
   expect(await match(await resolve())).toMatchObject({ submission: { status: "failed" } });

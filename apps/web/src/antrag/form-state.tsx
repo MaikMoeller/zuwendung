@@ -70,25 +70,31 @@ export const LeftInputs = (props: { app: App }) => {
     props.app.inputs.discardLeft();
     focus("antrag");
   };
+  const count = () => props.app.inputs.left().length;
   return (
-    <Show when={props.app.inputs.left().length}>
-      <Section id="eingaben" title={m.left_title()}>
-        <p>{m.left_hint()}</p>
-        <dl class="facts">
-          <For each={props.app.inputs.left()}>
-            {(entry) => (
-              <div>
-                <dt>{entry.label}</dt>
-                <dd class="record-text">{entry.input.typed() || m.conflict_empty()}</dd>
-              </div>
-            )}
-          </For>
-        </dl>
-        <button type="button" onClick={discard}>
-          {m.left_discard()}
-        </button>
-      </Section>
-    </Show>
+    <>
+      <p role="status" class="visually-hidden">
+        {count() ? m.left_title() : ""}
+      </p>
+      <Show when={count()}>
+        <Section id="eingaben" title={m.left_title()}>
+          <p>{m.left_hint()}</p>
+          <dl class="facts">
+            <For each={props.app.inputs.left()}>
+              {(entry) => (
+                <div>
+                  <dt>{entry.label}</dt>
+                  <dd class="record-text">{entry.input.typed() || m.conflict_empty()}</dd>
+                </div>
+              )}
+            </For>
+          </dl>
+          <button type="button" onClick={discard}>
+            {m.left_discard()}
+          </button>
+        </Section>
+      </Show>
+    </>
   );
 };
 

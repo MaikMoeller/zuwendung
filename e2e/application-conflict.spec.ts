@@ -256,6 +256,8 @@ test("Während des Versands Getipptes bleibt erhalten", async ({ page }) => {
   release.resolve();
   await expect(dispatch.getByRole("status")).toHaveText("Der Antrag wurde gesendet.");
   await expect(rescued(page)).toContainText("Nachtrag beim Warten.");
+  await expect(rescued(page).getByRole("heading")).toBeFocused();
+  await expect(page.getByRole("status").filter({ hasText: /^Übrig gebliebene/ })).toHaveCount(1);
 });
 
 test("Die Meldung zum Versand folgt dem gespeicherten Stand", async ({ page }) => {
@@ -277,11 +279,43 @@ test("Die Meldung zum Versand folgt dem gespeicherten Stand", async ({ page }) =
   const dispatch = section(page, "Versand");
   const reload = dispatch.getByRole("button", { name: "Stand neu laden" });
   await expect(reload).toBeVisible();
-  await expect(dispatch.getByText("Der Antrag wird gesendet …").first()).toBeVisible();
+  await expect(dispatch.getByText("Der Antrag wird gesendet …")).toHaveCount(1);
   slow.pending = false;
   await reload.click();
   await expect(dispatch.getByText(/^Gesendet am/)).toBeVisible();
   await expect(dispatch.getByText("Der Antrag wird gesendet …")).toHaveCount(0);
+});
+
+test("Ein inzwischen geklärter Versand zeigt nur den gespeicherten Stand", async ({ page }) => {
+  const base = await prepare(page);
+  await approve(page);
+  await page.route(`**${base}/versand`, async (route) => {
+    const response = await route.fetch();
+    const { submission } = await response.json();
+    await route.fulfill({ response, json: { submission: { ...submission, status: "uncertain" } } });
+  });
+  await send(page);
+  const dispatch = section(page, "Versand");
+  await expect(dispatch.getByText(/^Gesendet am/)).toBeVisible();
+  await expect(dispatch.getByRole("status")).toHaveText("Der Antrag wurde gesendet.");
+  await expect(dispatch.getByText(/unklar/)).toHaveCount(0);
+});
+
+test("Beim Entfernen weiter Getipptes bleibt erhalten", async ({ page }) => {
+  const base = await prepare(page);
+  const release = Promise.withResolvers<void>();
+  await page.route(`**${base}/texte/*`, async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await goalText(page).fill("Kann weg.");
+  accept(page);
+  await goal(page).getByRole("button", { name: "Text entfernen" }).click();
+  await goalText(page).fill("Doch noch wichtig.");
+  release.resolve();
+  await expect(goal(page)).toHaveCount(0);
+  await expect(rescued(page)).toContainText("Doch noch wichtig.");
+  await expect(rescued(page).getByRole("heading")).toBeFocused();
 });
 
 test("Entwurf und Vorschau zeigen nie verschiedene Fassungen", async ({ page }) => {
@@ -316,4 +350,8 @@ test("Nach Mitternacht lässt sich der neue Tag wählen", async ({ page }) => {
   await day.focus();
   await expect(day).toHaveAttribute("max", "2026-12-31");
   await expect(day).toHaveValue("2026-12-30");
+  // The field may still have the focus when the next day begins.
+  await page.clock.setFixedTime(new Date("2026-12-31T23:10:00Z"));
+  await day.press("ArrowLeft");
+  await expect(day).toHaveAttribute("max", "2027-01-01");
 });

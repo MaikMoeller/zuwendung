@@ -126,7 +126,7 @@ export const publicDraft = (db: Db, id: string, now: number, from: string | null
     submission: attempt
       ? {
           ...attempt,
-          status: submissionStatus(attempt, now),
+          status: submissionStatus(attempt),
           copyStatus: copyStatus(attempt),
           messageId: attemptedSnapshot?.messageId ?? null,
         }

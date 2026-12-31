@@ -81,7 +81,7 @@ const jpeg = (bytes: Buffer) => {
   // let: JPEG segments have variable lengths.
   let offset = 2;
   // let: the frame header may follow any number of other segments.
-  let framed = false;
+  let components: number[] = [];
   while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
     const marker = bytes.readUInt8(offset + 1);
     if (marker === 0xff) {
@@ -93,15 +93,23 @@ const jpeg = (bytes: Buffer) => {
     // Phones append their own data after the end marker.
     const length = next - offset - 2;
     if (marker === 0xda) {
+      if (length < 8) return false;
       const scans = bytes.readUInt8(offset + 4);
+      const known = Array.from({ length: scans }, (_, index) => offset + 5 + 2 * index).every(
+        (position) => position < next && components.includes(bytes.readUInt8(position)),
+      );
       const end = bytes.indexOf(Buffer.from("ffd9", "hex"), next);
-      return framed && scans > 0 && length === 6 + 2 * scans && end > next;
+      return known && scans > 0 && length === 6 + 2 * scans && end > next;
     }
     if (marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
       if (length < 11) return false;
       const parts = bytes.readUInt8(offset + 9);
-      if (!parts || length !== 8 + 3 * parts || !bytes.readUInt16BE(offset + 7)) return false;
-      framed = true;
+      const precision = bytes.readUInt8(offset + 4);
+      if (!precision || !parts || length !== 8 + 3 * parts || !bytes.readUInt16BE(offset + 7))
+        return false;
+      components = Array.from({ length: parts }, (_, index) =>
+        bytes.readUInt8(offset + 10 + 3 * index),
+      );
     }
     offset = next;
   }

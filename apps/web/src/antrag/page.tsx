@@ -49,13 +49,14 @@ const Editor = (props: {
 );
 
 const createApp = (props: { akteId: string; data: ApplicationData }) => {
+  const inputs = createInputs();
   const { data, outdated, reload } = createState(
     () => props.data,
     () => loadApplication(untrack(() => props.akteId)),
+    () => inputs.remember(),
   );
   const [lost, setLost] = createSignal(false);
   const [changes, setChanges] = createSignal(0);
-  const inputs = createInputs();
   const app: App = {
     get akteId() {
       return props.akteId;
@@ -74,6 +75,9 @@ const createApp = (props: { akteId: string; data: ApplicationData }) => {
       if (untrack(inputs.left).length > before && document.activeElement === document.body)
         focus("eingaben");
       return loaded;
+    },
+    focus: (id) => {
+      if (document.activeElement?.id !== "eingaben") focus(id);
     },
     outdated,
     changing: () => changes() > 0,

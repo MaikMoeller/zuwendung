@@ -2,12 +2,20 @@ import { randomBytes } from "node:crypto";
 import { expect, it } from "vitest";
 import { type Delivery, smtpMailer } from "./mail.ts";
 import { smtpTestServer } from "./smtp-test.ts";
-import { costs, email, match, png, setupApplication, timestamp } from "./test-fixture.ts";
+import {
+  costs,
+  email,
+  match,
+  mockUptime,
+  png,
+  setupApplication,
+  timestamp,
+} from "./test-fixture.ts";
 
 const club = "verein@example.invalid";
-const setup = async (now?: () => number) => {
+const setup = async () => {
   const smtp = await smtpTestServer();
-  const f = await setupApplication(smtpMailer(smtp.url, club), now);
+  const f = await setupApplication(smtpMailer(smtp.url, club));
   const a = await f.makeCase();
   await a.prepare(email);
   const view = await a.approve();
@@ -111,8 +119,8 @@ it("keeps a delivery that could not be recorded resolvable without sending twice
 });
 
 it("lets a person resolve a send that never finished, but only after its time limit", async () => {
-  const clock = { now: timestamp };
-  const { smtp, f, a, view, send } = await setup(() => clock.now);
+  const uptime = mockUptime();
+  const { smtp, f, a, view, send } = await setup();
   using db = f.sqlite;
   try {
     db.run(
@@ -123,10 +131,11 @@ it("lets a person resolve a send that never finished, but only after its time li
     );
     const resolve = () =>
       a.request("/versand/klaerung", "POST", { attemptId: "attempt", arrived: false });
-    clock.now = timestamp + 60_000;
+    expect(await match(await a.request())).toMatchObject({ submission: { status: "sending" } });
+    uptime.ms += 60_000;
     expect(await match(await a.request())).toMatchObject({ submission: { status: "sending" } });
     await match(await resolve(), 409);
-    clock.now = timestamp + 121_000;
+    uptime.ms += 61_000;
     expect(await match(await a.request())).toMatchObject({ submission: { status: "uncertain" } });
     await match(await send(), 409);
     await match(await a.request("/kostenplan", "PUT", { version: 4, items: costs }), 409);
@@ -139,6 +148,7 @@ it("lets a person resolve a send that never finished, but only after its time li
 
 it("keeps a running delivery locked, however long it takes, and records its result", async () => {
   const clock = { now: timestamp };
+  const uptime = mockUptime();
   const started = Promise.withResolvers<void>();
   const answer = Promise.withResolvers<Delivery>();
   const recipients: string[] = [];
@@ -155,6 +165,7 @@ it("keeps a running delivery locked, however long it takes, and records its resu
   const sending = a.request("/versand", "POST", { checksum, confirmed: true });
   await started.promise;
   clock.now = timestamp + 600_000;
+  uptime.ms += 600_000;
   const { submission } = await match(await a.request());
   expect(submission).toMatchObject({ status: "sending" });
   const resolution = { attemptId: submission.id, arrived: false };

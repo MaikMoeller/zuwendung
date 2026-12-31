@@ -57,6 +57,8 @@ export type App = {
   inputs: Inputs;
   /** Shows the current state and then settles saved input. False if it could not be loaded. */
   reload: (settle?: () => void) => Promise<boolean>;
+  /** Moves the focus after a request, unless it is on input that just lost its field. */
+  focus: (id: string) => void;
   /** True while the page may show an old state, because loading failed. */
   outdated: () => boolean;
   /** True while a change to the draft is on its way. */

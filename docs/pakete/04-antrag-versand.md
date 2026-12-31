@@ -62,8 +62,9 @@ Unterlage abgelaufen.
   dabei. **Fehlgeschlagen:** sicher nicht angenommen, erneuter Versand derselben Freigabe ist möglich. **Ungeklärt:**
   Abbruch nach Beginn der Übertragung oder Neustart. Die App sendet nie von selbst erneut, ein Mensch entscheidet
   „angekommen“ oder „nicht angekommen“. Solange die Zustellung noch läuft, lässt sich nichts klären. Eine Zustellung endet
-  spätestens nach 40 Sekunden. Fehlt nach zwei Minuten ein Ergebnis, gilt der Versand als ungeklärt, auch wenn ihn eine
-  andere Instanz begonnen hat, zum Beispiel beim Update.
+  spätestens nach 40 Sekunden. Sieht eine Instanz einen fremden Versand zwei Minuten lang ohne Ergebnis, zum Beispiel
+  nach einem Update oder Absturz, gilt er als ungeklärt. Gezählt wird die Laufzeit der Instanz, nicht die Uhrzeit des
+  Servers, die jederzeit korrigiert werden kann.
 - Die Kopie an das Vereinspostfach ist eine zweite Zustellung derselben Mail nach der ersten. Scheitert sie, bleibt der
   Antrag gesendet und die App zeigt einen Hinweis.
 - `ZUWENDUNG_SMTP_URL` und `ZUWENDUNG_MAIL_FROM`, beide oder keine. Ohne sie bleibt alles nutzbar, nur Senden ist aus.

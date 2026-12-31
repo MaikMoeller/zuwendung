@@ -76,6 +76,8 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
   const suggested = untrack(today);
   const day = createField(() => suggested);
   const reference = createField(() => "");
+  // Any way to reach or use the date field, which may keep the focus past midnight.
+  const refresh = () => setToday(berlinDay(Date.now()));
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     if (blocked(props.app)) {
@@ -104,7 +106,9 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
   return (
     <form
       onSubmit={submit}
-      onFocusIn={() => setToday(berlinDay(Date.now()))}
+      onFocusIn={refresh}
+      onPointerDown={refresh}
+      onKeyDown={refresh}
       aria-labelledby="submit-title"
     >
       <h3 id="submit-title">{m.submit_title()}</h3>
