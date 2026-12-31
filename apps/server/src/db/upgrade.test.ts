@@ -87,3 +87,40 @@ it("upgrades populated package 1 data and preserves keys and triggers", () => {
     db.close();
   }
 });
+
+it("upgrades populated package 2 data and cascades access deletion only for the removed owner", () => {
+  const db = new Database(":memory:", { strict: true });
+  try {
+    db.run("PRAGMA foreign_keys = ON");
+    db.run("PRAGMA recursive_triggers = ON");
+    migrate(db, migrations.slice(0, 3));
+    db.run("INSERT INTO club VALUES (1, 'Testverein')");
+    db.run(`INSERT INTO user (id, name, email, email_verified, created_at, updated_at)
+      VALUES ('u', 'Testperson', 'test@example.invalid', 0, 1, 1),
+             ('v', 'Zweite Testperson', 'other@example.invalid', 0, 1, 1)`);
+    db.run(`INSERT INTO treffer (id, name, giver, kind, source_url, checked_at, rationale)
+      VALUES ('t', 'Testfonds', 'Testgeber', 'Stiftung', 'https://example.invalid', '2026-12-31', 'Test')`);
+    db.run(
+      "INSERT INTO akte (id, name, treffer_id, notes) VALUES ('a', 'Alte Akte', 't', 'Notiz')",
+    );
+    db.run(
+      "INSERT INTO protokoll (id, actor, actor_name, timestamp, action, subject) VALUES ('p', 'u', 'Testperson', 1, 'treffer_created', 't')",
+    );
+    const tables = ["club", "user", "treffer", "akte", "protokoll"];
+    const read = () => tables.map((table) => db.query(`SELECT * FROM ${table}`).all());
+    const before = read();
+    migrate(db, migrations);
+    migrate(db, migrations);
+    expect(read()).toEqual(before);
+    expect(db.query("SELECT * FROM mcp_access").all()).toEqual([]);
+    db.run(`INSERT INTO mcp_access (id, name, right, person_id, hash, display, created_at, expires_at)
+      VALUES ('x', 'Testsuche', 'suche', 'u', 'test-hash-x', 'zw_test', 1, 2),
+             ('y', 'Testschreiben', 'schreiben', 'v', 'test-hash-y', 'zw_demo', 1, 2)`);
+    db.run("DELETE FROM user WHERE id = 'u'");
+    expect(db.query("SELECT id FROM mcp_access").all()).toEqual([{ id: "y" }]);
+    expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
+    expect(() => db.run("DELETE FROM protokoll")).toThrow("append only");
+  } finally {
+    db.close();
+  }
+});

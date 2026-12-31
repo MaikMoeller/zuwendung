@@ -5,6 +5,7 @@ import { createApp } from "./app.ts";
 import { clientIpResolver, parseProxies, withClientIp } from "./auth/client-ip.ts";
 import { openDatabase } from "./db/open.ts";
 import type { readEnv } from "./env.ts";
+import { maxMcpBodyBytes } from "./mcp/routes.ts";
 
 export const serve = (env: ReturnType<typeof readEnv>) => {
   const clientIp = clientIpResolver(parseProxies(env.proxies));
@@ -17,7 +18,7 @@ export const serve = (env: ReturnType<typeof readEnv>) => {
     const server = Bun.serve({
       hostname: env.host,
       port: env.port,
-      maxRequestBodySize: 16_384,
+      maxRequestBodySize: maxMcpBodyBytes,
       fetch: (request, server) =>
         app.fetch(
           withClientIp(request, clientIp(request.headers, server.requestIP(request)?.address)),

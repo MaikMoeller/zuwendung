@@ -411,3 +411,97 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     }
   });
 });
+
+test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context, request }) => {
+  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  await page.goto("/zugaenge");
+  await expect(page).toHaveURL(/\/anmelden$/);
+  await login(page);
+  await page.getByRole("link", { name: "Zugänge" }).click();
+  await expect(page).toHaveURL(/\/zugaenge$/);
+  await axe(page);
+  await page.getByLabel("Name des Zugangs").fill("Testsuche");
+  await page.getByRole("combobox", { name: "Recht", exact: true }).selectOption("suche");
+  await page.getByRole("button", { name: "Zugang anlegen" }).click();
+  const tokenField = page.getByRole("textbox", { name: "Token", exact: true });
+  await expect(tokenField).toHaveValue(/^zw_[A-Za-z0-9_-]{43}$/);
+  await expect(tokenField).toBeFocused();
+  const token = await tokenField.inputValue();
+  const endpoint = await page.getByLabel("Adresse des MCP-Endpunkts").inputValue();
+  expect(endpoint).toBe("http://localhost:5188/mcp");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Token kopieren" }).click();
+  await expect(page.getByText("Token kopiert.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
+  await axe(page);
+  await page.getByRole("button", { name: "Token ausblenden" }).click();
+  await expect(tokenField).toHaveCount(0);
+  await expect(page.getByLabel("Name des Zugangs")).toBeFocused();
+  await page.reload();
+  await expect(tokenField).toHaveCount(0);
+  await expect(page.getByText("Testsuche", { exact: true })).toBeVisible();
+
+  const call = (method: string, params?: object) =>
+    request.post(endpoint, {
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      data: { jsonrpc: "2.0", id: 1, method, params },
+    });
+  const result = await call("tools/call", {
+    name: "treffer_anlegen",
+    arguments: {
+      name: "MCP Testfonds",
+      giver: "Stiftung Testwiese",
+      kind: "Stiftung",
+      sourceUrl: "https://example.invalid/mcp-testfonds",
+      checkedAt: "2026-12-31",
+      rationale: "Ein Testprojekt für die Wiesenpflege",
+      deadlineState: "unklar",
+      deadline: null,
+      amountState: "unklar",
+      amountFromCents: null,
+      amountToCents: null,
+    },
+  });
+  expect(result.status()).toBe(200);
+  const { row } = (await result.json()).result.structuredContent;
+  await page.getByRole("link", { name: "Treffer", exact: true }).click();
+  const entry = page.getByRole("link", { name: "MCP Testfonds" });
+  await expect(entry).toHaveAttribute("href", `/treffer/${row.id}`);
+  await entry.click();
+  await expect(page.getByText("Testperson Wiese über Testsuche", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Zugänge" }).click();
+  await expect(page.getByText("Zuletzt genutzt am", { exact: false })).toBeVisible();
+  const revoke = page.getByRole("button", { name: "Zugang Testsuche sperren" });
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await revoke.click();
+  await expect(revoke).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await revoke.click();
+  await expect(revoke).toHaveCount(0);
+  await expect(page.getByText("Zugang Testsuche gesperrt.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vorhandene Zugänge" })).toBeFocused();
+  expect((await call("tools/list")).status()).toBe(401);
+
+  const english = await context.browser()?.newContext({
+    locale: "en",
+    storageState: await context.storageState(),
+  });
+  if (!english) throw new Error("Missing browser");
+  try {
+    const translated = await english.newPage();
+    await translated.goto("/zugaenge");
+    await expect(
+      translated.getByRole("heading", { name: "MCP access", exact: true }),
+    ).toBeVisible();
+    await expect(translated.getByRole("combobox", { name: "Permission" })).toHaveValue("suche");
+    await expect(
+      translated.getByText("Can read and create leads.", { exact: false }),
+    ).toBeVisible();
+  } finally {
+    await english.close();
+  }
+});

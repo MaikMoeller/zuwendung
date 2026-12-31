@@ -29,7 +29,11 @@ export const trefferService = (db: Db, now: () => number) => ({
     const linked = db.select({ id: akte.id }).from(akte).where(eq(akte.trefferId, id)).get();
     return { row, akteId: linked?.id, history: historyFor(db, id) };
   },
-  create: (actorId: string, { confirmDuplicate, ...input }: z.infer<typeof createTreffer>) =>
+  create: (
+    actorId: string,
+    { confirmDuplicate, ...input }: z.infer<typeof createTreffer>,
+    accessName?: string,
+  ) =>
     db.transaction(
       (tx) => {
         const actor = findActor(tx, actorId);
@@ -41,7 +45,7 @@ export const trefferService = (db: Db, now: () => number) => ({
           .values({ ...input, id: randomUUID() })
           .returning()
           .get();
-        log(tx, actor, now(), "treffer_created", row.id);
+        log(tx, actor, now(), "treffer_created", row.id, accessName ? { accessName } : undefined);
         return { row };
       },
       { behavior: "immediate" },

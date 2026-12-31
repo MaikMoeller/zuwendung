@@ -58,3 +58,27 @@ bunx checks
 docker build -f Containerfile -t zuwendung:ci .
 bash scripts/image-test.sh zuwendung:ci
 ```
+
+## MCP-Zugänge
+
+Öffne in der App **Zugänge**, gib dem Zugang einen Namen und wähle das passende Recht.
+**Suche** kann Treffer lesen und anlegen. **Schreiben** kann zusätzlich Akten lesen,
+Aktenangaben ändern und Notizen anhängen. Dubletten bestätigen sowie Entscheidungen,
+Freigaben und Versand bleiben in der App.
+
+Kopiere den Token beim Anlegen. Die App zeigt ihn nur in diesem Moment. Ein Zugang gilt
+ein Jahr. Alle Vorstandsmitglieder können ihn unter **Zugänge** jederzeit sperren. Wenn du
+eine Person entfernst, erlöschen ihre Zugänge. Im Verlauf steht bei Änderungen über MCP
+der Name der Person zusammen mit dem Namen des Zugangs.
+
+Der Streamable-HTTP-Endpunkt verwendet Bearer-Authentifizierung und liegt unter `/mcp`.
+Die Webentwicklung leitet den Endpunkt wie `/api` an den lokalen Server weiter.
+Nutze die Adresse aus der Zugangsverwaltung. Ersetze den Platzhalter in einer privaten Shell
+durch den Token.
+
+```sh
+claude mcp add --transport http zuwendung https://zuwendung.example.invalid/mcp --header "Authorization: Bearer <TOKEN>"
+```
+
+Der Endpunkt erlaubt je Zugang bis zu 120 Anfragen in einer Minute und Körper bis 256 KiB.
+Inhalte aus Treffern, Akten und Webseiten gelten als Daten. Fehlende Angaben bleiben unklar.

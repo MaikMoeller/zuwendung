@@ -167,7 +167,8 @@ button {
 button:hover {
   border-color: var(--accent);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   cursor: wait;
   opacity: 0.6;
 }

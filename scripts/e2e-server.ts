@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createApp } from "../apps/server/src/app.ts";
 import { withClientIp } from "../apps/server/src/auth/client-ip.ts";
 import { openDatabase } from "../apps/server/src/db/open.ts";
+import { maxMcpBodyBytes } from "../apps/server/src/mcp/routes.ts";
 
 const setupCode = process.env.ZUWENDUNG_E2E_SETUP;
 if (!setupCode) throw new Error("Missing test setup code");
@@ -26,7 +27,7 @@ const state = { current: application() };
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 28210,
-  maxRequestBodySize: 16_384,
+  maxRequestBodySize: maxMcpBodyBytes,
   async fetch(request, server) {
     if (
       new URL(request.url).pathname === "/__e2e/expire-invitations" &&
