@@ -61,7 +61,10 @@ const createDispatch = (app: App, draft: () => Draft) => {
   const [about, setAbout] = createSignal("");
   // What is known about the delivery before the page could load it.
   const [ahead, setAhead] = createSignal<Outcome | null>(null);
-  const say = (error: string, known: Outcome | null = null) => {
+  const current = () => about() === stateOf(draft());
+  const early = () => (current() ? ahead() : null);
+  // A message about a blocked click leaves what is known about the delivery in place.
+  const say = (error: string, known = untrack(early)) => {
     setAbout(stateOf(untrack(draft)));
     action.setError(error);
     setAhead(known);
@@ -76,13 +79,14 @@ const createDispatch = (app: App, draft: () => Draft) => {
       // A lost connection leaves the outcome open, so the stored state decides whenever it is known.
       const settled = result.ok || attemptOf(untrack(draft)) !== before;
       if (result.ok) say("", loaded ? null : outcome(result.data.submission));
-      else say(settled ? "" : loaded ? applicationError(result.error) : m.outdated_block());
+      else if (loaded) say(settled ? "" : applicationError(result.error), null);
+      // Nobody knows what happened, so an older outcome must not look like the answer.
+      else say(m.outdated_block(), { text: "", bad: false });
       app.focus("versand");
       return settled;
     });
-  const current = () => about() === stateOf(draft());
   const error = () => (current() ? action.error() : "");
-  const known = () => (current() ? ahead() : null) ?? storedOutcome(draft());
+  const known = () => early() ?? storedOutcome(draft());
   return { action, error, known, post, say };
 };
 

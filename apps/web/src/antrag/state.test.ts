@@ -62,7 +62,42 @@ it("keeps an old value that someone types again over a newer stored one", () => 
   expect(field.conflict()).toBe(false);
 });
 
-it("keeps what is typed while the entry is being removed", () => {
+it("keeps an old value typed over the same change by someone else", () => {
+  const { field, type, store } = setUp("A");
+  type("B");
+  store("B");
+  expect(field.dirty()).toBe(false);
+  type("A");
+  expect(field.value()).toBe("A");
+  expect(field.dirty()).toBe(true);
+  expect(field.conflict()).toBe(false);
+});
+
+it("asks if someone types the old value during a conflict", () => {
+  const { field, type, store } = setUp("A");
+  type("B");
+  store("C");
+  type("A");
+  expect(field.value()).toBe("A");
+  expect(field.conflict()).toBe(true);
+  type("C");
+  expect(field.conflict()).toBe(false);
+  store("D");
+  expect(field.value()).toBe("D");
+});
+
+it("keeps the old value typed again while a change is being saved", () => {
+  const { field, type, store } = setUp("A");
+  type("B");
+  type("A");
+  store("B");
+  field.settle("B");
+  flush();
+  expect(field.value()).toBe("A");
+  expect(field.typed()).toBe("A");
+});
+
+it("keeps only what is typed after saving started", () => {
   const { field, type } = setUp("A");
   const form = createForm({ field });
   type("B");

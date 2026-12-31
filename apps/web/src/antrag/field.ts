@@ -3,6 +3,8 @@ import { createSignal, onCleanup, untrack } from "solid-js";
 /** For fields the server stores without surrounding spaces. */
 export const sameTrimmed = (first: string, second: string) => first.trim() === second.trim();
 
+type Edit<T> = { value: T; base: T; changed: boolean };
+
 /**
  * Shows the stored value until someone types, and remembers what was stored at that moment.
  * If someone else stores a different value meanwhile, both stay available as a conflict.
@@ -12,15 +14,11 @@ export const createField = <T>(
   same: (first: T, second: T) => boolean = (first, second) => first === second,
   text: (value: T) => string = String,
 ) => {
-  const [edit, setEdit] = createSignal<{ value: T; base: T }>();
-  const value = () => {
-    const current = edit();
-    if (!current) return stored();
-    // Typing back the old value is no change, so a newer stored value may show.
-    return same(current.value, current.base) && !same(current.base, stored())
-      ? stored()
-      : current.value;
-  };
+  const [edit, setEdit] = createSignal<Edit<T>>();
+  /** What the field shows. Input that changed nothing gives way to a newer stored value. */
+  const shown = (current: Edit<T> | undefined, now: T) =>
+    current && (current.changed || same(current.base, now)) ? current.value : now;
+  const value = () => shown(edit(), stored());
   const dirty = () => !same(value(), stored());
   return {
     value,
@@ -28,29 +26,33 @@ export const createField = <T>(
     /** What someone typed, readable even after the stored value is gone. */
     typed: () => {
       const current = edit();
-      return current && !same(current.value, current.base) ? text(current.value) : null;
+      return current?.changed ? text(current.value) : null;
     },
     conflict: () => {
       const current = edit();
       return current !== undefined && dirty() && !same(current.base, stored());
     },
     set: (next: T) => {
-      const base = untrack(stored);
-      // Without a change the stored value is on screen, so the new one builds on that.
+      const now = untrack(stored);
+      const changed = !same(next, now);
+      // If the field showed the stored value until now, the new input builds on that.
       setEdit((current) => ({
         value: next,
-        base: current && !same(current.value, current.base) ? current.base : base,
+        base: current && changed && !same(shown(current, now), now) ? current.base : now,
+        changed,
       }));
     },
     /** After saving: show the stored value again, unless something newer was typed meanwhile. */
     settle: (sent: T) =>
       setEdit((current) =>
-        current && current.value !== sent ? { value: current.value, base: sent } : undefined,
+        current && current.value !== sent
+          ? { value: current.value, base: sent, changed: !same(current.value, sent) }
+          : undefined,
       ),
     /** Resolve a conflict in favor of what was typed. */
     keep: () => {
       const base = untrack(stored);
-      setEdit((current) => current && { value: current.value, base });
+      setEdit((current) => current && { ...current, base });
     },
     discard: () => setEdit(undefined),
   };

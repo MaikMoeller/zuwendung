@@ -1,5 +1,4 @@
 import { For, Show, untrack } from "solid-js";
-import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField, sameTrimmed } from "./field.ts";
@@ -29,7 +28,7 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
     const path = `/fragen/${encodeURIComponent(props.question.id)}`;
     const body = { status, answer: sent };
     const form = { conflict: answer.conflict, settle: () => answer.settle(sent) };
-    if (await action.change(path, "PUT", body, form)) focus(headingId());
+    if (await action.change(path, "PUT", body, form)) props.app.focus(headingId());
   };
   return (
     <li class="entry">

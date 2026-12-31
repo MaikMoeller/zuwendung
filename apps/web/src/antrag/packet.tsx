@@ -1,7 +1,6 @@
 import { createSignal, For, Show, untrack } from "solid-js";
 import { berlinDay, dayTimestamp } from "../../../../packages/foerderung/src/fields.ts";
 import { api } from "../api.ts";
-import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
@@ -148,7 +147,7 @@ export const PacketSection = (props: { app: App; draft: Draft; packet: Packet })
     `/api${props.app.base}/paket${path}?checksum=${encodeURIComponent(props.packet.checksum)}`;
   const done = () => {
     setNotice(m.submission_saved());
-    focus("paket");
+    props.app.focus("paket");
   };
   return (
     <Section id="paket" title={submitted() ? m.packet_submitted() : m.packet_title()}>

@@ -1,6 +1,5 @@
-import { For, Show, untrack } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
-import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField, createForm, sameTrimmed } from "./field.ts";
@@ -32,7 +31,7 @@ const body = (values: ReturnType<TextForm["values"]>) => ({
   limit: values.limit.trim() ? Number(values.limit) : null,
 });
 
-const TextFields = (props: { id: string; form: TextForm }) => {
+const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => {
   const fields = () => props.form.fields;
   const stored = () => props.form.stored;
   const count = () => characterCount(props.form.fields.text.value());
@@ -44,6 +43,7 @@ const TextFields = (props: { id: string; form: TextForm }) => {
         <input
           type="text"
           required
+          readonly={props.locked}
           maxlength={200}
           value={props.form.fields.heading.value()}
           onInput={(event) => props.form.fields.heading.set(event.currentTarget.value)}
@@ -53,6 +53,7 @@ const TextFields = (props: { id: string; form: TextForm }) => {
         {m.text_instruction()}
         <textarea
           rows={2}
+          readonly={props.locked}
           maxlength={5000}
           value={props.form.fields.instruction.value()}
           onInput={(event) => props.form.fields.instruction.set(event.currentTarget.value)}
@@ -62,6 +63,7 @@ const TextFields = (props: { id: string; form: TextForm }) => {
         {m.text_limit()}
         <input
           type="number"
+          readonly={props.locked}
           min="1"
           step="1"
           inputmode="numeric"
@@ -73,6 +75,7 @@ const TextFields = (props: { id: string; form: TextForm }) => {
         {m.text_body()}
         <textarea
           rows={6}
+          readonly={props.locked}
           maxlength={40000}
           aria-describedby={`${props.id}-count`}
           aria-invalid={limit() && count() > limit() ? "true" : "false"}
@@ -106,6 +109,7 @@ const TextFields = (props: { id: string; form: TextForm }) => {
 const TextEntry = (props: { app: App; text: ApplicationText; index: number; total: number }) => {
   const action = createChange(props.app);
   const form = createTextForm(props.app, () => props.text);
+  const [removing, setRemoving] = createSignal(false);
   const headingId = () => `text-${props.text.id}`;
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -129,15 +133,16 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
       limit,
       position,
     });
-    if (moved) focus(`${headingId()}-${direction}`);
+    if (moved) props.app.focus(`${headingId()}-${direction}`);
   };
   const remove = async () => {
     if (!window.confirm(m.text_remove_confirm({ name: props.text.heading }))) return;
     const path = `/texte/${encodeURIComponent(props.text.id)}`;
-    // What was typed so far goes with the text. What is typed from now on stays.
-    const sent = form.values();
-    const settle = () => form.settle(sent);
-    if (await action.change(path, "DELETE", {}, { settle })) props.app.focus("texte");
+    // What was typed goes with the text, so nothing may be added until the answer is there.
+    setRemoving(true);
+    const removed = await action.change(path, "DELETE", {}, { settle: form.discard });
+    setRemoving(false);
+    if (removed) props.app.focus("texte");
   };
   return (
     <li class="entry">
@@ -145,7 +150,7 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
         {props.text.heading}
       </h3>
       <form onSubmit={save} aria-labelledby={headingId()}>
-        <TextFields id={headingId()} form={form} />
+        <TextFields id={headingId()} form={form} locked={removing()} />
         <div class="record-actions">
           <button type="submit" aria-disabled={busyState(action)}>
             {m.text_save()}

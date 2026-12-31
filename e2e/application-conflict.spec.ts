@@ -301,20 +301,76 @@ test("Ein inzwischen geklärter Versand zeigt nur den gespeicherten Stand", asyn
   await expect(dispatch.getByText(/unklar/)).toHaveCount(0);
 });
 
-test("Beim Entfernen weiter Getipptes bleibt erhalten", async ({ page }) => {
+test("Beim Entfernen ist der Text gesperrt, bis das Ergebnis da ist", async ({ page }) => {
   const base = await prepare(page);
   const release = Promise.withResolvers<void>();
   await page.route(`**${base}/texte/*`, async (route) => {
     await release.promise;
-    await route.continue();
+    await route.abort();
   });
   await goalText(page).fill("Kann weg.");
   accept(page);
   await goal(page).getByRole("button", { name: "Text entfernen" }).click();
-  await goalText(page).fill("Doch noch wichtig.");
+  await expect(goalText(page)).not.toBeEditable();
   release.resolve();
+  await expect(goalText(page)).toBeEditable();
+  await expect(goalText(page)).toHaveValue("Kann weg.");
+  await page.unroute(`**${base}/texte/*`);
+  accept(page);
+  await goal(page).getByRole("button", { name: "Text entfernen" }).click();
   await expect(goal(page)).toHaveCount(0);
-  await expect(rescued(page)).toContainText("Doch noch wichtig.");
+  await expect(rescued(page)).toHaveCount(0);
+  await expect(section(page, "Antragstexte").getByRole("heading", { level: 2 })).toBeFocused();
+});
+
+test("Ein gesperrter Klick verdrängt das Ergebnis des Versands nicht", async ({ page }) => {
+  const base = await prepare(page);
+  await approve(page);
+  const state = { fail: true };
+  await page.route(`**${base}`, async (route) => {
+    const response = await route.fetch();
+    const draft = await response.json();
+    if (!state.fail) return route.abort();
+    const submission = {
+      id: "alt",
+      status: "failed",
+      snapshotId: draft.approval?.id,
+      startedAt: Date.now(),
+      submittedAt: null,
+      resolvedBy: null,
+      copyStatus: null,
+      actorName: "Test",
+    };
+    return route.fulfill({ response, json: { ...draft, submission } });
+  });
+  await page.reload();
+  const dispatch = section(page, "Versand");
+  await expect(dispatch.getByRole("status")).toContainText("Es ging nichts raus");
+  state.fail = false;
+  await send(page);
+  await expect(dispatch.getByRole("status")).toHaveText("Der Antrag wurde gesendet.");
+  await dispatch.getByRole("button", { name: "Antrag senden" }).click({ force: true });
+  await expect(dispatch.getByRole("alert")).toBeVisible();
+  await expect(dispatch.getByRole("status")).toHaveText("Der Antrag wurde gesendet.");
+});
+
+test("Nach dem Einreichen steht der Fokus auf übrigen Eingaben", async ({ page }) => {
+  await setUp(page);
+  const id = await createCase(page, "Sommerwerkstatt");
+  await openApplication(page, id);
+  await chooseWay(page, "post");
+  await addText(page, "Ziel", "Erste Fassung.");
+  await waiveCosts(page);
+  await approve(page);
+  const release = Promise.withResolvers<void>();
+  await page.route("**/antrag/einreichen", async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await section(page, "Paket zum Einreichen").locator('button[type="submit"]').click();
+  await goalText(page).fill("Nachtrag beim Warten.");
+  release.resolve();
+  await expect(rescued(page)).toContainText("Nachtrag beim Warten.");
   await expect(rescued(page).getByRole("heading")).toBeFocused();
 });
 

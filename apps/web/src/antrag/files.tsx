@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { maxFileBytes } from "../../../../packages/foerderung/src/application.ts";
-import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField } from "./field.ts";
@@ -87,7 +86,8 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
   };
   const remove = async (file: FileInfo) => {
     if (!window.confirm(m.file_remove_confirm({ name: file.name }))) return;
-    if (await action.change(`/dateien/${encodeURIComponent(file.id)}`, "DELETE")) focus("anlagen");
+    if (await action.change(`/dateien/${encodeURIComponent(file.id)}`, "DELETE"))
+      props.app.focus("anlagen");
   };
   return (
     <Section id="anlagen" title={m.files_title()}>

@@ -1,6 +1,5 @@
 import { Show } from "solid-js";
 import { api } from "../api.ts";
-import { focus } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
@@ -31,7 +30,7 @@ export const ApprovalSection = (props: {
         return false;
       }
       action.setNotice(done);
-      focus("vorschau");
+      props.app.focus("vorschau");
       return true;
     });
   const approve = () => {
