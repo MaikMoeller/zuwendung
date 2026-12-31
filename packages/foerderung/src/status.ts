@@ -40,3 +40,4 @@ export * from "./fit.ts";
 export * from "./payment-import.ts";
 export * from "./report.ts";
 export * from "./report-check.ts";
+export * from "./search.ts";
