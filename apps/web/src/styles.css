@@ -315,3 +315,12 @@ fieldset {
 .panel > form + form {
   margin-top: 1rem;
 }
+label.check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  min-height: 44px;
+}
+label.check input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+}

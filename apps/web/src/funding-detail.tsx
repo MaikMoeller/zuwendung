@@ -39,6 +39,16 @@ const historyLabels: Record<string, () => string> = {
   frist_reopened: m.history_entry_reopened,
   frist_removed: m.history_entry_removed,
   bescheid_updated: m.history_notice,
+  pflicht_created: m.history_obligation_created,
+  pflicht_updated: m.history_obligation_updated,
+  pflicht_fulfilled: m.history_obligation_fulfilled,
+  pflicht_reopened: m.history_obligation_reopened,
+  pflicht_removed: m.history_obligation_removed,
+  bericht_updated: m.history_report_changed,
+  bericht_approved: m.history_report_approved,
+  bericht_revoked: m.history_revoked,
+  bericht_sending: m.history_sending,
+  grant_plan_updated: m.history_plan,
 };
 
 /** Delivery entries carry the state of a mail, not of the case. */
@@ -56,7 +66,8 @@ const historyText = (entry: History) => {
   }
   const delivery = deliveryLabels[entry.details?.status ?? ""];
   if (entry.action === "antrag_delivery" && delivery) return delivery();
-  if (entry.action === "antrag_delivery_resolved")
+  if (entry.action === "bericht_delivery" && delivery) return delivery();
+  if (entry.action === "antrag_delivery_resolved" || entry.action === "bericht_delivery_resolved")
     return entry.details?.status === "sent" ? m.history_arrived() : m.history_not_arrived();
   return (historyLabels[entry.action] ?? m.history_status)();
 };
@@ -95,6 +106,8 @@ const StatusActions = (props: {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
   const [conflict, setConflict] = createSignal(false);
+  // Closing with open obligations is allowed, but worth a hint.
+  const [open, setOpen] = createSignal<{ id: string; title: string }[]>([]);
   const endpoint = () => `/${props.group}/${encodeURIComponent(props.row.id)}`;
   const update = async (choice: Choice, reason?: string) => {
     if (busy()) return;
@@ -102,7 +115,10 @@ const StatusActions = (props: {
     setError("");
     setConflict(false);
     try {
-      const result = await api<{ akteId?: string }>(`${endpoint()}/status`, "POST", {
+      const result = await api<{
+        akteId?: string;
+        openObligations?: { id: string; title: string }[];
+      }>(`${endpoint()}/status`, "POST", {
         status: choice.status,
         version: props.row.version,
         reason,
@@ -112,6 +128,7 @@ const StatusActions = (props: {
         setConflict(result.status === 409);
         return;
       }
+      setOpen(result.data.openObligations ?? []);
       if (props.refresh) {
         if (!(await props.refresh())) return void setError(m.saved_not_loaded());
       } else if (result.data.akteId) {
@@ -129,61 +146,72 @@ const StatusActions = (props: {
   };
 
   return (
-    <Show when={choices(props.row).length}>
-      <section class="panel" aria-label={m.status()}>
-        <div class="record-actions">
-          <For each={choices(props.row).filter((choice) => !choice.withReason)}>
+    <>
+      <p role="status">
+        {open().length
+          ? m.closed_with_open({
+              names: open()
+                .map(({ title }) => title)
+                .join(", "),
+            })
+          : ""}
+      </p>
+      <Show when={choices(props.row).length}>
+        <section class="panel" aria-label={m.status()}>
+          <div class="record-actions">
+            <For each={choices(props.row).filter((choice) => !choice.withReason)}>
+              {(choice) => (
+                <button type="button" disabled={busy()} onClick={() => void update(choice)}>
+                  {choice.label()}
+                </button>
+              )}
+            </For>
+          </div>
+          {/* Keyed by status, so a reload keeps the typed reason. */}
+          <For
+            each={choices(props.row).filter((choice) => choice.withReason)}
+            keyed={(choice) => choice.status}
+          >
             {(choice) => (
-              <button type="button" disabled={busy()} onClick={() => void update(choice)}>
-                {choice.label()}
-              </button>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const reason = new FormData(event.currentTarget).get("reason");
+                  if (typeof reason === "string") void update(choice(), reason);
+                }}
+              >
+                <label>
+                  {m.reason()}
+                  <textarea name="reason" required maxlength={1000} rows={2} />
+                </label>
+                <button type="submit" disabled={busy()}>
+                  {choice().label()}
+                </button>
+              </form>
             )}
           </For>
-        </div>
-        {/* Keyed by status, so a reload keeps the typed reason. */}
-        <For
-          each={choices(props.row).filter((choice) => choice.withReason)}
-          keyed={(choice) => choice.status}
-        >
-          {(choice) => (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                const reason = new FormData(event.currentTarget).get("reason");
-                if (typeof reason === "string") void update(choice(), reason);
-              }}
+          <Show when={error()}>
+            <p
+              class="error"
+              role="alert"
+              tabindex={-1}
+              ref={(alert) =>
+                queueMicrotask(() => {
+                  if (alert.isConnected) alert.focus();
+                })
+              }
             >
-              <label>
-                {m.reason()}
-                <textarea name="reason" required maxlength={1000} rows={2} />
-              </label>
-              <button type="submit" disabled={busy()}>
-                {choice().label()}
-              </button>
-            </form>
-          )}
-        </For>
-        <Show when={error()}>
-          <p
-            class="error"
-            role="alert"
-            tabindex={-1}
-            ref={(alert) =>
-              queueMicrotask(() => {
-                if (alert.isConnected) alert.focus();
-              })
-            }
-          >
-            {error()}
-          </p>
-        </Show>
-        <Show when={conflict()}>
-          <a href={endpoint()} target="_blank" rel="noopener">
-            {m.current_record()}
-          </a>
-        </Show>
-      </section>
-    </Show>
+              {error()}
+            </p>
+          </Show>
+          <Show when={conflict()}>
+            <a href={endpoint()} target="_blank" rel="noopener">
+              {m.current_record()}
+            </a>
+          </Show>
+        </section>
+      </Show>
+    </>
   );
 };
 
@@ -219,7 +247,12 @@ const HistoryEntries = (props: { entries: History[] }) => (
               <Show when={entry().details?.title}>
                 <p class="record-text">{entry().details?.title}</p>
               </Show>
-              <Show when={entry().action !== "antrag_updated" && entry().details?.fieldsChanged}>
+              <Show
+                when={
+                  !["antrag_updated", "bericht_updated"].includes(entry().action) &&
+                  entry().details?.fieldsChanged
+                }
+              >
                 <p>{m.history_changed()}</p>
               </Show>
               <Show when={entry().details?.notesChanged}>
