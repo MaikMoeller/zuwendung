@@ -83,7 +83,14 @@ const choices = (row: Lead | Case): Choice[] => {
   return row.status === "bewilligt" ? [{ status: "abgeschlossen", label: m.close_external }] : [];
 };
 
-const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) => {
+/** Loads the current state in place. False if that failed. */
+type Refresh = (() => Promise<boolean>) | undefined;
+
+const StatusActions = (props: {
+  group: "treffer" | "akten";
+  row: Lead | Case;
+  refresh: Refresh;
+}) => {
   const router = useRouter();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
@@ -105,12 +112,15 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
         setConflict(result.status === 409);
         return;
       }
-      if (result.data.akteId) {
+      if (props.refresh) {
+        if (!(await props.refresh())) return void setError(m.saved_not_loaded());
+      } else if (result.data.akteId) {
         await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
       } else {
         await router.invalidate();
       }
-      focusHeading();
+      // Input that just lost its field has the focus and must keep it.
+      if (document.activeElement?.id !== "eingaben") focusHeading();
     } catch {
       setError(m.error_generic());
     } finally {
@@ -130,13 +140,17 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
             )}
           </For>
         </div>
-        <For each={choices(props.row).filter((choice) => choice.withReason)}>
+        {/* Keyed by status, so a reload keeps the typed reason. */}
+        <For
+          each={choices(props.row).filter((choice) => choice.withReason)}
+          keyed={(choice) => choice.status}
+        >
           {(choice) => (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 const reason = new FormData(event.currentTarget).get("reason");
-                if (typeof reason === "string") void update(choice, reason);
+                if (typeof reason === "string") void update(choice(), reason);
               }}
             >
               <label>
@@ -144,7 +158,7 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
                 <textarea name="reason" required maxlength={1000} rows={2} />
               </label>
               <button type="submit" disabled={busy()}>
-                {choice.label()}
+                {choice().label()}
               </button>
             </form>
           )}
@@ -231,9 +245,17 @@ export const FundingDetail = (props: {
   history?: History[];
   /** Sections of a case between its status and its history. */
   children?: Element;
+  /** Used instead of the router by pages whose input must survive a reload. */
+  refresh?: Refresh;
+  /** Tells whether the form for the record itself is open. */
+  onEditing?: (open: boolean) => void;
 }) => {
   const router = useRouter();
   const [editing, setEditing] = createSignal(false);
+  const openForm = (open: boolean) => {
+    setEditing(open);
+    props.onEditing?.(open);
+  };
   const [saved, setSaved] = createSignal(false);
   const lead = () => ("rejectionReason" in props.row ? props.row : undefined);
   const entry = () => ("trefferId" in props.row ? props.row : undefined);
@@ -242,8 +264,10 @@ export const FundingDetail = (props: {
   const [revoked, setRevoked] = createSignal(false);
   const onSaved = async (_id: string, approvalRevoked?: boolean) => {
     setRevoked(Boolean(approvalRevoked));
-    await router.invalidate();
-    setEditing(false);
+    // A failed refresh is explained by the page itself.
+    if (props.refresh) await props.refresh();
+    else await router.invalidate();
+    openForm(false);
     setSaved(true);
     focusHeading();
   };
@@ -304,7 +328,7 @@ export const FundingDetail = (props: {
               onClick={() => {
                 setSaved(false);
                 setRevoked(false);
-                setEditing(true);
+                openForm(true);
               }}
             >
               {m.edit_details()}
@@ -316,7 +340,7 @@ export const FundingDetail = (props: {
             record={props.row}
             onSaved={onSaved}
             onCancel={() => {
-              setEditing(false);
+              openForm(false);
               focusHeading();
             }}
           />
@@ -326,7 +350,7 @@ export const FundingDetail = (props: {
         </p>
       </Show>
       <Show when={!editing()}>
-        <StatusActions group={props.group} row={props.row} />
+        <StatusActions group={props.group} row={props.row} refresh={props.refresh} />
       </Show>
       {props.children}
       <Show when={props.history}>{(history) => <HistoryEntries entries={history()} />}</Show>

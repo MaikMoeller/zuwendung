@@ -100,7 +100,12 @@ export const EntryForm = (props: Props) => {
           { ...body, version: current.version },
           { conflict: form.conflict, settle },
         )
-      : await action.send("/fristen", "POST", { ...body, kind: sentKind }, { settle });
+      : await action.send(
+          "/fristen",
+          "POST",
+          { ...body, kind: sentKind },
+          { conflict: form.conflict, settle, creating: true },
+        );
     // Keep the form open if something was typed while saving.
     if (!saved || !props.close || states().some(({ field }) => field.dirty())) return;
     const target = heading();

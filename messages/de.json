@@ -351,6 +351,8 @@
   "nobody_assigned": "niemand eingetragen",
   "assignee": "Zuständig",
   "assignee_case": "Zuständig für die Akte",
+  "assignee_locked": "Speichere oder schließe zuerst das Formular der Akte. Danach kannst du die Zuständigkeit speichern.",
+  "entry_create_unclear": "Die Antwort ist nicht angekommen. Vielleicht ist der Eintrag schon angelegt. Schau in die Liste, bevor du ihn noch einmal absendest.",
   "assignee_save": "Zuständige Person speichern",
   "entries_title": "Fristen und Aufgaben",
   "entries_empty": "Es gibt noch keine Fristen oder Aufgaben.",

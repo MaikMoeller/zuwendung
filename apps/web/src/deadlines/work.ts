@@ -23,11 +23,21 @@ const errors: Record<string, () => string> = {
   unauthorized: m.session_expired,
 };
 
-type Form = { conflict?: () => boolean; settle?: () => void };
+type Form = {
+  conflict?: () => boolean;
+  settle?: () => void;
+  /** A lost answer leaves open whether something new was stored. */
+  creating?: boolean;
+};
 
 /** One request at a time. Input stays where it is unless the request succeeds. */
 export const createWorkAction = (work: Work) => {
   const action = createAction();
+  /** Shows what is stored, so the person can look before sending again. */
+  const unclear = async () =>
+    (await work.reload())
+      ? m.entry_create_unclear()
+      : `${m.entry_create_unclear()} ${m.outdated_block()}`;
   const explain = async (error: string, status: number, upload: boolean) => {
     // Someone else changed or removed something, so show what is stored now.
     if ((status === 409 || status === 404) && !(await work.reload())) return m.outdated_block();
@@ -46,7 +56,12 @@ export const createWorkAction = (work: Work) => {
       }
       const result = await api(`${work.base}${path}`, method, body);
       if (!result.ok) {
-        action.setError(await explain(result.error, result.status, body instanceof FormData));
+        const lost = form?.creating && (result.status === 0 || result.status >= 500);
+        action.setError(
+          lost
+            ? await unclear()
+            : await explain(result.error, result.status, body instanceof FormData),
+        );
         return false;
       }
       if (!(await work.reload(form?.settle))) {

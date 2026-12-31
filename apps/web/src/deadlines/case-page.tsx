@@ -1,5 +1,5 @@
 import { notFound, useBlocker } from "@tanstack/solid-router";
-import { flush, Show, untrack } from "solid-js";
+import { createSignal, flush, Show, untrack } from "solid-js";
 import { createInputs } from "../antrag/field.ts";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { createState } from "../antrag/state.ts";
@@ -56,11 +56,19 @@ const createWork = (loaded: () => CaseData) => {
 
 export const CasePage = (props: { loaded: CaseData }) => {
   const { work, data } = createWork(() => props.loaded);
+  const [formOpen, setFormOpen] = createSignal(false);
   return (
-    <FundingDetail group="akten" row={data().row} today={data().today} history={data().history}>
+    <FundingDetail
+      group="akten"
+      row={data().row}
+      today={data().today}
+      history={data().history}
+      refresh={() => work.reload()}
+      onEditing={setFormOpen}
+    >
       <OutdatedNotice app={work} focusId="funding-heading" />
       <LeftInputs app={work} focusId="funding-heading" />
-      <AssigneeSection work={work} data={data()} />
+      <AssigneeSection work={work} data={data()} locked={formOpen()} />
       <EntriesSection work={work} data={data()} readOnly={data().row.status === "verworfen"} />
       <Show when={data().notice}>
         {(notice) => <NoticeSection work={work} notice={notice()} />}

@@ -79,14 +79,14 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
                 >
                   {m.entry_edit_name({ name: props.entry.title })}
                 </button>
+                <button
+                  type="button"
+                  aria-disabled={busyState(props.action)}
+                  onClick={() => void remove()}
+                >
+                  {m.entry_remove({ name: props.entry.title })}
+                </button>
               </Show>
-              <button
-                type="button"
-                aria-disabled={busyState(props.action)}
-                onClick={() => void remove()}
-              >
-                {m.entry_remove({ name: props.entry.title })}
-              </button>
             </div>
           }
         >

@@ -351,6 +351,8 @@
   "nobody_assigned": "nobody assigned",
   "assignee": "Assigned to",
   "assignee_case": "Responsible for the case",
+  "assignee_locked": "Save or close the case form first. Then you can save the responsible person.",
+  "entry_create_unclear": "No answer arrived. The entry may already have been created. Check the list before you send it again.",
   "assignee_save": "Save assignee",
   "entries_title": "Deadlines and tasks",
   "entries_empty": "There are no deadlines or tasks yet.",
