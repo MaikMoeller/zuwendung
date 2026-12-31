@@ -193,7 +193,11 @@ const writeAkte = (
         .update(akte)
         .set({
           ...prepared.changes,
-          giverId: ensureGiver(tx, prepared.changes.giver ?? current.giver),
+          // Cleared is not the same as left out: null takes the giver page away as well.
+          giverId: ensureGiver(
+            tx,
+            prepared.changes.giver === undefined ? current.giver : prepared.changes.giver,
+          ),
           version: current.version + 1,
         })
         .where(eq(akte.id, id))
