@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { transition, type trefferStatuses } from "@zuwendung/foerderung";
+import { fittingRule, transition, type trefferStatuses } from "@zuwendung/foerderung";
 import { asc, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "./db/open.ts";
 import { akte, treffer } from "./db/schema.ts";
+import type { WriteDb } from "./dispatch/subject.ts";
 import { duplicateMatches } from "./duplicates.ts";
+import { ensureGiver } from "./fit/giver-link.ts";
 import type { createTreffer, updateTreffer } from "./funding-input.ts";
 import { findActor, historyFor, log } from "./protocol.ts";
 
@@ -42,7 +44,7 @@ export const trefferService = (db: Db, now: () => number) => ({
         if (matches.length) return { error: "duplicate" as const, matches };
         const row = tx
           .insert(treffer)
-          .values({ ...input, id: randomUUID() })
+          .values({ ...input, id: randomUUID(), giverId: ensureGiver(tx, input.giver) })
           .returning()
           .get();
         log(tx, actor, now(), "treffer_created", row.id, accessName ? { accessName } : undefined);
@@ -61,7 +63,13 @@ export const trefferService = (db: Db, now: () => number) => ({
         if (current.status !== "neu") return { error: "invalid_transition" as const };
         const row = tx
           .update(treffer)
-          .set({ ...input, version: version + 1 })
+          .set({
+            ...input,
+            giverId: ensureGiver(tx, input.giver),
+            // A rule that no longer fits the new date is dropped, not carried over.
+            ...fittingRule({ ...current, ...input }),
+            version: version + 1,
+          })
           .where(eq(treffer.id, id))
           .returning()
           .get();
@@ -112,7 +120,7 @@ const changeStatus =
       { behavior: "immediate" },
     );
 
-const createLinked = (db: Pick<Db, "insert">, lead: typeof treffer.$inferSelect) =>
+const createLinked = (db: WriteDb, lead: typeof treffer.$inferSelect) =>
   db
     .insert(akte)
     .values({
@@ -120,6 +128,7 @@ const createLinked = (db: Pick<Db, "insert">, lead: typeof treffer.$inferSelect)
       trefferId: lead.id,
       name: lead.name,
       giver: lead.giver,
+      giverId: ensureGiver(db, lead.giver),
       kind: lead.kind,
       sourceUrl: lead.sourceUrl,
       checkedAt: lead.checkedAt,

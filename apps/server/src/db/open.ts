@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import { drizzle } from "drizzle-orm/bun-sqlite";
+import { assignMissingGivers } from "../fit/giver-link.ts";
 import { migrate } from "./migrate.ts";
 import { migrations } from "./migrations.gen.ts";
 
@@ -10,7 +11,9 @@ export const openDatabase = (path: string) => {
       "PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA recursive_triggers = ON;",
     );
     migrate(sqlite, migrations);
-    return { sqlite, db: drizzle(sqlite) };
+    const db = drizzle(sqlite);
+    assignMissingGivers(db);
+    return { sqlite, db };
   } catch (error) {
     sqlite.close();
     throw error;

@@ -1,13 +1,16 @@
 import {
   akteStatuses,
   amountStates,
+  deadlineRules,
   deadlineStates,
+  earlyStarts,
   kinds,
   trefferStatuses,
 } from "@zuwendung/foerderung";
 import { type SQLWrapper, sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema.ts";
+import { giver, idea } from "./catalog-schema.ts";
 
 export const club = sqliteTable(
   "club",
@@ -135,6 +138,18 @@ export const treffer = sqliteTable(
     rationale: text().notNull(),
     status: text({ enum: trefferStatuses }).notNull().default("neu"),
     rejectionReason: text("rejection_reason"),
+    giverId: text("giver_id").references(() => giver.id),
+    // Key data of the programme, each empty while unclear.
+    fundingType: text("funding_type"),
+    fundingRate: integer("funding_rate"),
+    ownShare: text("own_share"),
+    eligibleCosts: text("eligible_costs"),
+    earlyStart: text("early_start", { enum: earlyStarts }),
+    reportingDuties: text("reporting_duties"),
+    effort: integer(),
+    /** What kind of deadline it is, on top of its state. */
+    deadlineRule: text("deadline_rule", { enum: deadlineRules }),
+    deadlineFrom: text("deadline_from"),
   },
   (t) => [
     ...fundingChecks("treffer", t),
@@ -143,6 +158,26 @@ export const treffer = sqliteTable(
       "treffer_rejection",
       sql`(${t.status} = 'abgelehnt' AND ${t.rejectionReason} IS NOT NULL
       AND length(trim(${t.rejectionReason})) > 0) OR (${t.status} != 'abgelehnt' AND ${t.rejectionReason} IS NULL)`,
+    ),
+    check(
+      "treffer_funding_rate",
+      sql`${t.fundingRate} IS NULL OR (typeof(${t.fundingRate}) = 'integer' AND ${t.fundingRate} BETWEEN 0 AND 100)`,
+    ),
+    check("treffer_early_start", sql`${t.earlyStart} IS NULL OR ${t.earlyStart} IN ('ja', 'nein')`),
+    check(
+      "treffer_effort",
+      sql`${t.effort} IS NULL OR (typeof(${t.effort}) = 'integer' AND ${t.effort} BETWEEN 1 AND 5)`,
+    ),
+    check(
+      "treffer_deadline_rule",
+      sql`${t.deadlineRule} IS NULL
+      OR (${t.deadlineRule} IN ('jaehrlich', 'fenster') AND ${t.deadlineState} = 'bekannt')
+      OR (${t.deadlineRule} = 'pausiert' AND ${t.deadlineState} = 'unklar')`,
+    ),
+    check(
+      "treffer_deadline_from",
+      sql`${t.deadlineFrom} IS NULL OR (${t.deadlineRule} IS 'fenster' AND ${calendar(t.deadlineFrom)}
+      AND ${t.deadlineFrom} <= ${t.deadline})`,
     ),
   ],
 );
@@ -156,9 +191,9 @@ export const akte = sqliteTable(
     sourceUrl: text("source_url"),
     checkedAt: text("checked_at"),
     rationale: text(),
-    trefferId: text("treffer_id")
-      .references(() => treffer.id)
-      .unique(),
+    trefferId: text("treffer_id").references(() => treffer.id),
+    giverId: text("giver_id").references(() => giver.id),
+    ideaId: text("idea_id").references(() => idea.id),
     status: text({ enum: akteStatuses }).notNull().default("entwurf"),
     notes: text().notNull().default(""),
     discardReason: text("discard_reason"),
