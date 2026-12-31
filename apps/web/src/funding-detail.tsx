@@ -152,6 +152,11 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
   );
 };
 
+const historyActor = (entry: History) =>
+  entry.details?.accessName
+    ? m.history_via_access({ person: entry.actorName, access: entry.details.accessName })
+    : entry.actorName;
+
 const HistoryEntries = (props: { entries: History[] }) => (
   <section class="panel" aria-labelledby="history">
     <h2 id="history">{m.history()}</h2>
@@ -162,7 +167,7 @@ const HistoryEntries = (props: { entries: History[] }) => (
             <li>
               <strong>
                 {m.history_entry({
-                  actor: entry().actorName,
+                  actor: historyActor(entry()),
                   date: timestampLabel(entry().timestamp),
                 })}
               </strong>

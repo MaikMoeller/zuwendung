@@ -16,3 +16,8 @@ with the link above must be preserved in the Appropriate Legal Notices the app d
 Adapted foundations include the Bun workspace and tooling configuration,
 the Better Auth schema and client-IP integration, migration embedding,
 the Solid 2 guard and virtual WebAuthn test setup, CI and container layout.
+
+MCP transport, server registration and endpoint tests are adapted from Soll's
+apps/server/src/routes/mcp.ts, apps/server/src/mcp/server.ts, apps/server/src/routes/mcp.test.ts
+and apps/server/src/routes/mcp-testhilfen.ts. The one-time token display follows
+apps/web/src/zugaenge/neuesToken.tsx.

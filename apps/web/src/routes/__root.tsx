@@ -36,6 +36,7 @@ const Shell = () => {
               <Link to="/treffer">{m.leads()}</Link>
               <Link to="/akten">{m.cases()}</Link>
               <Link to="/personen">{m.members()}</Link>
+              <Link to="/zugaenge">{m.access_title()}</Link>
               <button type="button" onClick={signOut}>
                 {m.sign_out()}
               </button>
