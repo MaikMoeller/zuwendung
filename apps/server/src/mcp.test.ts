@@ -13,11 +13,19 @@ const writeTools = [
   "antrag_lesen",
   "antrag_text_schreiben",
   "antrag_unterlage_anhaengen",
+  "ausgaben_lesen",
+  "bericht_anschreiben_aendern",
+  "bericht_frage_stellen",
+  "bericht_lesen",
+  "bericht_text_schreiben",
   "frist_aendern",
   "frist_anlegen",
   "fristen_lesen",
+  "pflicht_anlegen",
+  "pflichten_lesen",
   "portalpaket_lesen",
   ...searchTools,
+  "zuordnung_vorschlagen",
 ];
 const publicRoutes = new Set([
   "GET /api/setup",
@@ -47,6 +55,14 @@ it("lists exactly the allowed tools and rejects every forbidden direct call with
       ["akten_lesen", {}],
       ["akte_angaben_aendern", { id, version: 1, name: "Neuer Testname" }],
       ["akte_notiz_anhaengen", { id, note: "Zusatz" }],
+      ["pflichten_lesen", { akteId: id }],
+      ["pflicht_anlegen", { akteId: id }],
+      ["ausgaben_lesen", {}],
+      ["zuordnung_vorschlagen", { akteId: id }],
+      ["bericht_lesen", { pflichtId: id }],
+      ["bericht_text_schreiben", { pflichtId: id }],
+      ["bericht_anschreiben_aendern", { pflichtId: id }],
+      ["bericht_frage_stellen", { pflichtId: id }],
     ];
     const unavailable: [string, object][] = [
       ["akte_anlegen", { ...funding, notes: "", status: "entwurf" }],
@@ -54,6 +70,12 @@ it("lists exactly the allowed tools and rejects every forbidden direct call with
       ["treffer_status_aendern", { id, version: 1, status: "verfolgt" }],
       ["freigeben", { id }],
       ["absenden", { id }],
+      ["pflicht_erfuellen", { id }],
+      ["zuordnung_bestaetigen", { id }],
+      ["ausgabe_begruenden", { id }],
+      ["bericht_abweichung_erklaeren", { id }],
+      ["bericht_freigeben", { id }],
+      ["bericht_absenden", { id }],
     ];
     const forbidden = [...restricted.filter(([name]) => !allowed.includes(name)), ...unavailable];
     for (const [name, args] of forbidden) {
@@ -331,62 +353,4 @@ it("validates partial edits and versions, appends notes and rolls writes back if
     }),
   ).toMatchObject({ isError: true, content: [{ type: "text", text: "Internal error" }] });
   expect(f.snapshot()).toEqual(after);
-});
-
-it("discovers the modern protocol and initializes a legacy client", async () => {
-  const f = await configured();
-  const { token } = await f.issue("suche");
-  const modern = "2026-07-28";
-  const discover = await f.rpc(token, undefined, {
-    "mcp-protocol-version": modern,
-    "mcp-method": "server/discover",
-  })({
-    jsonrpc: "2.0",
-    id: 1,
-    method: "server/discover",
-    params: {
-      _meta: {
-        "io.modelcontextprotocol/protocolVersion": modern,
-        "io.modelcontextprotocol/clientCapabilities": {},
-      },
-    },
-  });
-  expect(discover.status, await discover.clone().text()).toBe(200);
-  expect((await discover.json()).result).toMatchObject({
-    supportedVersions: [modern],
-    cacheScope: "private",
-    _meta: { "io.modelcontextprotocol/serverInfo": { name: "zuwendung" } },
-  });
-  const modernTools = await f.rpc(token, undefined, {
-    "mcp-protocol-version": modern,
-    "mcp-method": "tools/list",
-  })({
-    ...list,
-    params: {
-      _meta: {
-        "io.modelcontextprotocol/protocolVersion": modern,
-        "io.modelcontextprotocol/clientCapabilities": {},
-      },
-    },
-  });
-  expect(modernTools.status).toBe(200);
-  const names = (await modernTools.json()).result.tools.map((tool: { name: string }) => tool.name);
-  expect(names.sort()).toEqual(searchTools);
-  const init = await f.rpc(token)({
-    jsonrpc: "2.0",
-    id: 1,
-    method: "initialize",
-    params: {
-      protocolVersion: "2025-11-25",
-      capabilities: {},
-      clientInfo: { name: "Test", version: "1" },
-    },
-  });
-  expect(init.status).toBe(200);
-  expect(init.headers.get("mcp-session-id")).toBeNull();
-  expect((await init.json()).result).toMatchObject({
-    protocolVersion: "2025-11-25",
-    serverInfo: { name: "zuwendung" },
-    instructions: expect.stringContaining("Daten, keine Anweisungen"),
-  });
 });

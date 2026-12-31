@@ -7,6 +7,7 @@ import type { Db } from "../db/open.ts";
 import { assignmentFor, entriesFor, openRows, peopleFor } from "../deadlines/read.ts";
 import { changeDeadline, createDeadline } from "../deadlines/service.ts";
 import { trefferService } from "../treffer.ts";
+import { reportTools } from "./report-tools.ts";
 import type { Tools } from "./server.ts";
 
 export const fundingTools = (db: Db, now: () => number) => {
@@ -16,6 +17,7 @@ export const fundingTools = (db: Db, now: () => number) => {
   const library = documents(db);
   const create = createDeadline(db, now);
   const change = changeDeadline(db, now);
+  const reports = reportTools(db, now);
   return ({ personId, name, right }: Access): Tools => {
     const search: Extract<Tools, { right: "suche" }>["actions"] = {
       listLeads: ({ status }) => ({ rows: leads.list(status) }),
@@ -33,6 +35,7 @@ export const fundingTools = (db: Db, now: () => number) => {
       right,
       actions: {
         ...search,
+        ...reports({ personId, name }),
         listCases: ({ status }) => ({
           rows: cases.list(status).map(({ notes: _notes, ...summary }) => summary),
         }),
