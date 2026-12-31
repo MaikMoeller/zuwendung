@@ -88,8 +88,11 @@ export function parseRobots(text: string): Robots {
   const delayMs = active.reduce((delay, group) => Math.max(delay, group.delay), 0);
   return {
     delayMs: Math.min(delayMs, maxDelayMs),
-    allows: (url) =>
-      delayMs <= maxDelayMs &&
-      (rules.find((rule) => matches(octets(requestTarget(url)), rule.path))?.allow ?? true),
+    allows: (url) => {
+      if (delayMs > maxDelayMs) return false;
+      // Once per address, a page may bring tens of thousands of rules.
+      const target = octets(requestTarget(url));
+      return rules.find((rule) => matches(target, rule.path))?.allow ?? true;
+    },
   };
 }

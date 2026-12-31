@@ -2,7 +2,8 @@ import type { ChangeGroup } from "@zuwendung/foerderung";
 import type { Db } from "../db/open.ts";
 import { openChanges } from "../suche/changes.ts";
 import { giverNames } from "../suche/givers.ts";
-import { missingSince, settingOf } from "../suche/run.ts";
+import { missingSince } from "../suche/run.ts";
+import { settingOf } from "../suche/setting.ts";
 import { sourceRows } from "../suche/sources.ts";
 import { date, link, type Message, text } from "./text.ts";
 
@@ -30,12 +31,25 @@ const unreported = (db: ReadDb, marks: ReadonlySet<string>) =>
   openChanges(db).filter((row) => !row.outdated && !marks.has(changeMark(row)));
 
 const deadline = (values: Record<string, unknown>) =>
-  values["deadlineState"] === "laufend"
+  values.deadlineState === "laufend"
     ? "laufend"
-    : date(typeof values["deadline"] === "string" ? values["deadline"] : null);
+    : date(typeof values.deadline === "string" ? values.deadline : null);
 
 const runLine = (day: string, url: string) =>
   `Der letzte Suchlauf war am ${date(day)}. Seit mehr als zehn Tagen fehlt der nächste. · ${url}/suche`;
+
+/**
+ * An unsent mail without the reminder of a missing run, null when it holds none. A line about a
+ * programme always starts with its name and ends with its link, so the whole line decides.
+ */
+export const withoutRunLine = (mail: { subject: string; body: string }, url: string) => {
+  const kept = mail.body.split("\n").filter((line) => {
+    const day = /^Der letzte Suchlauf war am (\d\d)\.(\d\d)\.(\d{4})\./.exec(line);
+    return !day || line !== runLine(`${day[3]}-${day[2]}-${day[1]}`, url);
+  });
+  const body = kept.join("\n").trim();
+  return body === mail.body ? null : { subject: mail.subject.replace(/, Lauf fehlt$/, ""), body };
+};
 
 /** Changed deadlines cannot wait for the weekly mail. A missing run is told once per run. */
 export const searchMorning = (
@@ -82,10 +96,11 @@ export const searchWeek = (
   marks: ReadonlySet<string>,
 ): { sections: string[]; marks: string[] } => {
   const changes = unreported(db, marks).filter(({ group }) => group !== "frist");
-  const sources = settingOf(db).paused ? [] : sourceRows(db, today);
+  const { paused } = settingOf(db);
+  const sources = sourceRows(db, today);
   const manual = sources.filter(({ manualDue }) => manualDue);
   const unreadable = sources.filter(
-    ({ lastResult, rhythm }) => lastResult === "nicht_pruefbar" && rhythm !== "aus",
+    ({ lastResult, rhythm }) => !paused && lastResult === "nicht_pruefbar" && rhythm !== "aus",
   ).length;
   const missing = missingSince(db, today);
   const names = giverNames(db);

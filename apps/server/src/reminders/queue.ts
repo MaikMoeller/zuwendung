@@ -4,7 +4,9 @@ import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { composeMail, type Delivery, type Mailer } from "../application/mail.ts";
 import { deadlineShift, reminderMail, reminderMark, reminderRun } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
+import { missingSince } from "../suche/run.ts";
 import { morningMessages, weeklyMessage } from "./messages.ts";
+import { withoutRunLine } from "./search.ts";
 import type { Message } from "./text.ts";
 
 const berlinHour = new Intl.DateTimeFormat("en", {
@@ -60,6 +62,23 @@ const startRun = (tx: Tx, kind: Mail["kind"], period: string) =>
       .get(),
   );
 
+/** A run came in or the search was paused after a failed delivery, so nothing is missing now. */
+const dropRunReminders = (tx: Tx, today: string, url: string) => {
+  if (missingSince(tx, today)) return;
+  const unsent = tx
+    .select()
+    .from(reminderMail)
+    .where(inArray(reminderMail.status, ["failed", "pending"]))
+    .all();
+  for (const mail of unsent) {
+    const rest = withoutRunLine(mail, url);
+    if (!rest) continue;
+    const row = eq(reminderMail.id, mail.id);
+    if (rest.body) tx.update(reminderMail).set(rest).where(row).run();
+    else tx.delete(reminderMail).where(row).run();
+  }
+};
+
 const schedule = (db: Db, timestamp: number, url: string) => {
   const today = berlinDay(timestamp);
   if (Number(berlinHour.format(timestamp)) < 7) return [];
@@ -68,6 +87,7 @@ const schedule = (db: Db, timestamp: number, url: string) => {
       tx.delete(reminderMail)
         .where(and(inArray(reminderMail.status, ["failed", "pending"]), expired(today)))
         .run();
+      dropRunReminders(tx, today, url);
       if (startRun(tx, "morgen", today)) {
         const { messages, suppressed } = morningMessages(tx, today, url);
         for (const shift of suppressed)

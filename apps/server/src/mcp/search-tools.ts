@@ -23,7 +23,7 @@ export const searchRunTools = (db: Db, now: () => number) => {
   const run = runService(db, now);
   const propose = proposeChangeOf(db, now);
   return (access: Access): SearchRunActions => ({
-    readOrder: () => readOrder(db, berlinDay(now())),
+    readOrder: () => readOrder(db, berlinDay(now()), access.right),
     reportSources: (data) => run.checks(access, data),
     proposeChange: (data) => propose(access.personId, access.name, data),
     proposeNewRating: (data) => run.rate(access, data),

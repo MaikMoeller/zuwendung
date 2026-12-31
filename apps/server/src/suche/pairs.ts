@@ -2,18 +2,45 @@ import type { ConditionKind } from "@zuwendung/foerderung";
 import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { idea } from "../db/catalog-schema.ts";
 import { assessment, condition, trefferIdea } from "../db/fit-schema.ts";
+import type { Db } from "../db/open.ts";
 import { treffer } from "../db/schema.ts";
 import type { ReadDb } from "../dispatch/subject.ts";
 import { releasedIdeas } from "../fit/ideas.ts";
 import { profileStateOf, releasedProfile } from "../fit/profile.ts";
-import { ideaStamp, profileStamp, type Right } from "../fit/stamp.ts";
+import { ideaStamp, profileStamp, type Right, subjectStamp } from "../fit/stamp.ts";
 
 type Assessment = typeof assessment.$inferSelect;
 type Subject = { id: string | null; title: string | null; fits: (entry: Assessment) => boolean };
 
-/** Ratings from before the stamp was kept say nothing, so only the condition decides for them. */
-const seenAs = (stamp: string) => (entry: Assessment) =>
-  entry.searchStamp === null || entry.searchStamp === stamp;
+const seenAs = (stamp: string) => (entry: Assessment) => entry.searchStamp === stamp;
+
+/**
+ * Ratings from before the stamp was kept get it once at the start. One that was up to date then
+ * stands for what the search sees now, an outdated one for nothing.
+ */
+export const stampOldRatings = (db: Db) =>
+  db.transaction(
+    (tx) => {
+      const club = profileStateOf(tx).version;
+      const ideas = new Map(
+        tx
+          .select({ id: idea.id, version: idea.contentVersion })
+          .from(idea)
+          .all()
+          .map(({ id, version }) => [id, version]),
+      );
+      const old = tx.select().from(assessment).where(isNull(assessment.searchStamp)).all();
+      for (const { id, ideaId, subjectVersion } of old) {
+        const current = ideaId === null ? club : ideas.get(ideaId);
+        const stamp = subjectVersion === current ? subjectStamp(tx, "suche", ideaId) : null;
+        tx.update(assessment)
+          .set({ searchStamp: stamp ?? "" })
+          .where(eq(assessment.id, id))
+          .run();
+      }
+    },
+    { behavior: "immediate" },
+  );
 
 /** Club and ideas as the access sees them, each with the test whether a rating is still current. */
 const subjectsOf = (db: ReadDb, right: Right): { club: Subject; ideas: Subject[] } => {

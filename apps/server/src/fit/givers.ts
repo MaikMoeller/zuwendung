@@ -5,13 +5,12 @@ import { giver, giverAlias } from "../db/catalog-schema.ts";
 import { grantNotice } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
 import { akte, treffer } from "../db/schema.ts";
-import { source } from "../db/search-schema.ts";
 import type { ReadDb, WriteDb } from "../dispatch/subject.ts";
 import { canReadNotice } from "../notice/service.ts";
 import { write } from "../payments/common.ts";
 import { historyFor, log } from "../protocol.ts";
 import { openObligations } from "../reports/read.ts";
-import { overdueSource, sourceRows } from "../suche/sources.ts";
+import { moveSources, overdueSource, sourceRows } from "../suche/sources.ts";
 import { limits, type mergeGivers, updateGiver } from "./input.ts";
 
 type Giver = typeof giver.$inferSelect;
@@ -142,8 +141,9 @@ const mergeOf =
         aliasesOf(tx, id).length + aliasesOf(tx, other.id).length > limits.aliases
       )
         return { error: "invalid_input" as const };
-      for (const table of [giverAlias, treffer, akte, source])
+      for (const table of [giverAlias, treffer, akte])
         tx.update(table).set({ giverId: id }).where(eq(table.giverId, other.id)).run();
+      moveSources(tx, other.id, id);
       tx.delete(giver).where(eq(giver.id, other.id)).run();
       const row = tx
         .update(giver)

@@ -10,8 +10,9 @@ const exportUrl = "https://www.foerderdatenbank.de/FDB/WS/export";
 const attribution =
   "Bundesministerium für Wirtschaft und Energie, Förderdatenbank des Bundes, CC BY-ND 4.0";
 const license = "https://creativecommons.org/licenses/by-nd/4.0/";
+/** The path becomes the id on the command line, so other characters than these are passed over. */
 const programPath =
-  /^BMWI\/FDB\/Content\/DE\/Foerderprogramm\/(Bund|Land)\/(?:[^/]+\/)*[^/]+\.xml$/;
+  /^BMWI\/FDB\/Content\/DE\/Foerderprogramm\/(Bund|Land)\/(?:[\w.-]+\/)*[\w.-]+\.xml$/;
 const linkPath = /^BMWI\/FDB\/Content\/DE\/ExternerLink\/.+\.xml$/;
 const unknown = "unklar";
 const decoder = new TextDecoder("utf-8", { fatal: true });

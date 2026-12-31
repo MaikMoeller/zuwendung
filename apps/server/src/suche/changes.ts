@@ -6,7 +6,7 @@ import {
   fittingRule,
   normalize,
 } from "@zuwendung/foerderung";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, count, eq, ne } from "drizzle-orm";
 import type { z } from "zod";
 import { condition } from "../db/fit-schema.ts";
 import type { Db } from "../db/open.ts";
@@ -38,6 +38,8 @@ const columns = {
   berichtspflichten: ["reportingDuties"],
 } as const satisfies Partial<Record<ChangeGroup, readonly (keyof Program)[]>>;
 type Fact = keyof typeof columns;
+/** As many as a programme has conditions at most, so nobody has to read an endless list. */
+const maxOpen = 50;
 const isFact = (group: ChangeGroup): group is Fact => Object.hasOwn(columns, group);
 
 const pick = (group: Fact, values: Values): Values =>
@@ -103,15 +105,22 @@ const draftOf = (db: ReadDb, program: Program, change: Request["change"]) => {
   return draft;
 };
 
+const openCount = (db: ReadDb, trefferId: string) =>
+  db
+    .select({ open: count() })
+    .from(changeProposal)
+    .where(and(eq(changeProposal.trefferId, trefferId), eq(changeProposal.state, "offen")))
+    .get()?.open ?? 0;
+
 /** A reworded passage alone does not bring a rejected condition back. */
 const repeats = (rejected: Proposal, group: ChangeGroup, { oldValue, newValue }: Draft) => {
   if (rejected.group !== group || !same(rejected.oldValue, oldValue)) return false;
   if (isFact(group) || group === "bedingung_entfallen") return same(rejected.newValue, newValue);
-  const before = String(rejected.newValue["text"] ?? "");
-  const now = String(newValue["text"] ?? "");
+  const before = String(rejected.newValue.text ?? "");
+  const now = String(newValue.text ?? "");
   return (
     same(rejected.newValue, newValue) ||
-    (normalize(before) === normalize(now) && now !== oldValue["text"])
+    (normalize(before) === normalize(now) && now !== oldValue.text)
   );
 };
 
@@ -131,6 +140,9 @@ const store = (
     .from(changeProposal)
     .where(and(about, eq(changeProposal.state, "offen")))
     .get();
+  // An earlier look at the page says nothing about what was found there since.
+  if (open && open.checkedAt > checkedAt) return { error: "older_check" as const };
+  if (!open && openCount(db, trefferId) >= maxOpen) return { error: "too_many_changes" as const };
   const proof = { passage, sourceUrl, checkedAt, accessName };
   // Found once more with the same result: it stays the same proposal, so no mail repeats it.
   if (
@@ -140,7 +152,7 @@ const store = (
   )
     return db
       .update(changeProposal)
-      .set(proof)
+      .set({ ...proof, version: open.version + 1 })
       .where(eq(changeProposal.id, open.id))
       .returning()
       .get();
@@ -196,6 +208,7 @@ export const proposeChangeOf =
       if (rejected.some((row) => repeats(row, request.change.group, draft)))
         return { error: "already_rejected" as const };
       const row = store(tx, timestamp, accessName, request, draft);
+      if ("error" in row) return row;
       log(tx, actor, timestamp, "aenderung_proposed", program.id, {
         accessName,
         title: request.change.group,
@@ -207,12 +220,7 @@ export const proposeChangeOf =
 const stillValid = (db: ReadDb, program: Program, row: Proposal) => {
   if (isFact(row.group)) return same(pick(row.group, program), row.oldValue);
   if (row.group === "bedingung_neu")
-    return !alreadyListed(
-      db,
-      program.id,
-      String(row.newValue["kind"]),
-      String(row.newValue["text"]),
-    );
+    return !alreadyListed(db, program.id, String(row.newValue.kind), String(row.newValue.text));
   const current = conditionOf(db, program.id, row.conditionId);
   return current !== undefined && same(wording(current), row.oldValue);
 };
@@ -238,11 +246,13 @@ const factValues = ({ group, newValue }: Proposal): Partial<Program> =>
     ? { ...newValue, ...fittingRule(newValue as Parameters<typeof fittingRule>[0]) }
     : newValue;
 
-const openProposal = (db: ReadDb, id: string) => {
+const openProposal = (db: ReadDb, id: string, version: number) => {
   const row = db.select().from(changeProposal).where(eq(changeProposal.id, id)).get();
   if (!row) return { error: "not_found" as const };
-  // Decided by somebody else or replaced by a newer one.
-  return row.state === "offen" ? { row } : { error: "stale_version" as const };
+  // Decided by somebody else, replaced by a newer one or with another proof than the person read.
+  return row.state === "offen" && row.version === version
+    ? { row }
+    : { error: "stale_version" as const };
 };
 
 const decide = (
@@ -268,16 +278,15 @@ const otherDeadlines = (db: ReadDb, trefferId: string, group: ChangeGroup, value
   group === "frist"
     ? casesOf(db, trefferId, true)
         .filter(
-          (row) =>
-            row.deadlineState !== value["deadlineState"] || row.deadline !== value["deadline"],
+          (row) => row.deadlineState !== value.deadlineState || row.deadline !== value.deadline,
         )
         .map(({ ideaId: _, ...row }) => row)
     : [];
 
 export const changeService = (db: Db, now: () => number) => ({
-  accept: (actorId: string, id: string) =>
+  accept: (actorId: string, id: string, version: number) =>
     write(db, actorId, (tx, actor) => {
-      const found = openProposal(tx, id);
+      const found = openProposal(tx, id, version);
       if ("error" in found) return found;
       const { row } = found;
       const program = findProgram(tx, row.trefferId);
@@ -302,9 +311,9 @@ export const changeService = (db: Db, now: () => number) => ({
       decide(tx, actor, timestamp, row, { state: "angenommen" });
       return { row: updated, cases: otherDeadlines(tx, program.id, row.group, row.newValue) };
     }),
-  reject: (actorId: string, id: string, reason?: string) =>
+  reject: (actorId: string, id: string, version: number, reason?: string) =>
     write(db, actorId, (tx, actor) => {
-      const found = openProposal(tx, id);
+      const found = openProposal(tx, id, version);
       if ("error" in found) return found;
       decide(tx, actor, now(), found.row, { state: "verworfen", reason });
       return { ok: true as const };
@@ -328,6 +337,7 @@ export const openChanges = (db: ReadDb, trefferId?: string) =>
     .all()
     .map(({ change, program }) => ({
       id: change.id,
+      version: change.version,
       trefferId: program.id,
       trefferName: program.name,
       group: change.group,
