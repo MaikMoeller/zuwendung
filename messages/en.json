@@ -300,7 +300,7 @@
   "reload_state": "Reload state",
   "sent_on": "Sent on {date} by {name}",
   "message_id": "Message ID",
-  "copy_failed": "The copy to your association could not be sent. The application itself went out.",
+  "copy_failed": "It is not confirmed that the copy reached your association. The application itself went out.",
   "copy_pending": "The copy to your association has not been sent yet.",
   "packet_title": "Submission package",
   "packet_submitted": "Submitted version",

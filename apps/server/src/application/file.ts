@@ -75,6 +75,29 @@ const office = (bytes: Buffer, ext: "docx" | "xlsx") => {
   );
 };
 
+// Walk the segments by their length. Only a real frame before the scan makes this an image.
+const jpeg = (bytes: Buffer) => {
+  if (bytes.length < 20 || !bytes.subarray(0, 2).equals(Buffer.from("ffd8", "hex"))) return false;
+  // let: JPEG segments have variable lengths.
+  let offset = 2;
+  // let: the frame header may follow any number of other segments.
+  let framed = false;
+  while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
+    const marker = bytes.readUInt8(offset + 1);
+    if (marker === 0xff) {
+      offset += 1;
+      continue;
+    }
+    const next = offset + 2 + bytes.readUInt16BE(offset + 2);
+    if (marker < 0xc0 || next < offset + 4 || next > bytes.length) return false;
+    // Phones append their own data after the end marker.
+    if (marker === 0xda) return framed && bytes.includes(Buffer.from("ffd9", "hex"), next);
+    framed ||= marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    offset = next;
+  }
+  return false;
+};
+
 const matches = (ext: keyof typeof types, bytes: Buffer) => {
   switch (ext) {
     case "pdf":
@@ -89,16 +112,8 @@ const matches = (ext: keyof typeof types, bytes: Buffer) => {
         bytes.subarray(-12).equals(Buffer.from("0000000049454e44ae426082", "hex"))
       );
     case "jpeg":
-    case "jpg": {
-      const scan = bytes.indexOf(Buffer.from("ffda", "hex"), 2);
-      return (
-        bytes.length >= 20 &&
-        bytes.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")) &&
-        scan > 0 &&
-        // Phones append their own data after the end marker.
-        bytes.includes(Buffer.from("ffd9", "hex"), scan)
-      );
-    }
+    case "jpg":
+      return jpeg(bytes);
     case "docx":
     case "xlsx":
       try {

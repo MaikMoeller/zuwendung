@@ -10,7 +10,13 @@ import { and, eq } from "drizzle-orm";
 import { application, applicationSnapshot } from "../db/application-schema.ts";
 import type { Db } from "../db/open.ts";
 import { findActor, log } from "../protocol.ts";
-import { changeLocked, latestSubmission, readDraft, submissionStatus } from "./draft.ts";
+import {
+  changeLocked,
+  copyStatus,
+  latestSubmission,
+  readDraft,
+  submissionStatus,
+} from "./draft.ts";
 import { fileMetadata } from "./file.ts";
 import { composeMail, type Mailer } from "./mail.ts";
 import { renderApplication } from "./pdf.ts";
@@ -121,6 +127,7 @@ export const publicDraft = (db: Db, id: string, now: number, from: string | null
       ? {
           ...attempt,
           status: submissionStatus(attempt, now),
+          copyStatus: copyStatus(attempt),
           messageId: attemptedSnapshot?.messageId ?? null,
         }
       : null,

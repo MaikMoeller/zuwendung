@@ -3,6 +3,7 @@ import { readEnv } from "../env.ts";
 import { inspectFile } from "./file.ts";
 import { writeCover, writeText } from "./input.ts";
 import { smtpMailer } from "./mail.ts";
+import { png } from "./test-fixture.ts";
 
 const cover = { version: 1, subject: "Projekt Testwiese", body: "Guten Tag" };
 const text = { version: 1, heading: "Test", instruction: "", text: "Test", limit: null };
@@ -11,7 +12,8 @@ it("rejects a subject that a mail program would show differently from the previe
   expect(writeCover.safeParse({ ...cover, subject: "Frage = Antwort? 50 %" }).success).toBe(true);
   for (const subject of ["=?UTF-8?B?R2VoZWlt?=", "Test\u0007", "Test\u0085", "Test\nBcc: x"])
     expect(writeCover.safeParse({ ...cover, subject }).success).toBe(false);
-  expect(inspectFile("=?UTF-8?Q?Test?=.png", Buffer.alloc(100))).toBeNull();
+  expect(inspectFile("Test.png", png)).not.toBeNull();
+  expect(inspectFile("=?UTF-8?Q?Test?=.png", png)).toBeNull();
 });
 
 it("rejects lone surrogates instead of replacing them silently", () => {
@@ -22,13 +24,19 @@ it("rejects lone surrogates instead of replacing them silently", () => {
 });
 
 it("accepts photos with trailing data and PDFs with a space after the version", () => {
-  const jpeg = Buffer.concat([
-    Buffer.from("ffd8ffe000104a46494600010100000100010000ffda0008", "hex"),
-    Buffer.from("0102ffd9", "hex"),
-  ]);
+  const start = "ffd8ffe000104a46494600010100000100010000";
+  const frame = "ffc0000b080001000101011100";
+  const scan = "ffda0008010100003f000102ffd9";
+  const jpeg = Buffer.from(start + frame + scan, "hex");
   expect(inspectFile("Foto.jpg", jpeg)).not.toBeNull();
   expect(inspectFile("Foto.jpg", Buffer.concat([jpeg, Buffer.from("SEFT")]))).not.toBeNull();
   expect(inspectFile("Foto.jpg", jpeg.subarray(0, -2))).toBeNull();
+  expect(inspectFile("Foto.jpg", Buffer.from(start + scan, "hex"))).toBeNull();
+  const text = Buffer.concat([
+    Buffer.from("ffd8ffdaffd9", "hex"),
+    Buffer.from("Nur Text. ".repeat(9)),
+  ]);
+  expect(inspectFile("Foto.jpg", text)).toBeNull();
   const pdf = (gap: string) => Buffer.from(`%PDF-1.7${gap}\n1 0 obj\nstartxref\n9\n%%EOF\n`);
   expect(inspectFile("Satzung.pdf", pdf(" "))).not.toBeNull();
   expect(inspectFile("Satzung.pdf", pdf("5"))).toBeNull();

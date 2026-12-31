@@ -300,7 +300,7 @@
   "reload_state": "Stand neu laden",
   "sent_on": "Gesendet am {date} von {name}",
   "message_id": "Kennung der Nachricht",
-  "copy_failed": "Die Kopie an deinen Verein konnte nicht verschickt werden. Der Antrag selbst ging raus.",
+  "copy_failed": "Ob die Kopie an deinen Verein ankam, ist nicht bestätigt. Der Antrag selbst ging raus.",
   "copy_pending": "Die Kopie an deinen Verein ist noch nicht verschickt.",
   "packet_title": "Paket zum Einreichen",
   "packet_submitted": "Eingereichte Fassung",

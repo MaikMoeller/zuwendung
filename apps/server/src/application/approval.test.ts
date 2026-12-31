@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, it } from "vitest";
-import { smtpMailer } from "./mail.ts";
+import { type Delivery, smtpMailer } from "./mail.ts";
 import { smtpTestServer } from "./smtp-test.ts";
 import { costs, email, match, png, setupApplication, timestamp } from "./test-fixture.ts";
 
@@ -132,6 +132,49 @@ it("lets a person resolve a send that never finished, but only after its time li
     await match(await a.request("/kostenplan", "PUT", { version: 4, items: costs }), 409);
     expect(await match(await resolve())).toMatchObject({ submission: { status: "failed" } });
     expect(await match(await send())).toMatchObject({ submission: { status: "sent" } });
+  } finally {
+    await smtp.close();
+  }
+});
+
+it("keeps a running delivery locked, however long it takes, and records its result", async () => {
+  const clock = { now: timestamp };
+  const started = Promise.withResolvers<void>();
+  const answer = Promise.withResolvers<Delivery>();
+  const recipients: string[] = [];
+  const deliver = ({ to }: { to: string }) => {
+    recipients.push(to);
+    started.resolve();
+    return answer.promise;
+  };
+  const f = await setupApplication({ from: club, deliver }, () => clock.now);
+  using _db = f.sqlite;
+  const a = await f.makeCase();
+  await a.prepare(email);
+  const { checksum } = await a.approve();
+  const sending = a.request("/versand", "POST", { checksum, confirmed: true });
+  await started.promise;
+  clock.now = timestamp + 600_000;
+  const { submission } = await match(await a.request());
+  expect(submission).toMatchObject({ status: "sending" });
+  const resolution = { attemptId: submission.id, arrived: false };
+  await match(await a.request("/versand/klaerung", "POST", resolution), 409);
+  answer.resolve("sent");
+  expect(await match(await sending)).toMatchObject({ submission: { status: "sent" } });
+  expect(await match(await a.request())).toMatchObject({ status: "eingereicht" });
+  expect(recipients).toEqual([email.recipient, club]);
+});
+
+it("does not leave the copy open when its result could not be recorded", async () => {
+  const { smtp, f, a, send } = await setup();
+  using db = f.sqlite;
+  try {
+    db.run(`CREATE TRIGGER test_failure BEFORE UPDATE OF copy_status ON application_submission
+      WHEN OLD.copy_status = 'pending' BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
+    const unconfirmed = { submission: { status: "sent", copyStatus: "failed" } };
+    expect(await match(await send())).toMatchObject(unconfirmed);
+    expect(await match(await a.request())).toMatchObject(unconfirmed);
+    expect(smtp.recipients).toEqual([email.recipient, club]);
   } finally {
     await smtp.close();
   }

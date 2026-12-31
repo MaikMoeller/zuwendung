@@ -5,7 +5,13 @@ import { submissions } from "../db/application-schema.ts";
 import type { Db } from "../db/open.ts";
 import { akte } from "../db/schema.ts";
 import { findActor, log } from "../protocol.ts";
-import { changeLocked, latestSubmission, readDraft, submissionStatus } from "./draft.ts";
+import {
+  changeLocked,
+  latestSubmission,
+  readDraft,
+  submissionStatus,
+  whileRunning,
+} from "./draft.ts";
 import type * as input from "./input.ts";
 import type { Delivery, Mailer } from "./mail.ts";
 import { readSnapshot, snapshotPayload, validSnapshot } from "./preview.ts";
@@ -103,6 +109,19 @@ const deliver = async (mailer: Mailer, from: string, to: string, raw: Buffer) =>
   }
 };
 
+// The application itself is out and recorded. A copy without a record counts as not confirmed.
+const recordCopy = (db: Db, id: string, copyStatus: "sent" | "failed") => {
+  try {
+    db.update(submissions)
+      .set({ copyStatus })
+      .where(and(eq(submissions.id, id), eq(submissions.copyStatus, "pending")))
+      .run();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const sendCopy = async (
   db: Db,
   submission: Attempt,
@@ -115,13 +134,14 @@ const sendCopy = async (
     return { submission: { ...submission, messageId: snapshot.messageId } };
   const copied =
     from && raw && mailer?.from === from && (await deliver(mailer, from, from, raw)) === "sent";
-  const updated = db
-    .update(submissions)
-    .set({ copyStatus: copied ? "sent" : "failed" })
-    .where(and(eq(submissions.id, submission.id), eq(submissions.copyStatus, "pending")))
-    .returning()
-    .get();
-  return { submission: { ...(updated ?? submission), messageId: snapshot.messageId } };
+  const copyStatus = copied ? "sent" : "failed";
+  return {
+    submission: {
+      ...submission,
+      messageId: snapshot.messageId,
+      copyStatus: recordCopy(db, submission.id, copyStatus) ? copyStatus : "failed",
+    },
+  };
 };
 
 const sendMail =
@@ -158,10 +178,12 @@ const sendMail =
     });
     if ("error" in prepared) return prepared;
     const { attempt, actor, from, to, raw, messageId } = prepared;
-    const status = await deliver(mailer, from, to, raw);
-    const submission = record(db, now, attempt, actor, status);
-    if (!submission) return { error: "locked" as const };
-    return sendCopy(db, submission, { messageId }, from, raw, mailer);
+    return whileRunning(attempt.id, async () => {
+      const status = await deliver(mailer, from, to, raw);
+      const submission = record(db, now, attempt, actor, status);
+      if (!submission) return { error: "locked" as const };
+      return sendCopy(db, submission, { messageId }, from, raw, mailer);
+    });
   };
 
 const resolveMail =
@@ -206,13 +228,15 @@ const resolveMail =
     if ("error" in resolved) return resolved;
     const { submission } = resolved;
     const snapshot = readSnapshot(db, id, submission.snapshotId);
-    return sendCopy(
-      db,
-      submission,
-      { messageId: snapshot?.messageId ?? null },
-      snapshot ? snapshotPayload(snapshot).view.from : null,
-      snapshot?.mime ?? null,
-      mailer,
+    return whileRunning(submission.id, () =>
+      sendCopy(
+        db,
+        submission,
+        { messageId: snapshot?.messageId ?? null },
+        snapshot ? snapshotPayload(snapshot).view.from : null,
+        snapshot?.mime ?? null,
+        mailer,
+      ),
     );
   };
 
