@@ -7,13 +7,15 @@ import { akte } from "../db/schema.ts";
 import type { ReadDb, WriteDb } from "../dispatch/subject.ts";
 import { type Actor, eligibleCase, write } from "../payments/common.ts";
 import { log } from "../protocol.ts";
-import type { createObligation } from "../reports/input.ts";
 import { insertObligation } from "../reports/obligations.ts";
 import { findIdea } from "./ideas.ts";
+import type { adoptDuty, discardDuty } from "./input.ts";
 import { documentsOf, ratedConditions, readFit } from "./read.ts";
 
 type Duty = typeof programObligation.$inferSelect;
-type Fields = z.infer<typeof createObligation>;
+type Adoption = z.infer<typeof adoptDuty>;
+type Discarding = z.infer<typeof discardDuty>;
+type Fields = Omit<Adoption, "version">;
 
 const programOf = (db: ReadDb, akteId: string) =>
   db.select({ id: akte.trefferId }).from(akte).where(eq(akte.id, akteId)).get()?.id ?? null;
@@ -23,6 +25,13 @@ const matchSlot = (akteId: string, dutyId: string) =>
 
 const findMatch = (db: ReadDb, akteId: string, dutyId: string) =>
   db.select().from(obligationMatch).where(matchSlot(akteId, dutyId)).get();
+
+/** Older decisions carry no version, nobody can tell whether their duty changed since. */
+const shownMatch = (db: ReadDb, akteId: string, duty: Duty) => {
+  const match = findMatch(db, akteId, duty.id);
+  if (!match) return null;
+  return { ...match, changedSince: match.dutyVersion !== null && duty.version > match.dutyVersion };
+};
 
 /** All expected duties of the programme with the decision of this case, proposals included. */
 const list = (db: ReadDb, akteId: string) => {
@@ -38,12 +47,12 @@ const list = (db: ReadDb, akteId: string) => {
         .all()
     : [];
   return {
-    rows: duties.map((duty) => ({ ...duty, match: findMatch(db, akteId, duty.id) ?? null })),
+    rows: duties.map((duty) => ({ ...duty, match: shownMatch(db, akteId, duty) })),
   };
 };
 
-/** One open, confirmed duty of the programme this case belongs to. */
-const openDuty = (db: ReadDb, akteId: string, dutyId: string) => {
+/** One open, confirmed duty of the programme this case belongs to, unchanged since it was read. */
+const openDuty = (db: ReadDb, akteId: string, dutyId: string, version: number) => {
   const eligible = eligibleCase(db, akteId);
   if ("error" in eligible) return eligible;
   const trefferId = programOf(db, akteId);
@@ -56,7 +65,8 @@ const openDuty = (db: ReadDb, akteId: string, dutyId: string) => {
       .get();
   if (!duty) return { error: "not_found" as const };
   if (duty.state !== "bestaetigt") return { error: "locked" as const };
-  return findMatch(db, akteId, dutyId) ? { error: "duplicate" as const } : { duty };
+  if (findMatch(db, akteId, dutyId)) return { error: "duplicate" as const };
+  return duty.version === version ? { duty } : { error: "stale_version" as const };
 };
 
 /** The date and the source come from the notice and do not count as a change. */
@@ -79,9 +89,9 @@ const logged = (
 ) => log(db, actor, timestamp, action, akteId, details);
 
 const decisions = (db: Db, now: () => number) => ({
-  adopt: (actorId: string, akteId: string, dutyId: string, fields: Fields) =>
+  adopt: (actorId: string, akteId: string, dutyId: string, { version, ...fields }: Adoption) =>
     write(db, actorId, (tx, actor) => {
-      const open = openDuty(tx, akteId, dutyId);
+      const open = openDuty(tx, akteId, dutyId, version);
       if ("error" in open) return open;
       const timestamp = now();
       const obligation = insertObligation(tx, actor, timestamp, akteId, fields);
@@ -93,12 +103,13 @@ const decisions = (db: Db, now: () => number) => ({
         obligationId: obligation.id,
         decidedBy: actor.name,
         decidedAt: timestamp,
+        dutyVersion: version,
       });
       return { obligation, match };
     }),
-  discard: (actorId: string, akteId: string, dutyId: string, reason: string) =>
+  discard: (actorId: string, akteId: string, dutyId: string, { version, reason }: Discarding) =>
     write(db, actorId, (tx, actor) => {
-      const open = openDuty(tx, akteId, dutyId);
+      const open = openDuty(tx, akteId, dutyId, version);
       if ("error" in open) return open;
       const timestamp = now();
       const match = store(tx, {
@@ -109,6 +120,7 @@ const decisions = (db: Db, now: () => number) => ({
         obligationId: null,
         decidedBy: actor.name,
         decidedAt: timestamp,
+        dutyVersion: version,
       });
       const details = { title: open.duty.title, reason };
       logged(tx, actor, timestamp, "programmpflicht_verworfen", akteId, details);

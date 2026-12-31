@@ -108,6 +108,7 @@ const adopted = {
   source: "Bescheid Seite 2",
   requirements: duty.requirements,
   includeReceipts: true,
+  version: 1,
 };
 
 const granted = async () => {
@@ -135,8 +136,10 @@ it("matches every expected duty exactly once and reopens it with its obligation"
   const changed = await adopt(second.id, { ...adopted, title: "Anderer Titel", due: null });
   expect(changed.match.decision).toBe("geaendert");
   expect(changed.obligation.entryId).toBeNull();
-  await read(f.api(`${f.path}/${third.id}/verwerfen`, "POST", { reason: " " }), 400);
-  await read(f.api(`${f.path}/${third.id}/verwerfen`, "POST", { reason: "Nicht im Bescheid" }));
+  await read(f.api(`${f.path}/${third.id}/verwerfen`, "POST", { reason: " ", version: 1 }), 400);
+  await read(
+    f.api(`${f.path}/${third.id}/verwerfen`, "POST", { reason: "Nicht im Bescheid", version: 1 }),
+  );
   await adopt(third.id, { ...adopted, title: "Plakette" }, 409);
   const { rows } = await read(f.api(f.path));
   expect(
@@ -182,4 +185,38 @@ it("matches only confirmed duties of a granted case and shows the fit of the cas
     documents: [{ name: "Freistellung", status: "fehlt" }],
   });
   await read(f.api("/akten/unknown/passung"), 404);
+});
+
+it("decides only on the duty as it was read and shows later changes", async () => {
+  const f = await granted();
+  const [first, second] = f.duties;
+  const edit = (id: string, version: number) =>
+    read(
+      f.api(`/treffer/${f.lead}/programmpflichten/${id}`, "PUT", {
+        ...duty,
+        requirements: "Sachbericht und Fotos",
+        version,
+      }),
+    );
+  await edit(first.id, 1);
+  await edit(second.id, 1);
+  const before = f.snapshot();
+  const late = await read(f.api(`${f.path}/${first.id}/uebernehmen`, "POST", adopted), 409);
+  expect(late).toMatchObject({ error: "stale_version" });
+  const discard = { reason: "Nicht im Bescheid", version: 1 };
+  await read(f.api(`${f.path}/${second.id}/verwerfen`, "POST", discard), 409);
+  await read(f.api(`${f.path}/${second.id}/verwerfen`, "POST", { reason: "Test" }), 400);
+  expect(f.snapshot()).toEqual(before);
+  await read(f.api(`${f.path}/${first.id}/uebernehmen`, "POST", { ...adopted, version: 2 }), 201);
+  await read(f.api(`${f.path}/${second.id}/verwerfen`, "POST", { ...discard, version: 2 }));
+  const flags = async () =>
+    (await read(f.api(f.path))).rows.map(
+      (row: { match: { changedSince: boolean } | null }) => row.match?.changedSince ?? null,
+    );
+  expect(await flags()).not.toContain(true);
+  await edit(first.id, 2);
+  const { rows } = await read(f.api(f.path));
+  const match = (id: string) => rows.find((row: { id: string }) => row.id === id).match;
+  expect(match(first.id)).toMatchObject({ dutyVersion: 2, changedSince: true });
+  expect(match(second.id)).toMatchObject({ dutyVersion: 2, changedSince: false });
 });

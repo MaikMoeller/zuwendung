@@ -100,3 +100,31 @@ it("rejects ratings and matches that contradict themselves", () => {
     sqlite.close();
   }
 });
+
+it("adds priority ids without inventing what older records never knew", () => {
+  {
+    using db = new Database(path, { strict: true });
+    db.run("PRAGMA foreign_keys = ON");
+    migrate(db, migrations.slice(0, 8));
+    db.run(`INSERT INTO treffer_priority (treffer_id, priority, reason, state, author_name, set_at)
+      VALUES ('t', 'hoch', 'Test', 'vorschlag', 'Testzugang', 1)`);
+    db.run(`INSERT INTO program_obligation (id, treffer_id, kind, title, timing, source, state)
+      VALUES ('p', 't', 'sonstiges', 'Bericht', 'Ende', 'Abschnitt 2', 'bestaetigt')`);
+    db.run(`INSERT INTO obligation_match (akte_id, program_obligation_id, decision, reason,
+      decided_by, decided_at) VALUES ('a', 'p', 'verworfen', 'Passt nicht', 'Testperson', 1)`);
+  }
+  const { sqlite } = openDatabase(path);
+  try {
+    const priority = sqlite.query("SELECT id, state, version FROM treffer_priority").get();
+    expect(priority).toMatchObject({ id: expect.stringMatching(/^[0-9a-f]{32}$/), version: 1 });
+    expect(sqlite.query("SELECT duty_version FROM obligation_match").get()).toEqual({
+      duty_version: null,
+    });
+    expect(sqlite.query("SELECT deadline_fixed FROM treffer").get()).toEqual({
+      deadline_fixed: null,
+    });
+    expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
+  } finally {
+    sqlite.close();
+  }
+});

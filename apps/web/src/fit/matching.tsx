@@ -74,7 +74,8 @@ const Adopt = (props: Props) => {
     event.preventDefault();
     const sent = form.values();
     const { receipts, due, ...fields } = sent;
-    const body = { ...fields, due: due || null, includeReceipts: receipts === "ja" };
+    const { version } = props.duty;
+    const body = { ...fields, due: due || null, includeReceipts: receipts === "ja", version };
     const target = heading(props.duty);
     const options = {
       settle: () => form.settle(sent),
@@ -118,7 +119,8 @@ const Discard = (props: Props) => {
     const sent = form.values();
     const target = heading(props.duty);
     const options = { settle: () => form.settle(sent) };
-    if (await props.action.send(path(props.duty, "verwerfen"), "POST", sent, options))
+    const body = { ...sent, version: props.duty.version };
+    if (await props.action.send(path(props.duty, "verwerfen"), "POST", body, options))
       focus(target);
   };
   return (
@@ -154,6 +156,11 @@ const Decided = (props: Props & { match: NonNullable<ExpectedDuty["match"]> }) =
       <p>
         <strong>{decisionLabels[props.match.decision]()}</strong>
       </p>
+      <Show when={props.match.changedSince}>
+        <p>
+          <strong>{m.matching_changed_since()}</strong>
+        </p>
+      </Show>
       <p class="hint">
         {m.by_at({ name: props.match.decidedBy, date: timestampLabel(props.match.decidedAt) })}
       </p>

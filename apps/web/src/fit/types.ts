@@ -129,6 +129,8 @@ export type CaseFit = {
 export type ExpectedDuty = Duty & {
   match: {
     decision: "uebernommen" | "geaendert" | "verworfen";
+    /** The expected duty was edited after this decision. */
+    changedSince: boolean;
     reason: string | null;
     decidedBy: string;
     decidedAt: number;

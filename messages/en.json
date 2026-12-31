@@ -882,6 +882,7 @@
   "matching_discard": "Discard: {name}",
   "matching_adopted": "Adopted",
   "matching_adopted_changed": "Adopted with changes",
+  "matching_changed_since": "The expected duty was changed since it was matched. Compare it with the notice again.",
   "matching_discarded": "Discarded",
   "matching_reopen": "Reopen: {name}",
   "matching_show": "Go to obligations",

@@ -882,6 +882,7 @@
   "matching_discard": "Verwerfen: {name}",
   "matching_adopted": "Übernommen",
   "matching_adopted_changed": "Geändert übernommen",
+  "matching_changed_since": "Die erwartete Pflicht wurde seit dem Abgleich geändert. Vergleiche sie noch einmal mit dem Bescheid.",
   "matching_discarded": "Verworfen",
   "matching_reopen": "Wieder öffnen: {name}",
   "matching_show": "Zu den Pflichten",

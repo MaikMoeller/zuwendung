@@ -5,9 +5,7 @@ import type { ApiEnv } from "../api-input.ts";
 import { withVersion } from "../application/input.ts";
 import type { Db } from "../db/open.ts";
 import { actor, handle, respond } from "../deadlines/api.ts";
-import { reason } from "../funding-input.ts";
 import { historyFor } from "../protocol.ts";
-import { createObligation } from "../reports/input.ts";
 import { fitService } from "./conditions.ts";
 import { giverService } from "./givers.ts";
 import { ideaService } from "./ideas.ts";
@@ -214,8 +212,6 @@ const programRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
   );
 };
 
-const discardInput = z.strictObject({ reason });
-
 const caseRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
   const pursue = pursueService(db, now);
   const matching = matchingService(db, now);
@@ -234,15 +230,15 @@ const caseRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
   api.post(
     `${one}/uebernehmen`,
     handle(
-      createObligation,
+      input.adoptDuty,
       (c, value) => matching.adopt(actor(c), akteId(c), entryId(c), value),
       201,
     ),
   );
   api.post(
     `${one}/verwerfen`,
-    handle(discardInput, (c, value) =>
-      matching.discard(actor(c), akteId(c), entryId(c), value.reason),
+    handle(input.discardDuty, (c, value) =>
+      matching.discard(actor(c), akteId(c), entryId(c), value),
     ),
   );
   api.post(`${one}/oeffnen`, (c) => respond(c, matching.reopen(actor(c), akteId(c), entryId(c))));
