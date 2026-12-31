@@ -2,6 +2,7 @@ import { McpServer, type StandardSchemaWithJSON } from "@modelcontextprotocol/se
 import { finished, runTool } from "@speicherstadt/mcp";
 import { akteStatuses, trefferStatuses } from "@zuwendung/foerderung";
 import { z } from "zod";
+import * as input from "../application/input.ts";
 import { createMcpTreffer, noteParagraph, patchAkte } from "../funding-input.ts";
 
 const instructions =
@@ -13,6 +14,11 @@ const caseId = z.string().min(1).max(200).describe("Kennung der Akte");
 const caseRead = z.strictObject({ id: caseId });
 const casePatch = patchAkte.extend({ id: caseId });
 const caseNote = z.strictObject({ id: caseId, note: noteParagraph });
+const applicationText = input.writeText.extend({ id: caseId });
+const applicationCover = input.writeCover.extend({ id: caseId });
+const applicationCosts = input.writeCosts.extend({ id: caseId });
+const applicationQuestion = input.askQuestion.extend({ id: caseId });
+const applicationDocument = input.selectDocument.extend({ id: caseId });
 
 type Result = Record<string, unknown> & { error?: keyof typeof guidance };
 type Action<S extends z.ZodObject> = (args: z.output<S>) => Result;
@@ -31,6 +37,13 @@ export type Tools =
         readCase: Action<typeof caseRead>;
         patchCase: Action<typeof casePatch>;
         appendNote: Action<typeof caseNote>;
+        readApplication: Action<typeof caseRead>;
+        writeText: Action<typeof applicationText>;
+        writeCover: Action<typeof applicationCover>;
+        writeCosts: Action<typeof applicationCosts>;
+        askQuestion: Action<typeof applicationQuestion>;
+        selectDocument: Action<typeof applicationDocument>;
+        readPortalPacket: Action<typeof caseRead>;
       };
     };
 
@@ -45,10 +58,103 @@ const guidance = {
     "Prüfe die zusammengehörenden Angaben zu Frist, Höhe und Quelle. Lass fehlende Angaben unklar.",
   evidence_required:
     "Gib bei einer Änderung der Frist oder Höhe die Quelle und das Prüfdatum im selben Aufruf an.",
+  locked: "Bearbeiten ist nur im Entwurf möglich, solange kein Versand läuft oder ungeklärt ist.",
+  attachments_too_large: "Die Anlagen überschreiten die erlaubte Gesamtgröße.",
   note_too_long: "Kürze den neuen Absatz. Die vorhandenen Notizen bleiben erhalten.",
 } as const;
 
 export const reportMcpError = () => console.error("MCP request failed");
+
+type Register = <Args>(
+  name: string,
+  description: string,
+  inputSchema: StandardSchemaWithJSON<unknown, Args>,
+  readOnlyHint: boolean,
+  action: (args: Args) => Result,
+) => void;
+
+const registerWritingTools = (
+  register: Register,
+  actions: Extract<Tools, { right: "schreiben" }>["actions"],
+) => {
+  register(
+    "akten_lesen",
+    "Listet Akten auf. Optional nach Status filtern.",
+    caseFilter,
+    true,
+    actions.listCases,
+  );
+  register(
+    "akte_lesen",
+    "Liest eine Akte mit Notizen und aktueller Version.",
+    caseRead,
+    true,
+    actions.readCase,
+  );
+  register(
+    "akte_angaben_aendern",
+    "Ändert Angaben mit aktueller Version. Fehlende Felder bleiben unverändert. null steht bei offenen Angaben für unbekannt. Bei Änderung der Frist oder Höhe Quelle und Prüfdatum mitgeben.",
+    casePatch,
+    false,
+    actions.patchCase,
+  );
+  register(
+    "akte_notiz_anhaengen",
+    "Hängt einen Absatz mit Berliner Datum und Zugangsnamen an die Notizen an. Die Notiz darf insgesamt höchstens 2500 Zeichen enthalten.",
+    caseNote,
+    false,
+    actions.appendNote,
+  );
+  register(
+    "antrag_lesen",
+    "Liest den Antrag mit Version, Zeichenzahlen und Dateiangaben.",
+    caseRead,
+    true,
+    actions.readApplication,
+  );
+  register(
+    "antrag_text_schreiben",
+    "Legt einen Antragstext an oder ändert ihn mit aktueller Version und optionaler Position ab null.",
+    applicationText,
+    false,
+    actions.writeText,
+  );
+  register(
+    "antrag_anschreiben_aendern",
+    "Ändert Betreff und Anschreiben für den gewählten Weg E-Mail.",
+    applicationCover,
+    false,
+    actions.writeCover,
+  );
+  register(
+    "antrag_kostenplan_schreiben",
+    "Ersetzt die Positionen des Kostenplans. Verwende ganze Cent.",
+    applicationCosts,
+    false,
+    actions.writeCosts,
+  );
+  register(
+    "antrag_frage_stellen",
+    "Fügt dem Antrag eine offene Frage hinzu.",
+    applicationQuestion,
+    false,
+    actions.askQuestion,
+  );
+  register(
+    "antrag_unterlage_anhaengen",
+    "Kopiert eine Vereinsunterlage in den Antrag. Verwende ihre Kennung aus antrag_lesen.",
+    applicationDocument,
+    false,
+    actions.selectDocument,
+  );
+  register(
+    "portalpaket_lesen",
+    "Liest ein freigegebenes Portalpaket. Dateien erscheinen mit Name, Typ und Größe.",
+    caseRead,
+    true,
+    actions.readPortalPacket,
+  );
+};
 
 export const mcpServer = ({ right, actions }: Tools, active: () => boolean) => {
   const server = new McpServer(
@@ -103,34 +209,7 @@ export const mcpServer = ({ right, actions }: Tools, active: () => boolean) => {
     actions.createLead,
   );
   if (right === "schreiben") {
-    register(
-      "akten_lesen",
-      "Listet Akten auf. Optional nach Status filtern.",
-      caseFilter,
-      true,
-      actions.listCases,
-    );
-    register(
-      "akte_lesen",
-      "Liest eine Akte mit Notizen und aktueller Version.",
-      caseRead,
-      true,
-      actions.readCase,
-    );
-    register(
-      "akte_angaben_aendern",
-      "Ändert Angaben mit aktueller Version. Fehlende Felder bleiben unverändert. null steht bei offenen Angaben für unbekannt. Bei Änderung der Frist oder Höhe Quelle und Prüfdatum mitgeben.",
-      casePatch,
-      false,
-      actions.patchCase,
-    );
-    register(
-      "akte_notiz_anhaengen",
-      "Hängt einen Absatz mit Berliner Datum und Zugangsnamen an die Notizen an. Die Notiz darf insgesamt höchstens 2500 Zeichen enthalten.",
-      caseNote,
-      false,
-      actions.appendNote,
-    );
+    registerWritingTools(register, actions);
   }
   return server;
 };

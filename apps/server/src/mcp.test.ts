@@ -7,6 +7,13 @@ const writeTools = [
   "akte_lesen",
   "akte_notiz_anhaengen",
   "akten_lesen",
+  "antrag_anschreiben_aendern",
+  "antrag_frage_stellen",
+  "antrag_kostenplan_schreiben",
+  "antrag_lesen",
+  "antrag_text_schreiben",
+  "antrag_unterlage_anhaengen",
+  "portalpaket_lesen",
   ...searchTools,
 ];
 const publicRoutes = new Set([

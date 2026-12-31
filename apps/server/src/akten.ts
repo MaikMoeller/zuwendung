@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { type akteStatuses, berlinDay, transition } from "@zuwendung/foerderung";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { changeLocked } from "./application/draft.ts";
+import { application } from "./db/application-schema.ts";
 import type { Db } from "./db/open.ts";
 import { akte, type Details } from "./db/schema.ts";
 import { duplicateMatches } from "./duplicates.ts";
@@ -171,6 +173,13 @@ const writeAkte = (
       const prepared = prepare(current, timestamp);
       if (!prepared) return { row: current };
       if ("error" in prepared) return prepared;
+      if (prepared.details.fieldsChanged && changeLocked(tx, id))
+        return { error: "locked" as const };
+      const previous = tx
+        .select({ approvalId: application.approvalId })
+        .from(application)
+        .where(eq(application.akteId, id))
+        .get();
       const row = tx
         .update(akte)
         .set({ ...prepared.changes, version: current.version + 1 })
@@ -178,7 +187,14 @@ const writeAkte = (
         .returning()
         .get();
       log(tx, actor, timestamp, "akte_updated", id, prepared.details);
-      return { row };
+      const approvalRevoked =
+        Boolean(previous?.approvalId) &&
+        !tx
+          .select({ approvalId: application.approvalId })
+          .from(application)
+          .where(eq(application.akteId, id))
+          .get()?.approvalId;
+      return { row, ...(approvalRevoked && { approvalRevoked }) };
     },
     { behavior: "immediate" },
   );
@@ -193,10 +209,8 @@ const changeStatus =
         const current = tx.select().from(akte).where(eq(akte.id, id)).get();
         if (!current) return { error: "not_found" as const };
         if (current.version !== version) return { error: "stale_version" as const };
-        const allowed =
-          status === "entwurf" ||
-          status === "verworfen" ||
-          (current.external && status !== "eingereicht");
+        if (changeLocked(tx, id)) return { error: "locked" as const };
+        const allowed = status !== "eingereicht";
         if (
           !allowed ||
           !transition("Akte", current.status, status).ok ||

@@ -21,3 +21,6 @@ MCP transport, server registration and endpoint tests are adapted from Soll's
 apps/server/src/routes/mcp.ts, apps/server/src/mcp/server.ts, apps/server/src/routes/mcp.test.ts
 and apps/server/src/routes/mcp-testhilfen.ts. The one-time token display follows
 apps/web/src/zugaenge/neuesToken.tsx.
+
+SMTP transport settings follow Soll\'s apps/server/src/modules/mail/index.ts.
+Deterministic PDF metadata and page layout follow Soll\'s packages/export/src/pdf/schreiber.ts.
