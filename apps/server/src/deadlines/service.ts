@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { caseAssignee, deadlineEntry } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
@@ -71,6 +71,30 @@ export const caseAssignment =
       },
       { behavior: "immediate" },
     );
+
+export const clearAssignments = (tx: Tx, actor: Actor, userId: string, timestamp: number) => {
+  const cases = tx
+    .update(caseAssignee)
+    .set({ assigneeId: null })
+    .where(eq(caseAssignee.assigneeId, userId))
+    .returning({ id: caseAssignee.akteId })
+    .all();
+  for (const { id } of cases) {
+    tx.update(akte)
+      .set({ version: sql`${akte.version} + 1` })
+      .where(eq(akte.id, id))
+      .run();
+    log(tx, actor, timestamp, "akte_assigned", id);
+  }
+  const entries = tx
+    .update(deadlineEntry)
+    .set({ assigneeId: null, version: sql`${deadlineEntry.version} + 1` })
+    .where(eq(deadlineEntry.assigneeId, userId))
+    .returning({ akteId: deadlineEntry.akteId, title: deadlineEntry.title })
+    .all();
+  for (const { akteId, title } of entries)
+    log(tx, actor, timestamp, "frist_updated", akteId, { title });
+};
 
 export const createDeadline =
   (db: Db, now: () => number) =>

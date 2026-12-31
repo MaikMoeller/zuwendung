@@ -101,6 +101,27 @@ it("serves case details and the open list and enforces versions, state and assig
   );
 });
 
+it("clears assignments when a person is removed and logs the changes in the case", async () => {
+  const f = await configured();
+  const id = await f.makeCase();
+  const path = `/akten/${id}`;
+  f.sqlite.run(`INSERT INTO user (id, name, email, email_verified, created_at, updated_at)
+    VALUES ('removed', 'Testperson Beta', 'removed@example.invalid', 0, 1, 1)`);
+  await check(await f.api(`${path}/zustaendig`, "PUT", { version: 1, assigneeId: "removed" }));
+  await check(await f.api(`${path}/fristen`, "POST", { ...task, assigneeId: "removed" }), 201);
+  expect((await f.api("/members/removed", "DELETE")).status).toBe(204);
+  const updated = await check(await f.api(path));
+  expect(updated).toMatchObject({
+    row: { version: 3 },
+    assignee: null,
+    entries: [{ assignee: null, version: 2 }],
+  });
+  expect(updated.history.slice(0, 2).map(({ action }: { action: string }) => action)).toEqual([
+    "frist_updated",
+    "akte_assigned",
+  ]);
+});
+
 it("records full and partial application date changes and MCP entry edits with the access name", async () => {
   const f = await configured();
   const id = await f.makeCase();
