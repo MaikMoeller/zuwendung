@@ -182,6 +182,7 @@ const rateChanged = async (page: Page) => {
   await expect(rating.getByRole("textbox", { name: "Begründung" })).toHaveValue("Neu gelesen.");
   await axe(page);
   await rating.getByRole("button", { name: "Ich habe den neuen Stand gelesen" }).click();
+  await expect(rating.getByRole("alert")).toBeHidden();
   await save.click();
   await expect(rating).toBeHidden();
   await expect(fit.getByText("Neu gelesen.")).toBeVisible();

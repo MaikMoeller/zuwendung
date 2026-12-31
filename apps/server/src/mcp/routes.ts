@@ -4,7 +4,7 @@ import { type Access, type AccessService, accessBearer } from "../accesses.ts";
 import { mcpServer, reportMcpError, type Tools } from "./server.ts";
 
 /** Room for the largest programme `treffer_anlegen` accepts, a test holds both together. */
-export const maxMcpBodyBytes = 2 * 1024 * 1024;
+export const maxMcpBodyBytes = 4 * 1024 * 1024;
 const minute = 60_000;
 const maxRequests = 120;
 

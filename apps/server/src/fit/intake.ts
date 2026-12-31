@@ -31,12 +31,14 @@ export const proposeRating = (
   if (values.ideaId !== null) {
     // Checked before linking, because a refused rating must not leave the idea behind.
     const rated = db
-      .select({ kind: condition.kind })
+      .select({ kind: condition.kind, contentVersion: condition.contentVersion })
       .from(condition)
       .where(and(eq(condition.id, conditionId), eq(condition.trefferId, trefferId)))
       .get();
     if (!rated) return { error: "not_found" as const };
     if (rated.kind !== "projekt") return { error: "invalid_input" as const };
+    if (rated.contentVersion !== values.conditionVersion)
+      return { error: "stale_version" as const };
     const linked = linkIdea(db, actor, timestamp, trefferId, values.ideaId);
     if ("error" in linked) return linked;
   }

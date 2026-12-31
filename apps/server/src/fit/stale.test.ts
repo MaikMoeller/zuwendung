@@ -123,6 +123,35 @@ it("refuses an assistant's rating of contents that have changed since it read th
   expect((await rate(project.id, idea.id, again)).assessment).toMatchObject({ state: "vorschlag" });
 });
 
+it("does not link an idea when it refuses the rating of a changed condition", async () => {
+  const f = await setUp();
+  const project = await f.condition(f.leadId, "projekt");
+  const idea = await f.idea();
+  const subjectStamp = await f.stamp(f.token, idea.id);
+  const update = { version: 1, text: "Neue Regel", source: "Abschnitt 9" };
+  await read(f.api(`/treffer/${f.leadId}/bedingungen/${project.id}`, "PUT", update));
+  const stored = () =>
+    ["treffer", "treffer_idea", "assessment", "protokoll"].map((table) =>
+      f.sqlite.query(`SELECT * FROM ${table}`).all(),
+    );
+  const before = stored();
+  const rate = (conditionVersion: number) =>
+    f.propose("bewertung_vorschlagen", {
+      conditionId: project.id,
+      conditionVersion,
+      ideaId: idea.id,
+      subjectStamp,
+      rating: "erfuellt",
+      reason: "Gelesen",
+    });
+  expect(await rate(1)).toMatchObject({ error: "stale_version" });
+  expect(stored()).toEqual(before);
+  expect((await f.passung(f.leadId)).ideas).toEqual([]);
+
+  expect((await rate(2)).assessment).toMatchObject({ state: "vorschlag" });
+  expect((await f.passung(f.leadId)).ideas).toHaveLength(1);
+});
+
 it("does not let a registration overwrite statute purposes changed meanwhile", async () => {
   const f = await setUp();
   await read(f.api("/profil/satzung-beschlossen", "PUT", { version: 1, text: "Beschlossen" }));

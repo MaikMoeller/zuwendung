@@ -75,6 +75,7 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
     seen().subjectVersion !== shown().subjectVersion;
   const accept = () => {
     setSeen(shown());
+    action.setError("");
     focus(`rating-${props.condition.id}`);
   };
   const close = () => {

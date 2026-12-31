@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { maxMcpBodyBytes } from "../mcp/routes.ts";
 import { funding } from "../mcp-test-fixture.ts";
 import { limits } from "./input.ts";
 import { createLead } from "./intake-input.ts";
@@ -7,6 +6,12 @@ import { fitFixture, read } from "./test-fixture.ts";
 
 /** Three bytes per counted character, the most a text from a form can take. */
 const full = (length: number) => "€".repeat(length);
+/** Six bytes per counted character, the most a client can send by escaping them. */
+const escaped = (body: object) =>
+  JSON.stringify(body).replace(
+    /[\u0080-\uffff]/g,
+    (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
 /** Two counted characters and four bytes each. */
 const emoji = (length: number) => "🌳".repeat(length / 2);
 const numbered = <T>(count: number, row: (index: string) => T) =>
@@ -111,14 +116,21 @@ it("accepts programme details filled to their limits and still refuses huge bodi
 it("accepts a programme an assistant fills to its limits", async () => {
   const f = await fitFixture();
   const { token } = await f.issue("suche");
-  const subjectStamp = await f.stamp(token, null);
   const text = { source: full(500) };
-  const rating = { ideaId: null, subjectStamp, rating: "unklar", reason: full(1000) };
+  // Different ideas, because a second rating of the same one would replace the first.
+  const assessments: object[] = [];
+  for (const n of Array(limits.ratings / limits.conditions).keys()) {
+    const { id, version } = await f.idea(`Idee ${n}`);
+    const release = { version, field: "title", released: true };
+    await read(f.api(`/ideen/${id}/freigabe`, "PUT", release));
+    const subjectStamp = await f.stamp(token, id);
+    assessments.push({ ideaId: id, subjectStamp, rating: "unklar", reason: full(1000) });
+  }
   const conditions = numbered(limits.conditions, () => ({
     ...text,
-    kind: "verein",
+    kind: "projekt",
     text: full(1000),
-    assessments: Array.from({ length: limits.ratings / limits.conditions }, () => rating),
+    assessments,
   }));
   const lead = {
     ...funding,
@@ -140,11 +152,15 @@ it("accepts a programme an assistant fills to its limits", async () => {
       includeReceipts: false,
     })),
   };
-  expect(new TextEncoder().encode(JSON.stringify(lead)).byteLength).toBeLessThan(maxMcpBodyBytes);
-  const result = await f.tool(token, "treffer_anlegen", lead);
+  const params = { name: "treffer_anlegen", arguments: lead };
+  const call = escaped({ jsonrpc: "2.0", id: 1, method: "tools/call", params });
+  const { result } = await read(f.rpc(token)(call));
   expect(result.structuredContent.row.duties).toHaveLength(limits.duties);
+  const stored = f.sqlite.query("SELECT count(*) AS count FROM assessment").get();
+  expect(stored).toEqual({ count: limits.ratings });
   // One rating more than a single call may carry.
   const [first, ...rest] = conditions;
-  const more = { ...first, assessments: [...(first?.assessments ?? []), rating] };
+  const extra = { ...assessments[0], ideaId: crypto.randomUUID() };
+  const more = { ...first, assessments: [...assessments, extra] };
   expect(createLead.safeParse({ ...lead, conditions: [more, ...rest] }).success).toBe(false);
 });
