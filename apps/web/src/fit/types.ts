@@ -91,6 +91,8 @@ export type KeyData = {
   effort: number | null;
   deadlineRule: DeadlineRule | null;
   deadlineFrom: string | null;
+  /** Null or false: nobody has named the date as a fixed one. */
+  deadlineFixed?: boolean | null;
 };
 export type Idea = {
   id: string;

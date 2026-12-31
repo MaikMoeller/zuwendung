@@ -35,6 +35,7 @@ export type Lead = RecordSummary & {
   status: LeadStatus;
   rejectionReason: string | null;
   deadlineRule?: "jaehrlich" | "fenster" | "pausiert" | null;
+  deadlineFixed?: boolean | null;
 };
 export type Case = RecordSummary & {
   status: CaseStatus;

@@ -168,6 +168,12 @@ const describeProgram = async (page: Page) => {
   await key.getByRole("textbox", { name: "Förderart" }).fill("Zuschuss");
   await key.getByRole("combobox", { name: "Fristart" }).selectOption("jaehrlich");
   await key.getByLabel("Stichtag oder Fensterende").fill("2027-03-31");
+  const rate = key.getByRole("textbox", { name: "Förderquote in Prozent" });
+  await rate.fill("abc");
+  await key.getByRole("button", { name: "Eckdaten speichern" }).click();
+  await expect(key.getByText("Gib die Förderquote als ganze Zahl")).toBeVisible();
+  await expect(rate).toHaveValue("abc");
+  await rate.fill("80");
   await key.getByRole("button", { name: "Eckdaten speichern" }).click();
   await expect(key.getByText("Zuschuss")).toBeVisible();
 

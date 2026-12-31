@@ -6,18 +6,12 @@ import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Input, Select } from "./fields.tsx";
+import { dated, deadlineKind, invalidNumber, keyBody } from "./key-values.ts";
 import type { ProgramData } from "./load.ts";
 import { createTracked } from "./tracked.ts";
 
-type Row = ProgramData["row"];
 type Props = { work: Work; data: ProgramData };
 
-/** One choice stands for the deadline state and the rule of the server. */
-const deadlineKind = (row: Row) => {
-  if (row.deadlineRule) return row.deadlineRule;
-  if (row.deadlineState === "bekannt") return "fest";
-  return row.deadlineState;
-};
 const kinds = (): [string, string][] => [
   ["unklar", m.unknown()],
   ["fest", m.deadline_fixed()],
@@ -27,7 +21,6 @@ const kinds = (): [string, string][] => [
   ["pausiert", m.deadline_paused()],
 ];
 const kindText = (value: string) => new Map(kinds()).get(value) ?? value;
-const dated = (kind: string) => ["fest", "jaehrlich", "fenster"].includes(kind);
 const yesNo = (value: string | null) =>
   value === "ja" ? m.answer_yes() : value === "nein" ? m.answer_no() : m.unknown();
 
@@ -112,29 +105,6 @@ const createKeyForm = (props: Props) => {
   });
 };
 
-const body = (sent: Record<string, string>) => {
-  const optional = (value = "") => value.trim() || null;
-  const number = (value = "") => (value.trim() ? Number(value) : null);
-  const kind = sent.kind ?? "unklar";
-  const date = dated(kind) ? sent.deadline || null : null;
-  const state = dated(kind) ? (date ? "bekannt" : "unklar") : kind === "laufend" ? kind : "unklar";
-  const rule =
-    kind === "pausiert" || ((kind === "jaehrlich" || kind === "fenster") && date) ? kind : null;
-  return {
-    fundingType: optional(sent.fundingType),
-    fundingRate: number(sent.fundingRate),
-    ownShare: optional(sent.ownShare),
-    eligibleCosts: optional(sent.eligibleCosts),
-    earlyStart: sent.earlyStart || null,
-    reportingDuties: optional(sent.reportingDuties),
-    effort: number(sent.effort),
-    deadlineState: state,
-    deadline: date,
-    deadlineRule: rule,
-    deadlineFrom: rule === "fenster" ? sent.deadlineFrom || null : null,
-  };
-};
-
 const KeyForm = (props: Props & { close: () => void }) => {
   const action = createWorkAction(props.work);
   const form = createKeyForm(props);
@@ -149,10 +119,13 @@ const KeyForm = (props: Props & { close: () => void }) => {
     // A jaehrlich or window rule without its date would be dropped without a word.
     if ((sent.kind === "jaehrlich" || sent.kind === "fenster") && !sent.deadline)
       return void action.setError(m.deadline_date_needed());
+    const invalid = invalidNumber(sent);
+    if (invalid)
+      return void action.setError(invalid === "rate" ? m.key_rate_error() : m.key_effort_error());
     const saved = await action.send(
       `/treffer/${encodeURIComponent(props.data.row.id)}/eckdaten`,
       "PUT",
-      { ...body(sent), version: props.data.row.version },
+      { ...keyBody(sent), version: props.data.row.version },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
     if (saved && !form.dirty()) close();
@@ -185,7 +158,7 @@ const KeyForm = (props: Props & { close: () => void }) => {
       <Show when={f.kind.value() === "fenster"}>
         <Input label={m.key_window_from()} field={f.deadlineFrom} type="date" />
       </Show>
-      <Show when={dated(f.kind.value())}>
+      <Show when={dated(f.kind.value()) || f.kind.value() === "unklar"}>
         <Input label={m.key_deadline()} field={f.deadline} type="date" />
       </Show>
       <FormState focusId="eckdaten" entries={form.states()} />

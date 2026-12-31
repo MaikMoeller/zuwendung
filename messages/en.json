@@ -712,6 +712,8 @@
   "deadline_date_needed": "This kind of deadline needs a date.",
   "key_edit": "Edit key data",
   "key_save": "Save key data",
+  "key_rate_error": "Enter the funding rate as a whole number from 0 to 100 or leave the field empty.",
+  "key_effort_error": "Enter the effort as a number from 1 to 5 or leave the field empty.",
   "by_at": "{name} on {date}",
   "priority_title": "Priority",
   "justification": "Justification",

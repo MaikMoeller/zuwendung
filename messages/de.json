@@ -712,6 +712,8 @@
   "deadline_date_needed": "Für diese Fristart brauchst du ein Datum.",
   "key_edit": "Eckdaten bearbeiten",
   "key_save": "Eckdaten speichern",
+  "key_rate_error": "Gib die Förderquote als ganze Zahl von 0 bis 100 an oder lass das Feld leer.",
+  "key_effort_error": "Gib den Aufwand als Zahl von 1 bis 5 an oder lass das Feld leer.",
   "by_at": "{name} am {date}",
   "priority_title": "Priorität",
   "justification": "Begründung",
