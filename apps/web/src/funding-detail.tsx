@@ -1,4 +1,5 @@
 import { Link, useRouter } from "@tanstack/solid-router";
+import type { Element } from "solid-js";
 import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "./api.ts";
 
@@ -31,6 +32,13 @@ const historyLabels: Record<string, () => string> = {
   antrag_approved: m.history_approved,
   antrag_revoked: m.history_revoked,
   antrag_sending: m.history_sending,
+  akte_assigned: m.history_assigned,
+  frist_created: m.history_entry_created,
+  frist_updated: m.history_entry_updated,
+  frist_done: m.history_entry_done,
+  frist_reopened: m.history_entry_reopened,
+  frist_removed: m.history_entry_removed,
+  bescheid_updated: m.history_notice,
 };
 
 /** Delivery entries carry the state of a mail, not of the case. */
@@ -75,7 +83,14 @@ const choices = (row: Lead | Case): Choice[] => {
   return row.status === "bewilligt" ? [{ status: "abgeschlossen", label: m.close_external }] : [];
 };
 
-const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) => {
+/** Loads the current state in place. False if that failed. */
+type Refresh = (() => Promise<boolean>) | undefined;
+
+const StatusActions = (props: {
+  group: "treffer" | "akten";
+  row: Lead | Case;
+  refresh: Refresh;
+}) => {
   const router = useRouter();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
@@ -97,12 +112,15 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
         setConflict(result.status === 409);
         return;
       }
-      if (result.data.akteId) {
+      if (props.refresh) {
+        if (!(await props.refresh())) return void setError(m.saved_not_loaded());
+      } else if (result.data.akteId) {
         await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
       } else {
         await router.invalidate();
       }
-      focusHeading();
+      // Input that just lost its field has the focus and must keep it.
+      if (document.activeElement?.id !== "eingaben") focusHeading();
     } catch {
       setError(m.error_generic());
     } finally {
@@ -122,13 +140,17 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
             )}
           </For>
         </div>
-        <For each={choices(props.row).filter((choice) => choice.withReason)}>
+        {/* Keyed by status, so a reload keeps the typed reason. */}
+        <For
+          each={choices(props.row).filter((choice) => choice.withReason)}
+          keyed={(choice) => choice.status}
+        >
           {(choice) => (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 const reason = new FormData(event.currentTarget).get("reason");
-                if (typeof reason === "string") void update(choice, reason);
+                if (typeof reason === "string") void update(choice(), reason);
               }}
             >
               <label>
@@ -136,7 +158,7 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
                 <textarea name="reason" required maxlength={1000} rows={2} />
               </label>
               <button type="submit" disabled={busy()}>
-                {choice.label()}
+                {choice().label()}
               </button>
             </form>
           )}
@@ -194,6 +216,9 @@ const HistoryEntries = (props: { entries: History[] }) => (
               <Show when={entry().action !== "akte_updated"}>
                 <p>{historyText(entry())}</p>
               </Show>
+              <Show when={entry().details?.title}>
+                <p class="record-text">{entry().details?.title}</p>
+              </Show>
               <Show when={entry().action !== "antrag_updated" && entry().details?.fieldsChanged}>
                 <p>{m.history_changed()}</p>
               </Show>
@@ -218,9 +243,19 @@ export const FundingDetail = (props: {
   today: string;
   akteId?: string | undefined;
   history?: History[];
+  /** Sections of a case between its status and its history. */
+  children?: Element;
+  /** Used instead of the router by pages whose input must survive a reload. */
+  refresh?: Refresh;
+  /** Tells whether the form for the record itself is open. */
+  onEditing?: (open: boolean) => void;
 }) => {
   const router = useRouter();
   const [editing, setEditing] = createSignal(false);
+  const openForm = (open: boolean) => {
+    setEditing(open);
+    props.onEditing?.(open);
+  };
   const [saved, setSaved] = createSignal(false);
   const lead = () => ("rejectionReason" in props.row ? props.row : undefined);
   const entry = () => ("trefferId" in props.row ? props.row : undefined);
@@ -229,8 +264,10 @@ export const FundingDetail = (props: {
   const [revoked, setRevoked] = createSignal(false);
   const onSaved = async (_id: string, approvalRevoked?: boolean) => {
     setRevoked(Boolean(approvalRevoked));
-    await router.invalidate();
-    setEditing(false);
+    // A failed refresh is explained by the page itself.
+    if (props.refresh) await props.refresh();
+    else await router.invalidate();
+    openForm(false);
     setSaved(true);
     focusHeading();
   };
@@ -291,7 +328,7 @@ export const FundingDetail = (props: {
               onClick={() => {
                 setSaved(false);
                 setRevoked(false);
-                setEditing(true);
+                openForm(true);
               }}
             >
               {m.edit_details()}
@@ -303,7 +340,7 @@ export const FundingDetail = (props: {
             record={props.row}
             onSaved={onSaved}
             onCancel={() => {
-              setEditing(false);
+              openForm(false);
               focusHeading();
             }}
           />
@@ -313,8 +350,9 @@ export const FundingDetail = (props: {
         </p>
       </Show>
       <Show when={!editing()}>
-        <StatusActions group={props.group} row={props.row} />
+        <StatusActions group={props.group} row={props.row} refresh={props.refresh} />
       </Show>
+      {props.children}
       <Show when={props.history}>{(history) => <HistoryEntries entries={history()} />}</Show>
     </>
   );

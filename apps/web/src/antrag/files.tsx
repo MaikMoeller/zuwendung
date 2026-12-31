@@ -23,7 +23,7 @@ export const clearPicked = (form: HTMLFormElement, sent: File) => {
 };
 
 /** A picked file counts as unsaved until it is uploaded. */
-const createPick = (app: App) => {
+export const createPick = (app: Pick<App, "inputs">) => {
   const [picked, setPicked] = createSignal<HTMLInputElement>();
   app.inputs.track(m.file_upload_label(), {
     dirty: () => picked() !== undefined,

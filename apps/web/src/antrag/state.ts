@@ -1,25 +1,25 @@
 import { createSignal, flush } from "solid-js";
-import type { ApplicationData } from "./types.ts";
 
 /**
  * Keeps the last loaded state on screen. The router would replace the page if loading fails,
  * and everything typed would be lost with it.
  */
-export const createState = (
-  initial: () => ApplicationData,
-  load: () => Promise<ApplicationData>,
+export const createState = <T extends object>(
+  initial: () => T,
+  load: () => Promise<T>,
   /** Runs right before another state replaces the one on screen. */
   leaving: () => void = () => {},
 ) => {
-  const [data, setData] = createSignal(initial);
+  // The casts tell Solid that a state is never a function itself.
+  const [data, setData] = createSignal(initial as () => Exclude<T, (...args: never[]) => unknown>);
   const [outdated, setOutdated] = createSignal(false);
   const turns = { started: 0, shown: 0, failed: 0 };
   // Saved input stays in its field until a state loaded after saving is on screen.
   const waiting: { turn: number; settle: () => void }[] = [];
-  const show = (turn: number, next: ApplicationData) => {
+  const show = (turn: number, next: T) => {
     turns.shown = turn;
     leaving();
-    setData(() => next);
+    setData(() => next as Exclude<T, (...args: never[]) => unknown>);
     // A load that started later and failed may have missed something newer.
     setOutdated(turn < turns.failed);
     flush();

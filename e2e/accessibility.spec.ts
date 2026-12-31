@@ -220,6 +220,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/akten/keine-akte",
       "/akten/keine-akte/antrag",
       "/vereinsunterlagen",
+      "/fristen",
       "/intern",
     ]) {
       await anonymous.goto(path);
@@ -355,6 +356,9 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await axe(page);
     await page.goto("/vereinsunterlagen");
     await expect(page.getByRole("heading", { name: "Vereinsunterlagen", level: 1 })).toBeVisible();
+    await axe(page);
+    await page.goto("/fristen");
+    await expect(page.getByRole("heading", { name: "Fristen", level: 1 })).toBeVisible();
     await axe(page);
     await page.goto(`/akten/${record}`);
   });

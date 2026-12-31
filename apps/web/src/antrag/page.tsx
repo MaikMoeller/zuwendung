@@ -114,8 +114,8 @@ export const ApplicationPage = (props: { akteId: string; data: ApplicationData }
           {m.back_to_case()}
         </Link>
       </p>
-      <OutdatedNotice app={app} />
-      <LeftInputs app={app} />
+      <OutdatedNotice app={app} focusId="antrag" />
+      <LeftInputs app={app} focusId="antrag" />
       <Show
         when={data().preview}
         fallback={
