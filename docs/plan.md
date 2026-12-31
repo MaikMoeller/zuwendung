@@ -18,7 +18,7 @@
 4. Antrag, Freigabe, Versand, Portalpaket ([Auftrag](pakete/04-antrag-versand.md))
 5. Fristen, Aufgaben, E-Mails ([Auftrag](pakete/05-fristen-aufgaben-emails.md))
 6. CSV-Import, Belege, Bericht als PDF ([Auftrag](pakete/06-belege-berichte.md))
-7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung
+7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung ([Auftrag](pakete/07-profil-passung.md))
 8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht
 9. Betrieb mit Backup
 
