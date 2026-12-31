@@ -1,0 +1,60 @@
+import { amountStates, deadlineStates, kinds, source } from "@zuwendung/foerderung";
+import { z } from "zod";
+
+const name = z.string().trim().min(1).max(200);
+const date = z.iso.date();
+const link = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => source(value) !== null);
+const cents = z.int().nonnegative().nullable();
+export const reason = z.string().trim().min(1).max(1000);
+export const notes = z.string().trim().max(2500);
+export const version = z.int().positive();
+
+const funding = z.strictObject({
+  name,
+  giver: name.nullable(),
+  kind: z.enum(kinds).nullable(),
+  sourceUrl: link.nullable(),
+  checkedAt: date.nullable(),
+  deadlineState: z.enum(deadlineStates),
+  deadline: date.nullable(),
+  amountState: z.enum(amountStates),
+  amountFromCents: cents,
+  amountToCents: cents,
+  rationale: reason.nullable(),
+});
+const trefferFields = funding.extend({
+  giver: name,
+  kind: z.enum(kinds),
+  sourceUrl: link,
+  checkedAt: date,
+  rationale: reason,
+});
+
+const consistent = ({
+  deadlineState,
+  deadline,
+  amountState,
+  amountFromCents,
+  amountToCents,
+}: z.infer<typeof funding>) =>
+  (deadlineState === "bekannt") === (deadline !== null) &&
+  (amountState === "bekannt") === (amountFromCents !== null || amountToCents !== null) &&
+  (amountFromCents === null || amountToCents === null || amountFromCents <= amountToCents);
+
+export const createTreffer = trefferFields
+  .extend({ confirmDuplicate: z.boolean().optional() })
+  .refine(consistent);
+export const updateTreffer = trefferFields.extend({ version }).refine(consistent);
+export const createAkte = funding
+  .extend({
+    giver: name,
+    kind: z.enum(kinds),
+    notes,
+    status: z.enum(["entwurf", "eingereicht", "bewilligt"]),
+  })
+  .refine(consistent);
+export const updateAkte = funding.extend({ notes, version }).refine(consistent);
