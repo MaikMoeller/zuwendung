@@ -1,7 +1,17 @@
 import { expect, it, vi } from "vitest";
 import { configured, funding, list } from "./mcp-test-fixture.ts";
 
-const searchTools = ["ideen_lesen", "profil_lesen", "treffer_anlegen", "treffer_lesen"];
+const searchTools = [
+  "aenderung_vorschlagen",
+  "ideen_lesen",
+  "neubewertung_vorschlagen",
+  "profil_lesen",
+  "quellen_melden",
+  "suchauftrag_lesen",
+  "suchlauf_melden",
+  "treffer_anlegen",
+  "treffer_lesen",
+];
 const writeTools = [
   "akte_angaben_aendern",
   "akte_lesen",
@@ -27,6 +37,7 @@ const writeTools = [
   ...searchTools,
   "bedingung_vorschlagen",
   "bewertung_vorschlagen",
+  "neubewertungen_lesen",
   "passung_lesen",
   "prioritaet_vorschlagen",
   "programmpflicht_anlegen",

@@ -35,6 +35,8 @@ export const leadView = (db: Db, row: typeof treffer.$inferSelect) => ({
   effort: row.effort,
   conditions: db
     .select({
+      id: condition.id,
+      contentVersion: condition.contentVersion,
       kind: condition.kind,
       text: condition.text,
       source: condition.source,

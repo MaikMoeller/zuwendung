@@ -1,4 +1,4 @@
-import { priorities } from "@zuwendung/foerderung";
+import { berlinDay, priorities } from "@zuwendung/foerderung";
 import { z } from "zod";
 import { id } from "../application/input.ts";
 import type { Db } from "../db/open.ts";
@@ -12,6 +12,7 @@ import { programService } from "../fit/program.ts";
 import { ideaStamp, profileStamp } from "../fit/stamp.ts";
 import { reason, version } from "../funding-input.ts";
 import { write } from "../payments/common.ts";
+import { proofRefusal } from "../suche/changes.ts";
 import { fullIdeas, fullProfile, programFit } from "./fit-views.ts";
 import type { Register, Result } from "./tool.ts";
 import { leadView } from "./views.ts";
@@ -67,6 +68,9 @@ export const searchFitTools = (db: Db, now: () => number) => {
     right: "suche" | "schreiben";
   }): SearchFitActions => ({
     createLead: (input) => {
+      const refusal =
+        right === "suche" && proofRefusal(input.sourceUrl, input.checkedAt, berlinDay(now()));
+      if (refusal) return refusal;
       const result = create(personId, input, { right, accessName: name });
       if ("row" in result) return { row: leadView(db, result.row) };
       if (!("matches" in result) || right === "schreiben") return result;
