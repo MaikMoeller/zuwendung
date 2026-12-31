@@ -55,7 +55,48 @@ it("asks for a reason on exclusion and turns every open point into a question", 
   expect(detail.history[0].details).toMatchObject({ reason: "Sitz zieht um" });
 });
 
-it("confirms a second running case and counts proposals and a missing idea as unclear", async () => {
+it("asks about proposed conditions and ratings and blocks the approval until answered", async () => {
+  const f = await fitFixture();
+  const lead = await f.lead();
+  const idea = await f.linked(lead);
+  const { token } = await f.issue("schreiben");
+  const propose = async (name: string, args: object) =>
+    (await f.tool(token, name, { trefferId: lead, ...args })).structuredContent;
+  const { condition } = await propose("bedingung_vorschlagen", {
+    kind: "projekt",
+    text: "Vorgeschlagene Regel",
+    source: "Abschnitt 2",
+  });
+  expect(condition).toMatchObject({ state: "vorschlag" });
+  // Even a proposed exclusion rules nothing out before a person has confirmed it.
+  const { assessment } = await propose("bewertung_vorschlagen", {
+    conditionId: condition.id,
+    ideaId: idea.id,
+    rating: "nicht_erfuellt",
+    reason: "Passt nicht",
+  });
+  expect(assessment).toMatchObject({ state: "vorschlag" });
+  const body = { ...pursuit, ideaId: idea.id };
+  const { akteId } = await read(f.api(`/treffer/${lead}/akten`, "POST", body), 201);
+  expect(questions(f, akteId).map(({ question }) => question)).toEqual([
+    "Ungeklärte Bedingung klären: Vorgeschlagene Regel (Fundstelle: Abschnitt 2)",
+  ]);
+  // Everything else is complete, the open question alone holds the approval back.
+  const draft = `/akten/${akteId}/antrag`;
+  const { version } = await read(f.api(draft));
+  const text = { heading: "Ziel", instruction: "", text: "Text", limit: null };
+  const written = await read(f.api(`${draft}/texte`, "PUT", { version, ...text }));
+  const waiver = { version: written.version, waived: true };
+  const waived = await read(f.api(`${draft}/kostenplan/bestaetigung`, "PUT", waiver));
+  const way = { kind: "portal", url: "https://example.invalid" };
+  await read(f.api(`${draft}/weg`, "PUT", { version: waived.version, way }));
+  const preview = await read(f.api(`${draft}/vorschau`));
+  expect(preview.openPoints).toMatchObject([{ code: "question_open" }]);
+  const approval = { checksum: preview.checksum };
+  await read(f.api(`${draft}/freigabe`, "POST", approval), 409);
+});
+
+it("confirms a second running case and counts a missing idea as unclear", async () => {
   const f = await fitFixture();
   const lead = await f.lead();
   await f.condition(lead, "projekt", "Projektregel");
