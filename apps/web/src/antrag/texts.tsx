@@ -1,0 +1,201 @@
+import { For, Show } from "solid-js";
+import { characterCount } from "../../../../packages/foerderung/src/application.ts";
+import { focus } from "../forms.tsx";
+import { m } from "../paraglide/messages.js";
+import { type App, createChange } from "./action.ts";
+import { createField } from "./field.ts";
+import { busyState, Messages, Section } from "./parts.tsx";
+import type { ApplicationText, Draft } from "./types.ts";
+
+const createTextForm = (stored: () => ApplicationText | undefined) => {
+  const fields = {
+    heading: createField(() => stored()?.heading ?? ""),
+    instruction: createField(() => stored()?.instruction ?? ""),
+    limit: createField(() => String(stored()?.limit ?? "")),
+    text: createField(() => stored()?.text ?? ""),
+  };
+  const sent = () => ({
+    heading: fields.heading.value(),
+    instruction: fields.instruction.value(),
+    limit: fields.limit.value(),
+    text: fields.text.value(),
+  });
+  const settle = (values: ReturnType<typeof sent>) => {
+    fields.heading.settle(values.heading);
+    fields.instruction.settle(values.instruction);
+    fields.limit.settle(values.limit);
+    fields.text.settle(values.text);
+  };
+  return { ...fields, sent, settle };
+};
+type TextForm = ReturnType<typeof createTextForm>;
+const body = (values: ReturnType<TextForm["sent"]>) => ({
+  ...values,
+  limit: values.limit.trim() ? Number(values.limit) : null,
+});
+
+const TextFields = (props: { id: string; form: TextForm }) => {
+  const count = () => characterCount(props.form.text.value());
+  const limit = () => Number(props.form.limit.value()) || 0;
+  return (
+    <>
+      <label>
+        {m.text_heading()}
+        <input
+          type="text"
+          required
+          maxlength={200}
+          value={props.form.heading.value()}
+          onInput={(event) => props.form.heading.set(event.currentTarget.value)}
+        />
+      </label>
+      <label>
+        {m.text_instruction()}
+        <textarea
+          rows={2}
+          maxlength={5000}
+          value={props.form.instruction.value()}
+          onInput={(event) => props.form.instruction.set(event.currentTarget.value)}
+        />
+      </label>
+      <label>
+        {m.text_limit()}
+        <input
+          type="number"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          value={props.form.limit.value()}
+          onInput={(event) => props.form.limit.set(event.currentTarget.value)}
+        />
+      </label>
+      <label>
+        {m.text_body()}
+        <textarea
+          rows={6}
+          maxlength={40000}
+          aria-describedby={`${props.id}-count`}
+          aria-invalid={limit() && count() > limit() ? "true" : "false"}
+          value={props.form.text.value()}
+          onInput={(event) => props.form.text.set(event.currentTarget.value)}
+        />
+      </label>
+      <p class={limit() && count() > limit() ? "error" : "hint"} id={`${props.id}-count`}>
+        {limit()
+          ? m.characters_of({ count: count(), limit: limit() })
+          : m.characters({ count: count() })}
+        <Show when={limit() && count() > limit()}> · {m.characters_over()}</Show>
+      </p>
+    </>
+  );
+};
+
+const TextEntry = (props: { app: App; text: ApplicationText; index: number; total: number }) => {
+  const action = createChange(props.app);
+  const form = createTextForm(() => props.text);
+  const headingId = () => `text-${props.text.id}`;
+  const save = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const values = form.sent();
+    const path = "/texte";
+    if (await action.change(path, "PUT", { ...body(values), textId: props.text.id }))
+      form.settle(values);
+  };
+  // Moving sends the stored text, so unsaved typing is not saved along the way.
+  const move = async (direction: "up" | "down") => {
+    const position = props.index + (direction === "up" ? -1 : 1);
+    if (position < 0 || position >= props.total) return;
+    const { id, heading, instruction, text, limit } = props.text;
+    const moved = await action.change("/texte", "PUT", {
+      textId: id,
+      heading,
+      instruction,
+      text,
+      limit,
+      position,
+    });
+    if (moved) focus(`${headingId()}-${direction}`);
+  };
+  const remove = async () => {
+    if (!window.confirm(m.text_remove_confirm({ name: props.text.heading }))) return;
+    const removed = await action.change(`/texte/${encodeURIComponent(props.text.id)}`, "DELETE");
+    if (removed) focus("texte");
+  };
+  return (
+    <li class="entry">
+      <h3 id={headingId()} tabindex={-1}>
+        {props.text.heading}
+      </h3>
+      <form onSubmit={save} aria-labelledby={headingId()}>
+        <TextFields id={headingId()} form={form} />
+        <div class="record-actions">
+          <button type="submit" aria-disabled={busyState(action)}>
+            {m.text_save()}
+          </button>
+          <button
+            type="button"
+            id={`${headingId()}-up`}
+            aria-disabled={action.busy() || props.index === 0 ? "true" : "false"}
+            onClick={() => void move("up")}
+          >
+            {m.text_up()}
+          </button>
+          <button
+            type="button"
+            id={`${headingId()}-down`}
+            aria-disabled={action.busy() || props.index === props.total - 1 ? "true" : "false"}
+            onClick={() => void move("down")}
+          >
+            {m.text_down()}
+          </button>
+          <button type="button" aria-disabled={busyState(action)} onClick={() => void remove()}>
+            {m.text_remove()}
+          </button>
+        </div>
+        <Messages action={action} />
+      </form>
+    </li>
+  );
+};
+
+const NewText = (props: { app: App }) => {
+  const action = createChange(props.app);
+  const form = createTextForm(() => undefined);
+  const add = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const values = form.sent();
+    if (await action.change("/texte", "PUT", body(values))) form.settle(values);
+  };
+  return (
+    <>
+      <h3 id="text-new">{m.text_new()}</h3>
+      <form onSubmit={add} aria-labelledby="text-new">
+        <TextFields id="text-new" form={form} />
+        <button type="submit" aria-disabled={busyState(action)}>
+          {m.text_add()}
+        </button>
+        <Messages action={action} />
+      </form>
+    </>
+  );
+};
+
+export const TextsSection = (props: { app: App; draft: Draft }) => (
+  <Section id="texte" title={m.texts_title()}>
+    <Show when={props.draft.texts.length}>
+      <ol class="entry-list">
+        <For each={props.draft.texts} keyed={(text) => text.id}>
+          {(text, index) => (
+            <TextEntry
+              app={props.app}
+              text={text()}
+              index={index()}
+              total={props.draft.texts.length}
+            />
+          )}
+        </For>
+      </ol>
+    </Show>
+    <NewText app={props.app} />
+  </Section>
+);

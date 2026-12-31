@@ -1,0 +1,141 @@
+import { createFileRoute, useRouter } from "@tanstack/solid-router";
+import { For, Show } from "solid-js";
+import { applicationError, createAction, uploadError } from "../antrag/action.ts";
+import { createField } from "../antrag/field.ts";
+import { accept, pickedFile } from "../antrag/files.tsx";
+import { busyState, Messages, Section, sizeLabel, validLabel } from "../antrag/parts.tsx";
+import type { FileInfo } from "../antrag/types.ts";
+import { api } from "../api.ts";
+import { focus } from "../forms.tsx";
+import { m } from "../paraglide/messages.js";
+
+const createLibraryAction = () => {
+  const router = useRouter();
+  const action = createAction();
+  const request = (path: string, method: string, body: object | undefined, done: string) =>
+    action.run(async () => {
+      const result = await api(`/vereinsunterlagen${path}`, method, body);
+      if (!result.ok) {
+        const message = body instanceof FormData ? uploadError : applicationError;
+        action.setError(message(result.error));
+        return false;
+      }
+      await router.invalidate();
+      action.setNotice(done);
+      return true;
+    });
+  return { ...action, request };
+};
+
+const Upload = () => {
+  const action = createLibraryAction();
+  const upload = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const file = pickedFile(form);
+    if (!file) {
+      action.setNotice("");
+      return void action.setError(m.file_rejected());
+    }
+    const data = new FormData(form);
+    if (!data.get("validUntil")) data.delete("validUntil");
+    if (await action.request("", "POST", data, m.library_uploaded())) form.reset();
+  };
+  return (
+    <Section id="upload" title={m.library_upload_title()}>
+      <form onSubmit={upload}>
+        <label>
+          {m.file_upload_label()}
+          <input type="file" name="file" accept={accept} required aria-describedby="library-hint" />
+        </label>
+        <p class="hint" id="library-hint">
+          {m.file_hint()}
+        </p>
+        <label>
+          {m.valid_until_optional()}
+          <input type="date" name="validUntil" />
+        </label>
+        <button type="submit" class="primary" aria-disabled={busyState(action)}>
+          {m.file_upload()}
+        </button>
+        <Messages action={action} />
+      </form>
+    </Section>
+  );
+};
+
+const LibraryEntry = (props: { file: FileInfo }) => {
+  const action = createLibraryAction();
+  const day = createField(() => props.file.validUntil ?? "");
+  const path = () => `/${encodeURIComponent(props.file.id)}`;
+  const save = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = day.value();
+    const body = { validUntil: sent || null };
+    if (await action.request(path(), "PUT", body, m.saved())) day.settle(sent);
+  };
+  const remove = async () => {
+    if (!window.confirm(m.library_remove_confirm({ name: props.file.name }))) return;
+    if (await action.request(path(), "DELETE", undefined, "")) focus("unterlagen");
+  };
+  return (
+    <li>
+      <div>
+        <a href={`/api/vereinsunterlagen${path()}`} download>
+          {props.file.name}
+        </a>
+        <p class="hint">
+          {sizeLabel(props.file.size)} · {validLabel(props.file.validUntil)}
+        </p>
+      </div>
+      <form onSubmit={save}>
+        <label>
+          {m.valid_until_for({ name: props.file.name })}
+          <input
+            type="date"
+            value={day.value()}
+            onInput={(event) => day.set(event.currentTarget.value)}
+          />
+        </label>
+        <div class="record-actions">
+          <button type="submit" aria-disabled={busyState(action)}>
+            {m.valid_until_save()}
+          </button>
+          <button type="button" aria-disabled={busyState(action)} onClick={() => void remove()}>
+            {m.library_remove({ name: props.file.name })}
+          </button>
+        </div>
+        <Messages action={action} />
+      </form>
+    </li>
+  );
+};
+
+const Library = () => {
+  const files = Route.useLoaderData();
+  return (
+    <>
+      <h1>{m.library_title()}</h1>
+      <p>{m.library_intro()}</p>
+      <Upload />
+      <Section id="unterlagen" title={m.library_existing()}>
+        <Show when={files().length} fallback={<p>{m.library_empty()}</p>}>
+          <ul class="entries">
+            <For each={files()} keyed={(file) => file.id}>
+              {(file) => <LibraryEntry file={file()} />}
+            </For>
+          </ul>
+        </Show>
+      </Section>
+    </>
+  );
+};
+
+export const Route = createFileRoute("/vereinsunterlagen")({
+  component: Library,
+  loader: async () => {
+    const result = await api<{ files: FileInfo[] }>("/vereinsunterlagen");
+    if (!result.ok) throw new Error("Documents unavailable");
+    return result.data.files;
+  },
+});

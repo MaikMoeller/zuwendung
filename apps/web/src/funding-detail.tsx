@@ -27,6 +27,17 @@ const historyLabels: Record<string, () => string> = {
   akte_status: m.history_status,
   treffer_created: m.history_lead_created,
   treffer_updated: m.history_changed,
+  antrag_updated: m.history_application_changed,
+  antrag_approved: m.history_approved,
+  antrag_revoked: m.history_revoked,
+  antrag_sending: m.history_sending,
+};
+
+/** Delivery entries carry the state of a mail, not of the case. */
+const deliveryLabels: Record<string, () => string> = {
+  sent: m.history_sent,
+  failed: m.history_send_failed,
+  uncertain: m.history_send_uncertain,
 };
 
 const historyText = (entry: History) => {
@@ -35,6 +46,10 @@ const historyText = (entry: History) => {
     if (entry.details?.status === "abgelehnt") return m.history_lead_rejected();
     if (entry.details?.status === "verfolgt") return m.history_lead_followed();
   }
+  const delivery = deliveryLabels[entry.details?.status ?? ""];
+  if (entry.action === "antrag_delivery" && delivery) return delivery();
+  if (entry.action === "antrag_delivery_resolved")
+    return entry.details?.status === "sent" ? m.history_arrived() : m.history_not_arrived();
   return (historyLabels[entry.action] ?? m.history_status)();
 };
 
@@ -52,14 +67,12 @@ const choices = (row: Lead | Case): Choice[] => {
   if (row.status === "entwurf")
     return [{ status: "verworfen", label: m.discard, withReason: true }];
   if (row.status === "verworfen") return [{ status: "entwurf", label: m.restore_case }];
-  if (row.external && row.status === "eingereicht")
+  if (row.status === "eingereicht")
     return [
       { status: "bewilligt", label: m.approve_external },
       { status: "abgelehnt", label: m.reject_external },
     ];
-  return row.external && row.status === "bewilligt"
-    ? [{ status: "abgeschlossen", label: m.close_external }]
-    : [];
+  return row.status === "bewilligt" ? [{ status: "abgeschlossen", label: m.close_external }] : [];
 };
 
 const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) => {
@@ -157,6 +170,13 @@ const historyActor = (entry: History) =>
     ? m.history_via_access({ person: entry.actorName, access: entry.details.accessName })
     : entry.actorName;
 
+const caseStatus = (entry: History) => {
+  const status = entry.details?.status;
+  return status && Object.hasOwn(statusLabel, status)
+    ? statusLabel[status as keyof typeof statusLabel]
+    : undefined;
+};
+
 const HistoryEntries = (props: { entries: History[] }) => (
   <section class="panel" aria-labelledby="history">
     <h2 id="history">{m.history()}</h2>
@@ -174,15 +194,13 @@ const HistoryEntries = (props: { entries: History[] }) => (
               <Show when={entry().action !== "akte_updated"}>
                 <p>{historyText(entry())}</p>
               </Show>
-              <Show when={entry().details?.fieldsChanged}>
+              <Show when={entry().action !== "antrag_updated" && entry().details?.fieldsChanged}>
                 <p>{m.history_changed()}</p>
               </Show>
               <Show when={entry().details?.notesChanged}>
                 <p>{m.history_notes()}</p>
               </Show>
-              <Show when={entry().details?.status}>
-                {(status) => <p>{statusLabel[status()]()}</p>}
-              </Show>
+              <Show when={caseStatus(entry())}>{(status) => <p>{status()()}</p>}</Show>
               <Show when={entry().details?.reason}>
                 <p class="record-text">{entry().details?.reason}</p>
               </Show>
@@ -208,7 +226,9 @@ export const FundingDetail = (props: {
   const entry = () => ("trefferId" in props.row ? props.row : undefined);
   const reason = () => lead()?.rejectionReason ?? entry()?.discardReason;
 
-  const onSaved = async () => {
+  const [revoked, setRevoked] = createSignal(false);
+  const onSaved = async (_id: string, approvalRevoked?: boolean) => {
+    setRevoked(Boolean(approvalRevoked));
     await router.invalidate();
     setEditing(false);
     setSaved(true);
@@ -239,6 +259,15 @@ export const FundingDetail = (props: {
           )}
         </Show>
       </div>
+      <Show when={entry()}>
+        {(current) => (
+          <p>
+            <Link class="action-link" to="/akten/$id/antrag" params={{ id: current().id }}>
+              {m.open_application()}
+            </Link>
+          </p>
+        )}
+      </Show>
       <RecordFacts row={props.row} today={props.today} />
       <Show when={reason()}>
         <p class="record-text">
@@ -261,6 +290,7 @@ export const FundingDetail = (props: {
               type="button"
               onClick={() => {
                 setSaved(false);
+                setRevoked(false);
                 setEditing(true);
               }}
             >
@@ -278,7 +308,9 @@ export const FundingDetail = (props: {
             }}
           />
         </Show>
-        <p role="status">{saved() ? m.saved() : ""}</p>
+        <p role="status">
+          {saved() ? m.saved() : ""} {revoked() ? m.approval_revoked_notice() : ""}
+        </p>
       </Show>
       <Show when={!editing()}>
         <StatusActions group={props.group} row={props.row} />
