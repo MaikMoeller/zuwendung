@@ -87,7 +87,7 @@ auch intern nicht erreichbar.
 
 ## Nicht in diesem Paket
 
-Bescheid, Fristen und Erinnerungen (Paket 5), Bericht (Paket 6), Skills (Paket 7), Zugangsdaten für Portale, HTML-Mails,
+Bescheid, Fristen und Erinnerungen (Paket 5), Bericht (Paket 6), Skills (Paket 8), Zugangsdaten für Portale, HTML-Mails,
 Eingang von Antworten, ZIP, Unterschriften.
 
 ## Abnahme
