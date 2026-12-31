@@ -1,16 +1,16 @@
 import { amountStates, deadlineStates, kinds, source } from "@zuwendung/foerderung";
 import { z } from "zod";
 
-const name = z.string().trim().min(1).max(200);
+const text = () => z.string().refine((value) => !value.includes("\0"));
+const name = text().trim().min(1).max(200);
 const date = z.iso.date();
-const link = z
-  .string()
+const link = text()
   .trim()
   .max(2048)
   .refine((value) => source(value) !== null);
 const cents = z.int().nonnegative().nullable();
-export const reason = z.string().trim().min(1).max(1000);
-export const notes = z.string().trim().max(2500);
+export const reason = text().trim().min(1).max(1000);
+export const notes = text().trim().max(2500);
 export const version = z.int().positive();
 
 const funding = z.strictObject({
@@ -54,6 +54,7 @@ export const createAkte = funding
     giver: name,
     kind: z.enum(kinds),
     notes,
+    confirmDuplicate: z.boolean().optional(),
     status: z.enum(["entwurf", "eingereicht", "bewilligt"]),
   })
   .refine(consistent);

@@ -41,7 +41,9 @@ abgelehnter behält seinen Grund. Laufende Förderungen lassen sich als Akte von
   Akten von Hand zusätzlich `eingereicht` zu `bewilligt` oder `abgelehnt` und `bewilligt` zu `abgeschlossen`.
 - `entwurf` zu `eingereicht` ist über keine Route erreichbar. Das kommt mit Freigabe und Versand in Paket 4.
 - Verfolgen legt genau eine Akte an. Eine veraltete Version ergibt 409 und überschreibt nichts.
-- Ein möglicher Doppelter ergibt beim Anlegen 409 mit den Fundstellen. Erst eine ausdrückliche Bestätigung legt trotzdem an.
+- Beim Anlegen werden Treffer und Akten von Hand untereinander auf doppelte Einträge geprüft. Aus Treffern erzeugte
+  Akten erscheinen dabei nicht als zusätzliche Fundstelle. Ein möglicher Doppelter ergibt 409 mit den Fundstellen
+  und ihrer Zuordnung als Treffer oder Akte. Erst eine ausdrückliche Bestätigung legt trotzdem an.
 - Quellen sind nur `http` und `https`.
 
 **Oberfläche** (Deutsch und Englisch, hell und dunkel, Handy und Desktop)

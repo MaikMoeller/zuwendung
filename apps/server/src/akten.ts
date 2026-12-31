@@ -3,9 +3,10 @@ import { type akteStatuses, transition } from "@zuwendung/foerderung";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "./db/open.ts";
-import { akte, protocol } from "./db/schema.ts";
+import { akte } from "./db/schema.ts";
+import { duplicateMatches } from "./duplicates.ts";
 import type { createAkte, updateAkte } from "./funding-input.ts";
-import { findActor, log } from "./protocol.ts";
+import { findActor, historyFor, log } from "./protocol.ts";
 
 export type AkteStatus = (typeof akteStatuses)[number];
 const active = ["entwurf", "eingereicht", "bewilligt"] as const;
@@ -27,19 +28,15 @@ export const aktenService = (db: Db, now: () => number) => ({
   get: (id: string) => {
     const row = db.select().from(akte).where(eq(akte.id, id)).get();
     if (!row) return null;
-    const history = db
-      .select()
-      .from(protocol)
-      .where(eq(protocol.subject, id))
-      .orderBy(sql`rowid DESC`)
-      .all();
-    return { row, history };
+    return { row, history: historyFor(db, id) };
   },
-  create: (actorId: string, input: z.infer<typeof createAkte>) =>
+  create: (actorId: string, { confirmDuplicate, ...input }: z.infer<typeof createAkte>) =>
     db.transaction(
       (tx) => {
         const actor = findActor(tx, actorId);
         if (!actor) return { error: "unauthorized" as const };
+        const matches = confirmDuplicate ? [] : duplicateMatches(tx, input);
+        if (matches.length) return { error: "duplicate" as const, matches };
         const row = tx
           .insert(akte)
           .values({ ...input, id: randomUUID(), external: true })

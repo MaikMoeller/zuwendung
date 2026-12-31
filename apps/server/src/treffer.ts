@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { isDuplicate, transition, type trefferStatuses } from "@zuwendung/foerderung";
+import { transition, type trefferStatuses } from "@zuwendung/foerderung";
 import { asc, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "./db/open.ts";
 import { akte, treffer } from "./db/schema.ts";
+import { duplicateMatches } from "./duplicates.ts";
 import type { createTreffer, updateTreffer } from "./funding-input.ts";
-import { findActor, log } from "./protocol.ts";
+import { findActor, historyFor, log } from "./protocol.ts";
 
 export type TrefferStatus = (typeof trefferStatuses)[number];
 
@@ -26,26 +27,14 @@ export const trefferService = (db: Db, now: () => number) => ({
     const row = db.select().from(treffer).where(eq(treffer.id, id)).get();
     if (!row) return null;
     const linked = db.select({ id: akte.id }).from(akte).where(eq(akte.trefferId, id)).get();
-    return { row, akteId: linked?.id };
+    return { row, akteId: linked?.id, history: historyFor(db, id) };
   },
   create: (actorId: string, { confirmDuplicate, ...input }: z.infer<typeof createTreffer>) =>
     db.transaction(
       (tx) => {
         const actor = findActor(tx, actorId);
         if (!actor) return { error: "unauthorized" as const };
-        const matches = confirmDuplicate
-          ? []
-          : tx
-              .select({
-                id: treffer.id,
-                name: treffer.name,
-                giver: treffer.giver,
-                sourceUrl: treffer.sourceUrl,
-                status: treffer.status,
-              })
-              .from(treffer)
-              .all()
-              .filter((entry) => isDuplicate(entry, input));
+        const matches = confirmDuplicate ? [] : duplicateMatches(tx, input);
         if (matches.length) return { error: "duplicate" as const, matches };
         const row = tx
           .insert(treffer)

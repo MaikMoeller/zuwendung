@@ -12,13 +12,14 @@ export const deadlineStates = ["unklar", "bekannt", "laufend"] as const;
 export const amountStates = ["unklar", "bekannt"] as const;
 
 export const source = (value: string) => {
-  const url = URL.parse(value);
-  return url &&
-    (url.protocol === "http:" || url.protocol === "https:") &&
-    !url.username &&
-    !url.password
-    ? url
-    : null;
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
 };
 
 const normalizedSource = (value: string | null) => {

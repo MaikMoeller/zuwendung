@@ -43,7 +43,8 @@ bleiben beim Hinzufügen der Detailspalte aktiv.
 `/api/treffer` und `/api/akten` liefern Listen und nehmen neue Datensätze an. Angaben änderst du mit
 `PUT /api/{treffer|akten}/:id`, den Status mit `POST /api/{treffer|akten}/:id/status`. Beide brauchen die
 aktuelle `version`. Der Server speichert jede Änderung zusammen mit dem Protokolleintrag. Aktennotizen
-stehen nur in der Akte. Ein möglicher doppelter Treffer liefert 409 mit den Fundstellen. Erst
+stehen nur in der Akte. Beim Anlegen werden Treffer und manuelle Akten auf Dubletten geprüft.
+Ein möglicher doppelter Eintrag liefert 409 mit den Fundstellen. Erst
 `confirmDuplicate: true` bestätigt das Anlegen. Auf der Startseite und in den Listen zählt der Kalendertag
 in Europe/Berlin für Fristen.
 

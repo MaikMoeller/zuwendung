@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { user } from "./db/auth-schema.ts";
 import type { Db } from "./db/open.ts";
 import { type Details, protocol } from "./db/schema.ts";
@@ -28,3 +28,6 @@ export const log = (
 
 export const findActor = (db: Pick<Db, "select">, id: string) =>
   db.select({ id: user.id, name: user.name }).from(user).where(eq(user.id, id)).get();
+
+export const historyFor = (db: Pick<Db, "select">, id: string) =>
+  db.select().from(protocol).where(eq(protocol.subject, id)).orderBy(sql`rowid DESC`).all();
