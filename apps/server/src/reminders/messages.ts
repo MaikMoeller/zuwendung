@@ -103,6 +103,10 @@ const sentMarks = (db: ReadDb) =>
       .map(({ key }) => key),
   );
 
+/** The one morning mail about the search, without what other mails already told. */
+export const searchMessage = (db: ReadDb, today: string, url: string) =>
+  searchMorning(db, today, url, sentMarks(db))[0];
+
 export const morningMessages = (db: ReadDb, today: string, url: string) => {
   const marks = sentMarks(db);
   const revisions = new Map(

@@ -25,6 +25,8 @@ export const maxReceiptUploadBody = maxFileBytes * 2 + 256 * 1024;
 const longTexts = [
   // Contacts alone can hold 440,000 characters.
   { size: 2 * 1024 * 1024, path: /^\/api\/foerdergeber\/[^/]+\/?$/ },
+  // A stored address is percent-encoded and comes back that way.
+  { size: 32 * 1024, path: /^\/api\/suche\/quellen(?:\/[^/]+)?\/?$/ },
   { size: 80 * 1024, path: /^\/api\/ideen(?:\/[^/]+)?\/?$/ },
   {
     size: 32 * 1024,

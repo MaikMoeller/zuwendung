@@ -4,9 +4,8 @@ import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
 import { composeMail, type Delivery, type Mailer } from "../application/mail.ts";
 import { deadlineShift, reminderMail, reminderMark, reminderRun } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
-import { missingSince } from "../suche/run.ts";
-import { morningMessages, weeklyMessage } from "./messages.ts";
-import { withoutRunLine } from "./search.ts";
+import { morningMessages, searchMessage, weeklyMessage } from "./messages.ts";
+import { searchMark } from "./search.ts";
 import type { Message } from "./text.ts";
 
 const berlinHour = new Intl.DateTimeFormat("en", {
@@ -62,22 +61,33 @@ const startRun = (tx: Tx, kind: Mail["kind"], period: string) =>
       .get(),
   );
 
-/** A run came in or the search was paused after a failed delivery, so nothing is missing now. */
-const dropRunReminders = (tx: Tx, today: string, url: string) => {
-  if (missingSince(tx, today)) return;
-  const unsent = tx
-    .select()
-    .from(reminderMail)
-    .where(inArray(reminderMail.status, ["failed", "pending"]))
-    .all();
-  for (const mail of unsent) {
-    const rest = withoutRunLine(mail, url);
-    if (!rest) continue;
-    const row = eq(reminderMail.id, mail.id);
-    if (rest.body) tx.update(reminderMail).set(rest).where(row).run();
-    else tx.delete(reminderMail).where(row).run();
-  }
-};
+/**
+ * A mail about the search is written anew right before it goes out: a pause, a run or a decision
+ * can make it wrong while it waits. Null when nothing is left to tell.
+ */
+const refresh = (db: Db, mail: Mail, today: string, url: string) =>
+  db.transaction(
+    (tx) => {
+      const marked = eq(reminderMark.mailId, mail.id);
+      const marks = tx.select({ key: reminderMark.key }).from(reminderMark).where(marked).all();
+      if (mail.kind === "morgen" && !marks.some(({ key }) => searchMark(key))) return mail;
+      const row = and(eq(reminderMail.id, mail.id), eq(reminderMail.status, mail.status));
+      if (!tx.select({ id: reminderMail.id }).from(reminderMail).where(row).get()) return null;
+      tx.delete(reminderMark).where(marked).run();
+      const message =
+        mail.kind === "morgen" ? searchMessage(tx, today, url) : weeklyMessage(tx, today, url);
+      if (!message) {
+        tx.delete(reminderMail).where(row).run();
+        return null;
+      }
+      const { subject, body } = message;
+      tx.update(reminderMail).set({ subject, body }).where(row).run();
+      for (const key of message.marks)
+        tx.insert(reminderMark).values({ key, mailId: mail.id }).run();
+      return { ...mail, subject, body };
+    },
+    { behavior: "immediate" },
+  );
 
 const schedule = (db: Db, timestamp: number, url: string) => {
   const today = berlinDay(timestamp);
@@ -87,7 +97,6 @@ const schedule = (db: Db, timestamp: number, url: string) => {
       tx.delete(reminderMail)
         .where(and(inArray(reminderMail.status, ["failed", "pending"]), expired(today)))
         .run();
-      dropRunReminders(tx, today, url);
       if (startRun(tx, "morgen", today)) {
         const { messages, suppressed } = morningMessages(tx, today, url);
         for (const shift of suppressed)
@@ -123,12 +132,16 @@ const send = async (
   mailer: Mailer,
   now: () => number,
   id: string,
+  url: string,
   signal?: AbortSignal,
 ) => {
   const timestamp = now();
-  const mail = db.select().from(reminderMail).where(eq(reminderMail.id, id)).get();
-  if (!mail || mail.period !== periodFor(mail.kind, berlinDay(timestamp))) return;
-  if (mail.status !== "pending" && mail.status !== "failed") return;
+  const today = berlinDay(timestamp);
+  const waiting = db.select().from(reminderMail).where(eq(reminderMail.id, id)).get();
+  if (!waiting || waiting.period !== periodFor(waiting.kind, today)) return;
+  if (waiting.status !== "pending" && waiting.status !== "failed") return;
+  const mail = refresh(db, waiting, today, url);
+  if (!mail) return;
   const envelope = { from: mailer.from, to: mailer.from };
   // Composition can fail before the envelope reaches the transport.
   const mime = await composeMail(
@@ -212,7 +225,7 @@ export const reminderQueue = (
     const candidates = schedule(db, now(), url);
     for (const { id } of candidates) {
       if (signal?.aborted) break;
-      await send(db, mailer, now, id, signal);
+      await send(db, mailer, now, id, url, signal);
     }
   };
 };
