@@ -124,10 +124,25 @@ bestätigt.
 Die Oberfläche liegt in `apps/web/src/fit`, `profile`, `ideas` und `givers`. Die Abläufe sind in
 `e2e/fit.spec.ts`, `e2e/pursue.spec.ts` und `e2e/proposals.spec.ts` abgedeckt.
 
+## Suchlauf
+
+Ein Assistent mit dem Recht **Suche** fragt mit `suchauftrag_lesen`, was fällig ist: Teile der Suche,
+**Quellen** und offene Neubewertungen. Am Ende meldet er mit `suchlauf_melden`, welche Teile er erledigt hat.
+Nur diese rücken weiter. Die Adresse jedes Programms ist automatisch eine Quelle seines Gebers, auch nach
+einem Neustart. Seiten der DSEE und von Reflecta stehen immer auf **aus** und werden von Hand geprüft.
+
+Gefundene Änderungen an einem Programm sind **Änderungsvorschläge**. Erst wenn ein Mensch sie in der App
+annimmt, ändert sich das Programm. Akten bleiben unverändert. Ein ausgebliebener Lauf, geänderte Fristen und
+weitere Vorschläge stehen in der Morgenmail oder der Wochenmail. Pausiert ist nichts fällig.
+
+Die Regeln für Rhythmus und Fälligkeit liegen in `packages/foerderung/src/search.ts`, alles Weitere in
+`apps/server/src/suche`. Die Routen unter `/api/suche` sind nur mit Anmeldung erreichbar.
+
 ## MCP-Zugänge
 
 Öffne in der App **Zugänge**, gib dem Zugang einen Namen und wähle das passende Recht.
-**Suche** kann Treffer lesen und anlegen. **Schreiben** kann zusätzlich Akten lesen,
+**Suche** kann Treffer lesen und anlegen und den Suchlauf ausführen (`suchauftrag_lesen`, `quellen_melden`,
+`aenderung_vorschlagen`, `neubewertung_vorschlagen`, `suchlauf_melden`). **Schreiben** kann zusätzlich Akten lesen,
 Aktenangaben ändern und Notizen anhängen. Dubletten bestätigen sowie Entscheidungen,
 Freigaben und Versand bleiben in der App.
 
