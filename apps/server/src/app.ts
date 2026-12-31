@@ -1,11 +1,13 @@
 import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { checkSetupCode } from "@speicherstadt/auth-security/setup-code";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
 import { acceptInput, accounts, inviteToken, setupInput } from "./accounts.ts";
+import { type ApiEnv, data } from "./api-input.ts";
 import { createAuth } from "./auth/auth.ts";
 import type { Db } from "./db/open.ts";
+import { fundingApi } from "./funding-api.ts";
 import { serveWeb } from "./web.ts";
 
 const publicRoutes = new Set([
@@ -29,7 +31,6 @@ const authRoutes = new Set([
   "POST /auth/passkey/delete-passkey",
 ]);
 
-type ApiEnv = { Variables: { actor: string } };
 type Options = {
   db: Db;
   url: string;
@@ -38,11 +39,6 @@ type Options = {
   setupCode?: string | undefined;
   now?: () => number;
   rateLimit?: boolean;
-};
-
-const data = async <T>(c: Context, schema: z.ZodType<T>) => {
-  const result = schema.safeParse(await c.req.json().catch(() => undefined));
-  return result.success ? result.data : null;
 };
 
 const accountsApi = (service: ReturnType<typeof accounts>, setupCode: string | undefined) => {
@@ -110,6 +106,7 @@ export const createApp = (options: Options) => {
     return authRoutes.has(route) ? auth.handler(c.req.raw) : c.notFound();
   });
   api.route("/", accountsApi(accounts(db, now), setupCode));
+  api.route("/", fundingApi(db, now));
 
   const app = new Hono();
   app.onError((error, c) => {

@@ -3,12 +3,18 @@ import { akteStatuses, type Item, transition, trefferStatuses } from "./status.t
 
 describe("status transitions", () => {
   it.each([
-    { item: "Treffer", statuses: trefferStatuses, allowed: ["neu:verfolgt", "neu:abgelehnt"] },
+    {
+      item: "Treffer",
+      statuses: trefferStatuses,
+      allowed: ["neu:verfolgt", "neu:abgelehnt", "abgelehnt:neu"],
+    },
     {
       item: "Akte",
       statuses: akteStatuses,
       allowed: [
         "entwurf:eingereicht",
+        "entwurf:verworfen",
+        "verworfen:entwurf",
         "eingereicht:bewilligt",
         "eingereicht:abgelehnt",
         "bewilligt:abgeschlossen",

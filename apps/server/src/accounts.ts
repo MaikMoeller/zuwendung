@@ -5,7 +5,8 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { account, user } from "./db/auth-schema.ts";
 import type { Db } from "./db/open.ts";
-import { club, invitation, protocol } from "./db/schema.ts";
+import { club, invitation } from "./db/schema.ts";
+import { findActor, log } from "./protocol.ts";
 
 const label = z.string().trim().min(1).max(120);
 const enrollment = z.object({
@@ -50,22 +51,6 @@ const insertUser = (db: Write, input: AuthInput, hashed: string, date: Date) => 
     .run();
   return id;
 };
-
-type Actor = { id: string; name: string };
-const log = (db: Write, actor: Actor, timestamp: number, action: string, subject: string) =>
-  db
-    .insert(protocol)
-    .values({
-      id: randomUUID(),
-      actor: actor.id,
-      actorName: actor.name,
-      timestamp,
-      action,
-      subject,
-    })
-    .run();
-const findActor = (db: Pick<Db, "select">, id: string) =>
-  db.select({ id: user.id, name: user.name }).from(user).where(eq(user.id, id)).get();
 
 export const accounts = (db: Db, now: () => number) => {
   const clubInfo = () => db.select({ name: club.name }).from(club).get();

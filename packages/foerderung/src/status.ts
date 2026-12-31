@@ -2,14 +2,15 @@ const transitions = {
   Treffer: {
     neu: ["verfolgt", "abgelehnt"],
     verfolgt: [],
-    abgelehnt: [],
+    abgelehnt: ["neu"],
   },
   Akte: {
-    entwurf: ["eingereicht"],
+    entwurf: ["eingereicht", "verworfen"],
     eingereicht: ["bewilligt", "abgelehnt"],
     bewilligt: ["abgeschlossen"],
     abgelehnt: [],
     abgeschlossen: [],
+    verworfen: ["entwurf"],
   },
 } as const;
 
@@ -22,6 +23,7 @@ export const akteStatuses = [
   "bewilligt",
   "abgelehnt",
   "abgeschlossen",
+  "verworfen",
 ] as const;
 
 export const transition = (item: Item, from: string, to: string) => {
@@ -30,3 +32,5 @@ export const transition = (item: Item, from: string, to: string) => {
     ? { ok: true as const, status: to }
     : { ok: false as const, reason: "invalid_transition" };
 };
+
+export * from "./fields.ts";

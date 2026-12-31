@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/solid-router";
-import { createSignal } from "solid-js";
-import { auth } from "../api.ts";
+import { createFileRoute, Link } from "@tanstack/solid-router";
+import { createSignal, Show } from "solid-js";
+import { api, auth } from "../api.ts";
 import { Credentials, ErrorMessage } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 
 const SignIn = () => {
+  const setup = Route.useLoaderData();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
   const run = async (signIn: () => Promise<{ error: unknown }>) => {
@@ -50,7 +51,19 @@ const SignIn = () => {
           {m.sign_in_passkey()}
         </button>
       </form>
+      <Show when={!setup().configured}>
+        <p>
+          <Link to="/einrichtung">{m.setup()}</Link>
+        </p>
+      </Show>
     </section>
   );
 };
-export const Route = createFileRoute("/anmelden")({ component: SignIn });
+export const Route = createFileRoute("/anmelden")({
+  component: SignIn,
+  loader: async () => {
+    const result = await api<{ configured: boolean }>("/setup");
+    if (!result.ok) throw new Error("Setup unavailable");
+    return result.data;
+  },
+});

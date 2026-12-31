@@ -33,6 +33,8 @@ const Shell = () => {
               <Link to="/" activeOptions={{ exact: true }}>
                 {m.home()}
               </Link>
+              <Link to="/treffer">{m.leads()}</Link>
+              <Link to="/akten">{m.cases()}</Link>
               <Link to="/personen">{m.members()}</Link>
               <button type="button" onClick={signOut}>
                 {m.sign_out()}
@@ -74,10 +76,13 @@ export const Route = createRootRoute({
     const result = await api<Session>("/session");
     if (!result.ok && result.status !== 401) throw new Error("Session unavailable");
     const session = result.ok ? result.data : null;
-    if (session || !["/", "/personen"].includes(location.pathname.replace(/\/$/, "") || "/"))
+    if (
+      session ||
+      ["/anmelden", "/einrichtung", "/einladung", "/rechtliches"].includes(
+        location.pathname.replace(/\/$/, ""),
+      )
+    )
       return { session };
-    const setup = await api<{ configured: boolean }>("/setup");
-    if (!setup.ok) throw new Error("Setup unavailable");
-    throw redirect({ to: setup.data.configured ? "/anmelden" : "/einrichtung" });
+    throw redirect({ to: "/anmelden" });
   },
 });
