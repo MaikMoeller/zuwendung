@@ -17,9 +17,11 @@ const euro = (cents: number) => {
 const wrap = (line: string, widthOf: (character: string) => number, max: number) => {
   const characters = [...line];
   const parts: string[] = [];
-  // let: track the current line, its last space and its width in one pass over long texts.
+  // let: first character of the current line, moved in one pass over long texts.
   let start = 0;
+  // let: last space seen, the preferred place to break.
   let space = -1;
+  // let: running width, so long texts are not measured again for every character.
   let width = 0;
   for (const [index, character] of characters.entries()) {
     if (character === " ") space = index;
