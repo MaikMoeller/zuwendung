@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, untrack } from "solid-js";
 import type { ProfileField } from "../../../../packages/foerderung/src/fit.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -23,7 +23,7 @@ export const FieldEntry = (props: { work: Work; field: FieldState }) => {
   const [lapsed, setLapsed] = createSignal(false);
   const name = () => fieldLabels[props.field.field]();
   const path = () => `/profil/felder/${props.field.field}`;
-  const form = createTracked(props.work, fieldLabels[props.field.field](), {
+  const form = createTracked(props.work, untrack(name), {
     text: { label: m.profile_text(), stored: () => props.field.text },
   });
   const save = async (event: SubmitEvent) => {
