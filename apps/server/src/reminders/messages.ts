@@ -1,5 +1,5 @@
 import { calendarDays, combineShifts, plusThreeMonths, reminderStage } from "@zuwendung/foerderung";
-import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { user } from "../db/auth-schema.ts";
 import { deadlineEntry, deadlineShift, reminderMark } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
@@ -12,7 +12,14 @@ const text = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").tr
 const link = (url: string, type: "akten" | "treffer", id: string) =>
   `${url}/${type}/${encodeURIComponent(id)}`;
 const title = (row: Pick<OpenRow, "title">) => text(row.title ?? "Antragsfrist");
-const date = (value: string | null) => value ?? "unklar";
+const date = (value: string | null) => value?.split("-").reverse().join(".") ?? "unklar";
+const remaining = (today: string, due: string) => {
+  const days = calendarDays(today, due);
+  if (days === 0) return "heute";
+  if (days === 1) return "morgen";
+  if (days === -1) return "seit gestern abgelaufen";
+  return days > 0 ? `noch ${days} Tage` : `seit ${-days} Tagen abgelaufen`;
+};
 const person = (row: Pick<OpenRow, "assignee">) => text(row.assignee?.name ?? "Nicht zugeordnet");
 
 const lineFor = (
@@ -20,7 +27,7 @@ const lineFor = (
   today: string,
   url: string,
 ) =>
-  `${title(row)} · ${text(row.akteName)} · ${row.due} · ${calendarDays(today, row.due ?? today)} Tage · ${link(url, "akten", row.akteId)}`;
+  `${title(row)} · ${text(row.akteName)} · ${date(row.due)} · ${remaining(today, row.due ?? today)} · ${link(url, "akten", row.akteId)}`;
 
 const pendingShifts = (db: ReadDb) =>
   db
@@ -50,6 +57,11 @@ const pendingShifts = (db: ReadDb) =>
     .where(
       and(
         ne(akte.status, "verworfen"),
+        // Closed entries no longer remind, so their earlier date changes stay silent too.
+        or(
+          and(eq(deadlineShift.kind, "antragsfrist"), eq(akte.status, "entwurf")),
+          and(isNotNull(deadlineEntry.id), isNull(deadlineEntry.doneAt)),
+        ),
         isNull(deadlineShift.mailId),
         eq(deadlineShift.suppressed, false),
       ),

@@ -2,7 +2,13 @@ import { addDays } from "@zuwendung/foerderung";
 import { expect, it, vi } from "vitest";
 import { type Delivery, type Mailer, smtpMailer } from "../application/mail.ts";
 import { smtpTestServer } from "../application/smtp-test.ts";
-import { deadlineEntry, reminderMail, reminderMark, reminderRun } from "../db/deadline-schema.ts";
+import {
+  deadlineEntry,
+  deadlineShift,
+  reminderMail,
+  reminderMark,
+  reminderRun,
+} from "../db/deadline-schema.ts";
 import { openDatabase } from "../db/open.ts";
 import { akte, treffer } from "../db/schema.ts";
 import { changeDeadline, createDeadline } from "../deadlines/service.ts";
@@ -69,7 +75,7 @@ it("delivers each stage once, skips missed stages, and picks up entries created 
   expect(f.morning()).toHaveLength(5);
   f.day("2027-02-10");
   await tick();
-  expect(f.morning().at(-1)?.body).toContain("Verspätet · Testakte · 2027-02-03 · -7 Tage");
+  expect(f.morning().at(-1)?.body).toContain("Verspätet · Testakte · 03.02.2027 · seit 7 Tagen abgelaufen");
   f.day("2027-02-11");
   await tick();
   expect(f.morning()).toHaveLength(6);
@@ -138,7 +144,7 @@ it("consolidates changes, suppresses round trips and starts stages again for a n
   ).toHaveProperty("entry");
   f.day("2027-01-06");
   await tick();
-  expect(f.morning().at(-1)?.body).toContain("Verschoben: 2027-01-10 → 2027-01-12");
+  expect(f.morning().at(-1)?.body).toContain("Verschoben: 10.01.2027 → 12.01.2027");
   expect(f.morning().at(-1)?.body).not.toContain("Testaufgabe");
   expect(f.db.select().from(reminderMark).all()).toHaveLength(2);
   expect(change("u", "a", id, { ...fields, version: 3, due: "2027-01-13" })).toHaveProperty(
@@ -150,9 +156,63 @@ it("consolidates changes, suppresses round trips and starts stages again for a n
   expect(change("u", "a", "Testaufgabe", { ...task, version: 3 })).toHaveProperty("entry");
   f.day("2027-01-07");
   await tick();
-  expect(f.morning().at(-1)?.body).toContain("Verschoben: 2027-02-03 → unklar");
+  expect(f.morning().at(-1)?.body).toContain("Verschoben: 03.02.2027 → unklar");
   expect(f.morning().at(-1)?.body).not.toContain("Testfrist");
   expect(f.db.select().from(reminderMark).all()).toHaveLength(2);
+});
+
+it("reports shifts only while the entry is open and the application is a draft", async () => {
+  const f = fixture();
+  using sqlite = f.sqlite;
+  const change = changeDeadline(f.db, f.now);
+  for (const id of ["Offen", "Erledigt", "Entfernt"]) {
+    f.insert(id, "2027-05-01");
+    const fields = { version: 1, title: id, note: "", assigneeId: null, due: "2027-05-02" };
+    expect(change("u", "a", id, fields)).toHaveProperty("entry");
+  }
+  sqlite.run("UPDATE deadline_entry SET done_at = 1, done_by = 'Testperson' WHERE id = 'Erledigt'");
+  sqlite.run("DELETE FROM deadline_entry WHERE id = 'Entfernt'");
+  f.db
+    .insert(akte)
+    .values([
+      { id: "draft", name: "Entwurfsakte" },
+      { id: "sent", name: "Eingereichte Akte", status: "eingereicht" },
+    ])
+    .run();
+  f.db
+    .insert(deadlineShift)
+    .values(
+      ["draft", "sent"].map((id) => ({
+        key: `application:${id}`,
+        akteId: id,
+        kind: "antragsfrist" as const,
+        oldDue: "2027-05-01",
+        newDue: null,
+      })),
+    )
+    .run();
+  await f.queue()();
+  expect(f.morning()).toHaveLength(1);
+  expect(f.morning()[0]?.subject).toBe("Nicht zugeordnet: 2 Fristen");
+  expect(f.morning()[0]?.body).toContain("Offen · Testakte · 02.05.2027");
+  expect(f.morning()[0]?.body).toContain("Antragsfrist · Entwurfsakte · unklar");
+  expect(f.morning()[0]?.body).not.toMatch(/Erledigt|Entfernt|Eingereichte/);
+});
+
+it("describes the remaining days in words", async () => {
+  const f = fixture();
+  using _sqlite = f.sqlite;
+  for (const due of ["2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"])
+    f.insert(due, due);
+  await f.queue()();
+  const body = f.morning()[0]?.body.split("\n") ?? [];
+  expect(body.map((line) => line.split(" · ")[3])).toEqual([
+    "seit 2 Tagen abgelaufen",
+    "seit gestern abgelaufen",
+    "heute",
+    "morgen",
+    "noch 2 Tage",
+  ]);
 });
 
 it("retries after 15 minutes then releases a failed daily message and its shifts next day", async () => {
@@ -179,13 +239,13 @@ it("retries after 15 minutes then releases a failed daily message and its shifts
   expect(f.mailer.deliver).toHaveBeenCalledTimes(2);
   const failed = f.morning()[0];
   expect(failed?.status).toBe("failed");
-  expect(failed?.body).toContain("Verschoben: 2027-01-05 → 2027-01-06");
+  expect(failed?.body).toContain("Verschoben: 05.01.2027 → 06.01.2027");
   result.status = "sent";
   f.day("2027-01-06");
   await f.queue()();
   expect(f.morning()).toHaveLength(1);
   expect(f.morning()[0]).toMatchObject({ status: "sent", period: "2027-01-06" });
-  expect(f.morning()[0]?.body).toContain("Verschoben: 2027-01-05 → 2027-01-06");
+  expect(f.morning()[0]?.body).toContain("Verschoben: 05.01.2027 → 06.01.2027");
   expect(f.mailer.deliver).toHaveBeenCalledTimes(3);
 });
 
@@ -315,7 +375,7 @@ it("catches up the weekly mail, uses the horizon, and reports each new lead only
       .all()
       .filter(({ kind }) => kind === "woche");
   expect(weekly()).toHaveLength(1);
-  expect(weekly()[0]?.body).toContain("Neuer Testtreffer · Frist: 2028-01-01");
+  expect(weekly()[0]?.body).toContain("Neuer Testtreffer · Frist: 01.01.2028");
   expect(weekly()[0]?.body).toContain("Monatsende");
   expect(weekly()[0]?.body).not.toMatch(/Außerhalb|Nur Aufgabe/);
   f.sqlite.run("DELETE FROM deadline_entry");
