@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/dist
+**/.tanstack
+**/paraglide
+**/*.gen.ts
+!apps/server/src/db/migrations.gen.ts
+**/.env*
+**/zuwendung.env
+**/data
+test-results
+playwright-report
+*.log
