@@ -101,7 +101,9 @@ function program(
   if (bereiche.length && !filter.bereiche.some((key) => bereiche.includes(key))) return null;
 
   const titel = richText(xml, "title");
-  const zusammenfassung = richText(xml, "summary") || richText(xml, "teaserText");
+  const haupttext = richText(xml, "bodyText");
+  const zusammenfassung = richText(xml, "summary") || richText(xml, "teaserText") || haupttext;
+  const antragsstatus = richText(xml, "header");
   const antragsberechtigung = richText(xml, "regulatoryFWork");
   const frist = richText(xml, "procInfluence");
   const urls = externalLinks(xml, links);
@@ -112,7 +114,8 @@ function program(
       antragsberechtigung,
       frist,
       expiration,
-      richText(xml, "bodyText"),
+      haupttext,
+      antragsstatus,
       gebiete,
       berechtigte,
       bereiche,
@@ -125,6 +128,7 @@ function program(
     hash: digest,
     titel: excerpt(titel, 180),
     zusammenfassung: excerpt(zusammenfassung, 240),
+    antragsstatus: excerpt(antragsstatus, 160),
     antragsberechtigung: excerpt(antragsberechtigung, 200),
     frist: excerpt(frist, 160),
     gebiete: gebiete.length ? gebiete : unknown,

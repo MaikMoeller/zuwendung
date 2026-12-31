@@ -166,3 +166,22 @@ test("requires a state folder outside checkouts, including worktrees and links i
   );
   expect(await recordHash(folder, "../../outside", hash("test"))).toEqual({ value: undefined });
 });
+
+test("shows the application status and falls back to the main text without a summary", async () => {
+  const text = (name: string, value: string) =>
+    `<property name="gsb:${name}" type="RichText"><text>&lt;![CDATA[&lt;p&gt;${value}&lt;/p&gt;]]&gt;</text></property>`;
+  const load = async (extra: string) => {
+    const xml = program("Eins", "").replace("</document>", `${extra}</document>`);
+    const result = await listExport(makeZip([[path("Bund", "eins"), xml]]), folder, filter, time);
+    return result.value?.[0];
+  };
+  const open = await load(text("bodyText", "Nur im Haupttext"));
+  expect(open).toMatchObject({ zusammenfassung: "Nur im Haupttext", antragsstatus: "unklar" });
+  const closed = await load(
+    text("bodyText", "Nur im Haupttext") + text("header", "Antragstellung nicht mehr möglich"),
+  );
+  expect(closed?.antragsstatus).toBe("Antragstellung nicht mehr möglich");
+  expect(closed?.hash).not.toBe(open?.hash);
+  const short = await load(text("bodyText", "Lang") + text("summary", "Kurz"));
+  expect(short?.zusammenfassung).toBe("Kurz");
+});
