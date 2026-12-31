@@ -1,92 +1,20 @@
-import { randomBytes } from "node:crypto";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import {
+  addText,
+  approve,
+  chooseWay,
+  createCase,
+  mails,
+  openApplication,
+  pdf,
+  press,
+  section,
+  send,
+  setUp,
+  waiveCosts,
+  writeCover,
+} from "./application-steps.ts";
 import { axe } from "./axe.ts";
-
-const api = "http://127.0.0.1:28210";
-const headers = { origin: "http://localhost:5188" };
-
-const setUp = async (page: Page) => {
-  expect((await page.request.post(`${api}/__e2e/reset`)).status()).toBe(204);
-  await page.goto("/einrichtung");
-  await page.getByLabel("Name des Vereins").fill("Testverein Wiesenkreis");
-  await page.getByLabel("Einrichtungscode").fill(process.env.ZUWENDUNG_E2E_SETUP ?? "");
-  await page.getByLabel("Dein Name").fill("Testperson Alpha");
-  await page.getByLabel("E-Mail-Adresse").fill("alpha@example.invalid");
-  await page.getByLabel("Passwort", { exact: true }).fill(randomBytes(20).toString("base64"));
-  await page.getByRole("button", { name: "Verein einrichten" }).click();
-  await expect(page.getByRole("heading", { name: "Testverein Wiesenkreis" })).toBeVisible();
-};
-
-const createCase = async (page: Page, name: string) => {
-  const response = await page.request.post("/api/akten", {
-    headers,
-    data: {
-      name,
-      giver: "Beispielstiftung",
-      kind: "Stiftung",
-      sourceUrl: null,
-      checkedAt: null,
-      deadlineState: "unklar",
-      deadline: null,
-      amountState: "unklar",
-      amountFromCents: null,
-      amountToCents: null,
-      rationale: null,
-      notes: "",
-      status: "entwurf",
-    },
-  });
-  expect(response.status()).toBe(201);
-  const { row } = await response.json();
-  return String(row.id);
-};
-
-const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-
-const openApplication = async (page: Page, id: string) => {
-  await page.goto(`/akten/${id}`);
-  await page.getByRole("link", { name: "Antrag öffnen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Antrag:/ })).toBeVisible();
-};
-
-/** Presses a button and checks that the focus stays on it. */
-const press = async (button: Locator) => {
-  await button.click();
-  await expect(button).toBeFocused();
-};
-
-const addText = async (page: Page, heading: string, text: string) => {
-  const texts = section(page, "Antragstexte").getByRole("form", { name: "Neuer Text" });
-  await texts.getByLabel("Überschrift").fill(heading);
-  await texts.getByRole("textbox", { name: "Text", exact: true }).fill(text);
-  await press(texts.getByRole("button", { name: "Text hinzufügen" }));
-  await expect(page.getByRole("form", { name: heading, exact: true })).toBeVisible();
-  await expect(texts.getByLabel("Überschrift")).toHaveValue("");
-};
-
-const chooseWay = async (page: Page, way: "email" | "portal", target: string) => {
-  const form = section(page, "Weg der Einreichung");
-  await form.getByRole("combobox", { name: "Weg", exact: true }).selectOption(way);
-  await form.getByLabel(way === "email" ? "Empfänger" : "Adresse des Portals").fill(target);
-  await press(form.getByRole("button", { name: "Weg speichern" }));
-  await expect(form.getByRole("status")).toHaveText("Gespeichert.");
-};
-
-const writeCover = async (page: Page) => {
-  const cover = section(page, "Anschreiben");
-  await cover.getByLabel("Betreff").fill("Antrag Sommerwerkstatt");
-  await cover
-    .getByRole("textbox", { name: "Text der Nachricht" })
-    .fill("Guten Tag,\n\nanbei unser Antrag.");
-  await press(cover.getByRole("button", { name: "Anschreiben speichern" }));
-  await expect(cover.getByRole("status")).toHaveText("Gespeichert.");
-};
-
-const waiveCosts = async (page: Page) => {
-  const costs = section(page, "Kosten und Finanzierung");
-  await costs.getByRole("button", { name: "Kein Kostenplan nötig" }).click();
-  await expect(costs.getByText("Für diesen Antrag ist kein Kostenplan nötig.")).toBeVisible();
-};
 
 const writeCosts = async (page: Page) => {
   const costs = section(page, "Kosten und Finanzierung");
@@ -105,26 +33,6 @@ const writeCosts = async (page: Page) => {
   await press(costs.getByRole("button", { name: "Kostenplan speichern" }));
   await expect(costs.getByRole("status")).toHaveText("Gespeichert.");
 };
-
-const approve = async (page: Page) => {
-  const preview = section(page, "Vorschau und Freigabe");
-  await preview.getByRole("button", { name: "Diesen Stand freigeben" }).click();
-  await expect(preview.getByText(/^Freigegeben von Testperson Alpha/)).toBeVisible();
-};
-
-const send = async (page: Page) => {
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Antrag Sommerwerkstatt");
-    expect(dialog.message()).toContain("@example.invalid");
-    void dialog.accept();
-  });
-  await section(page, "Versand").getByRole("button", { name: "Antrag senden" }).click();
-};
-
-const mails = async (page: Page) =>
-  (await (await page.request.get(`${api}/__e2e/mails`)).json()).recipients as string[];
-
-const pdf = (note: string) => Buffer.from(`%PDF-1.4\n% ${note}\nstartxref\n0\n%%EOF\n`);
 
 const uploadDocument = async (page: Page) => {
   await page.getByRole("link", { name: "Vereinsunterlagen", exact: true }).click();
@@ -288,9 +196,16 @@ test("Unklarer Versand lässt sich klären", async ({ page }) => {
   await axe(page);
   page.once("dialog", (dialog) => void dialog.accept());
   await dispatch.getByRole("button", { name: "Ist nicht angekommen" }).click();
-  await expect(dispatch.getByText(/Der Versand ist gescheitert/).first()).toBeVisible();
+  await expect(dispatch.getByRole("status")).toContainText("ist nicht angekommen");
+  await expect(dispatch.getByText(/Es ging nichts raus/)).toHaveCount(0);
   await expect(dispatch.getByRole("button", { name: "Antrag senden" })).toBeVisible();
   await axe(page);
+
+  // A new version has not been sent yet, so it does not inherit the old result.
+  await addText(page, "Ablauf", "Zwei Nachmittage.");
+  await approve(page);
+  await expect(dispatch.getByRole("button", { name: "Antrag senden" })).toBeEnabled();
+  await expect(dispatch.getByText(/nicht angekommen|gescheitert/)).toHaveCount(0);
 });
 
 test("Paket für ein Portal kopieren und einreichen", async ({ page, context }) => {

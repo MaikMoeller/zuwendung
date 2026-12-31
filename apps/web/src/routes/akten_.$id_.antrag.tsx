@@ -20,7 +20,7 @@ const readPacket = async (path: string) => {
   throw new Error("Application unavailable");
 };
 
-const load = async (id: string) => {
+const loadOnce = async (id: string) => {
   const base = `/akten/${encodeURIComponent(id)}`;
   const [record, draft] = await Promise.all([
     read<{ row: Case }>(base),
@@ -34,6 +34,20 @@ const load = async (id: string) => {
     editable ? read<{ files: FileInfo[] }>("/vereinsunterlagen") : null,
   ]);
   return { name: record.row.name, draft, preview, packet, library: library?.files ?? [] };
+};
+
+type State = Awaited<ReturnType<typeof loadOnce>>;
+/** Someone may change or approve the draft between the requests. */
+const matches = ({ draft, preview, packet }: State) =>
+  (!preview || preview.version === draft.version) &&
+  (draft.submission?.status === "sent" || draft.approval?.id === packet?.approval.id);
+
+const load = async (id: string, attempts = 3): Promise<State> => {
+  const state = await loadOnce(id);
+  if (matches(state)) return state;
+  if (attempts > 1) return load(id, attempts - 1);
+  // Show the draft, but offer nothing to send that does not belong to it.
+  return { ...state, draft: { ...state.draft, approval: null }, packet: null };
 };
 
 const Application = () => {

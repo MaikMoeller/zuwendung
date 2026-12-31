@@ -6,6 +6,7 @@ import { eurosLabel, germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField } from "./field.ts";
+import { FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft, Totals } from "./types.ts";
 
@@ -84,16 +85,23 @@ const parse = (rows: Row[]) => {
     : null;
 };
 
+const rowText = ({ kind, label, amount }: Row) => {
+  const cents = euroToCents(amount);
+  return `${costLabel[kind]()}: ${label.trim()}, ${cents === null ? amount : eurosLabel(cents)}`;
+};
+const sameRows = (first: Row[], second: Row[]) =>
+  JSON.stringify(first.map(rowText)) === JSON.stringify(second.map(rowText));
+
 export const CostSection = (props: { app: App; draft: Draft }) => {
   const action = createChange(props.app);
-  const rows = createField<Row[]>(() =>
+  const stored = (): Row[] =>
     props.draft.cost.items.map((item, index) => ({
       key: String(index),
       kind: item.kind,
       label: item.label,
       amount: germanEuros(item.cents),
-    })),
-  );
+    }));
+  const rows = props.app.inputs.track(createField(stored, sameRows));
   const state = { added: 0 };
   const add = () => {
     const key = `new-${++state.added}`;
@@ -114,7 +122,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
       action.setNotice("");
       return void action.setError(m.cost_error());
     }
-    if (await action.change("/kostenplan", "PUT", { items })) rows.settle(sent);
+    if (await action.change("/kostenplan", "PUT", { items }, rows)) rows.settle(sent);
   };
   const totals = () => {
     const items = parse(rows.value());
@@ -137,6 +145,16 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
         <Show when={rows.value().length ? totals() : null}>
           {(sum) => <TotalsText totals={sum()} />}
         </Show>
+        <FormState
+          focusId="kostenplan"
+          entries={[
+            {
+              label: m.cost_title(),
+              field: rows,
+              stored: () => stored().map(rowText).join("\n"),
+            },
+          ]}
+        />
         <div class="record-actions">
           <button type="button" id="cost-add" onClick={add}>
             {m.cost_add()}

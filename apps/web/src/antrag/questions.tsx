@@ -3,6 +3,7 @@ import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField } from "./field.ts";
+import { FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft } from "./types.ts";
 
@@ -16,14 +17,14 @@ const statusLabel = {
 
 const QuestionEntry = (props: { app: App; question: Question }) => {
   const action = createChange(props.app);
-  const answer = createField(() => props.question.answer);
+  const answer = props.app.inputs.track(createField(() => props.question.answer));
   const headingId = () => `question-${props.question.id}`;
   const resolve = async (event: SubmitEvent) => {
     event.preventDefault();
     const status = event.submitter?.getAttribute("value");
     const sent = answer.value();
     const path = `/fragen/${encodeURIComponent(props.question.id)}`;
-    if (!(await action.change(path, "PUT", { status, answer: sent }))) return;
+    if (!(await action.change(path, "PUT", { status, answer: sent }, answer))) return;
     answer.settle(sent);
     focus(headingId());
   };
@@ -44,6 +45,12 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
             onInput={(event) => answer.set(event.currentTarget.value)}
           />
         </label>
+        <FormState
+          focusId={headingId()}
+          entries={[
+            { label: m.question_answer(), field: answer, stored: () => props.question.answer },
+          ]}
+        />
         <div class="record-actions">
           <button type="submit" value="beantwortet" aria-disabled={busyState(action)}>
             {m.question_answer_save()}
@@ -60,7 +67,7 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
 
 export const QuestionsSection = (props: { app: App; draft: Draft }) => {
   const action = createChange(props.app);
-  const question = createField(() => "");
+  const question = props.app.inputs.track(createField(() => ""));
   const ask = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = question.value();
@@ -86,6 +93,10 @@ export const QuestionsSection = (props: { app: App; draft: Draft }) => {
             onInput={(event) => question.set(event.currentTarget.value)}
           />
         </label>
+        <FormState
+          focusId="fragen"
+          entries={[{ label: m.question_new(), field: question, stored: () => "" }]}
+        />
         <button type="submit" aria-disabled={busyState(action)}>
           {m.question_add()}
         </button>

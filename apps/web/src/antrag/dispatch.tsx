@@ -4,7 +4,7 @@ import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, applicationError, createAction } from "./action.ts";
+import { type App, applicationError, blocked, createAction } from "./action.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft, Packet, Submission } from "./types.ts";
 
@@ -35,36 +35,45 @@ const Sent = (props: { submission: Submission; recipient: string }) => (
   </>
 );
 
-const createDispatch = (app: App) => {
+const outcome = ({ status, resolvedBy }: Submission) =>
+  ({
+    sent: m.delivery_sent,
+    sending: m.delivery_sending,
+    uncertain: m.delivery_uncertain,
+    // A person settled this one, so the app cannot claim that nothing went out.
+    failed: resolvedBy ? m.delivery_not_arrived : m.delivery_failed,
+  })[status]();
+const stateOf = (submission: Submission | null) => `${submission?.id} ${submission?.status}`;
+
+const createDispatch = (app: App, submission: () => Submission | null) => {
   const router = useRouter();
   const action = createAction();
+  const changed = async (before: string) => {
+    const draft = await api<Draft>(app.base);
+    return draft.ok && stateOf(draft.data.submission) !== before ? draft.data.submission : null;
+  };
   const post = (path: string, body: object, pending: string) =>
     action.run(async () => {
       action.setNotice(pending);
+      const before = stateOf(submission());
       const result = await api<{ submission: Submission }>(`${app.base}${path}`, "POST", body);
-      // A lost connection leaves the outcome open, so always show the stored state.
+      // A lost connection leaves the outcome open, so ask for the stored state.
+      const latest = result.ok ? result.data.submission : await changed(before);
       await router.invalidate();
       action.setNotice("");
       focus("versand");
-      if (!result.ok) {
+      if (!result.ok && !latest) {
         action.setError(applicationError(result.error));
         return false;
       }
-      const { status } = result.data.submission;
-      action.setNotice(
-        status === "sent"
-          ? m.delivery_sent()
-          : status === "failed"
-            ? m.delivery_failed()
-            : m.delivery_uncertain(),
-      );
+      if (latest) action.setNotice(outcome(latest));
       return true;
     });
   return { action, post, reload: () => router.invalidate() };
 };
 
 export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet | null }) => {
-  const { action, post, reload } = createDispatch(props.app);
+  const { action, post, reload } = createDispatch(props.app, () => props.draft.submission);
   const submission = () => props.draft.submission;
   const status = () => submission()?.status;
   const way = () => {
@@ -75,7 +84,22 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
     props.draft.status === "entwurf" &&
     props.draft.mailEnabled &&
     (!status() || status() === "failed");
+  // An older attempt says nothing about a version that was approved later.
+  const failure = () => {
+    const attempt = submission();
+    return attempt?.status === "failed" && attempt.snapshotId === props.draft.approval?.id
+      ? attempt
+      : null;
+  };
+  const messages = {
+    error: action.error,
+    notice: () => (status() === "failed" && !failure() && !action.busy() ? "" : action.notice()),
+  };
   const send = () => {
+    if (blocked(props.app)) {
+      action.setNotice("");
+      return void action.setError(m.unsaved_block());
+    }
     const packet = props.packet;
     const mail = packet?.way?.kind === "email" ? packet.way : undefined;
     if (!packet || !mail) {
@@ -121,23 +145,26 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
           </button>
         </div>
       </Show>
-      <Show when={status() === "failed"}>
-        <p class="error">{m.delivery_failed()}</p>
-      </Show>
+      <Show when={failure()}>{(attempt) => <p class="error">{outcome(attempt())}</p>}</Show>
       <Show when={sendable()}>
         <Show when={!props.draft.approval}>
           <p>{m.send_needs_approval()}</p>
         </Show>
+        <Show when={props.draft.approval && props.app.inputs.unsaved()}>
+          <p>{m.unsaved_block()}</p>
+        </Show>
         <button
           type="button"
           class="primary"
-          aria-disabled={action.busy() || !props.draft.approval ? "true" : "false"}
+          aria-disabled={
+            action.busy() || blocked(props.app) || !props.draft.approval ? "true" : "false"
+          }
           onClick={send}
         >
           {m.send_application()}
         </button>
       </Show>
-      <Messages action={action} />
+      <Messages action={messages} />
     </Section>
   );
 };

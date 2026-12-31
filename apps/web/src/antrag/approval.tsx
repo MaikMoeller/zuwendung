@@ -4,15 +4,17 @@ import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, applicationError, createAction } from "./action.ts";
+import { type App, applicationError, blocked, createAction } from "./action.ts";
 import { Contents } from "./contents.tsx";
+import { UnsavedNotice } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
-import type { Draft, Preview } from "./types.ts";
+import type { Draft, Packet, Preview } from "./types.ts";
 
 export const ApprovalSection = (props: {
   app: App;
   draft: Draft;
   preview: Preview;
+  packet: Packet | null;
   lost: boolean;
   approved: () => void;
 }) => {
@@ -33,22 +35,30 @@ export const ApprovalSection = (props: {
       return true;
     });
   const approve = () => {
+    if (blocked(props.app)) {
+      action.setNotice("");
+      return void action.setError(m.unsaved_block());
+    }
     if (props.preview.openPoints.length) {
       action.setNotice("");
       return void action.setError(m.open_points_error());
     }
     void send("POST", props.preview.checksum, m.approval_saved());
   };
-  const pdfHref = () =>
-    `/api${props.app.base}/vorschau/pdf?checksum=${encodeURIComponent(props.preview.checksum)}`;
+  // Once approved, show exactly the stored version that will be sent.
+  const approved = () => (props.draft.approval ? props.packet : null);
+  const view = () => approved() ?? props.preview;
+  const checksum = () => `?checksum=${encodeURIComponent(view().checksum)}`;
+  const path = () => `/api${props.app.base}${approved() ? "/paket" : "/vorschau"}/pdf`;
+  const filePath = (id: string) =>
+    approved()
+      ? `/api${props.app.base}/paket/dateien/${encodeURIComponent(id)}${checksum()}`
+      : `/api${props.app.base}/dateien/${encodeURIComponent(id)}`;
   return (
     <Section id="vorschau" title={m.preview_title()}>
       <p class="hint">{m.preview_hint()}</p>
-      <Contents
-        view={props.preview}
-        pdfHref={pdfHref()}
-        fileHref={(id) => `/api${props.app.base}/dateien/${encodeURIComponent(id)}`}
-      />
+      <Contents view={view()} pdfHref={path() + checksum()} fileHref={filePath} />
+      <UnsavedNotice app={props.app} focusId="vorschau" />
       <Show
         when={props.draft.approval}
         fallback={
@@ -60,7 +70,11 @@ export const ApprovalSection = (props: {
             <button
               type="button"
               class="primary"
-              aria-disabled={action.busy() || props.preview.openPoints.length ? "true" : "false"}
+              aria-disabled={
+                action.busy() || blocked(props.app) || props.preview.openPoints.length
+                  ? "true"
+                  : "false"
+              }
               onClick={approve}
             >
               {m.approve_version()}

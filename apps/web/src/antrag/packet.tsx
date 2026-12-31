@@ -1,11 +1,11 @@
 import { useRouter } from "@tanstack/solid-router";
 import { createSignal, For, Show, untrack } from "solid-js";
-import { berlinDay } from "../../../../packages/foerderung/src/fields.ts";
+import { berlinDay, dayTimestamp } from "../../../../packages/foerderung/src/fields.ts";
 import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, applicationError, createAction } from "./action.ts";
+import { type App, applicationError, blocked, createAction } from "./action.ts";
 import { Contents, PortalLink } from "./contents.tsx";
 import { createField } from "./field.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
@@ -78,8 +78,11 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
   const reference = createField(() => "");
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    // Noon of the chosen day, but never later than now, even with a slightly fast clock.
-    const submittedAt = Math.min(Date.parse(`${day.value()}T12:00:00Z`), Date.now() - 60_000);
+    if (blocked(props.app)) {
+      action.setNotice("");
+      return void action.setError(m.unsaved_block());
+    }
+    const submittedAt = dayTimestamp(day.value(), Date.now());
     void action.run(async () => {
       const result = await api(`${props.app.base}/einreichen`, "POST", {
         checksum: props.checksum,

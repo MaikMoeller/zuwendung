@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
 import { api } from "../api.ts";
 import { m } from "../paraglide/messages.js";
+import type { Inputs } from "./field.ts";
 
 const errors: Record<string, () => string> = {
   stale_version: m.application_stale,
@@ -54,34 +55,58 @@ export type App = {
   base: string;
   version: () => number;
   revoked: () => void;
+  inputs: Inputs;
+  /** True while a change to the draft is on its way. */
+  changing: () => boolean;
+  setChanging: (step: 1 | -1) => void;
 };
+
+/** Approving or sending now would leave out what is typed or on its way. */
+export const blocked = (app: App) => app.changing() || app.inputs.unsaved();
 
 /** A change to the draft: sends the version, reloads and reports a lost approval. */
 export const createChange = (app: App) => {
   const router = useRouter();
   const action = createAction();
-  const change = (path: string, method: string, body: Record<string, unknown> | FormData = {}) =>
+  const send = async (path: string, method: string, body: Record<string, unknown> | FormData) => {
+    const version = app.version();
+    if (body instanceof FormData) body.set("version", String(version));
+    const result = await api<{ approvalRevoked: boolean }>(
+      `${app.base}${path}`,
+      method,
+      body instanceof FormData ? body : { ...body, version },
+    );
+    // Reload first: edited fields keep their values, everything else shows the current state.
+    if (!result.ok) {
+      if (result.status === 409) await router.invalidate();
+      const message = body instanceof FormData ? uploadError : applicationError;
+      action.setError(message(result.error));
+      return false;
+    }
+    await router.invalidate();
+    if (result.data.approvalRevoked) app.revoked();
+    action.setNotice(
+      result.data.approvalRevoked ? `${m.saved()} ${m.approval_revoked_notice()}` : m.saved(),
+    );
+    return true;
+  };
+  const change = (
+    path: string,
+    method: string,
+    body: Record<string, unknown> | FormData = {},
+    form?: { conflict: () => boolean },
+  ) =>
     action.run(async () => {
-      const version = app.version();
-      if (body instanceof FormData) body.set("version", String(version));
-      const result = await api<{ approvalRevoked: boolean }>(
-        `${app.base}${path}`,
-        method,
-        body instanceof FormData ? body : { ...body, version },
-      );
-      // Reload first: edited fields keep their values, everything else shows the current state.
-      if (!result.ok) {
-        if (result.status === 409) await router.invalidate();
-        const message = body instanceof FormData ? uploadError : applicationError;
-        action.setError(message(result.error));
+      if (form?.conflict()) {
+        action.setError(m.conflict_error());
         return false;
       }
-      await router.invalidate();
-      if (result.data.approvalRevoked) app.revoked();
-      action.setNotice(
-        result.data.approvalRevoked ? `${m.saved()} ${m.approval_revoked_notice()}` : m.saved(),
-      );
-      return true;
+      app.setChanging(1);
+      try {
+        return await send(path, method, body);
+      } finally {
+        app.setChanging(-1);
+      }
     });
   return { ...action, change };
 };

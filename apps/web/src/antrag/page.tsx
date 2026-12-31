@@ -6,6 +6,7 @@ import { ApprovalSection } from "./approval.tsx";
 import { Contents } from "./contents.tsx";
 import { CostSection } from "./costs.tsx";
 import { DispatchSection } from "./dispatch.tsx";
+import { createInputs } from "./field.ts";
 import { FilesSection } from "./files.tsx";
 import { OpenPoints } from "./open-points.tsx";
 import { PacketSection } from "./packet.tsx";
@@ -44,6 +45,7 @@ const Editor = (props: {
       app={props.app}
       draft={props.data.draft}
       preview={props.preview}
+      packet={props.data.packet}
       lost={props.lost}
       approved={props.approved}
     />
@@ -52,6 +54,7 @@ const Editor = (props: {
 
 export const ApplicationPage = (props: { akteId: string; data: ApplicationData }) => {
   const [lost, setLost] = createSignal(false);
+  const [changes, setChanges] = createSignal(0);
   const app: App = {
     get akteId() {
       return props.akteId;
@@ -61,6 +64,9 @@ export const ApplicationPage = (props: { akteId: string; data: ApplicationData }
     },
     version: () => props.data.draft.version,
     revoked: () => setLost(true),
+    inputs: createInputs(),
+    changing: () => changes() > 0,
+    setChanging: (step) => setChanges((current) => current + step),
   };
   const draft = () => props.data.draft;
   const byEmail = () =>

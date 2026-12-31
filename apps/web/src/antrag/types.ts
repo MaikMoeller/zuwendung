@@ -23,6 +23,9 @@ export type Approval = {
 };
 export type Submission = {
   id: string;
+  snapshotId: string;
+  /** Set when a person settled an unclear delivery */
+  resolvedBy: string | null;
   way: "email" | "portal" | "post";
   status: "sending" | "failed" | "uncertain" | "sent";
   actorName: string;

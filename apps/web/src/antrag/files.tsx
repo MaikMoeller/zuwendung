@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import { maxFileBytes } from "../../../../packages/foerderung/src/application.ts";
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
@@ -9,9 +9,37 @@ import { busyState, Messages, Section, sizeLabel, validLabel } from "./parts.tsx
 import type { Draft, FileInfo } from "./types.ts";
 
 export const accept = ".pdf,.jpg,.jpeg,.png,.docx,.xlsx";
+const fileInput = (form: HTMLFormElement) =>
+  form.querySelector<HTMLInputElement>('input[type="file"]');
 export const pickedFile = (form: HTMLFormElement) => {
-  const file = new FormData(form).get("file");
-  return file instanceof File && file.size > 0 && file.size <= maxFileBytes ? file : null;
+  const file = fileInput(form)?.files?.[0];
+  return file && file.size > 0 && file.size <= maxFileBytes ? file : null;
+};
+/** Empties the file input unless another file was picked during the upload. */
+export const clearPicked = (form: HTMLFormElement, sent: File) => {
+  const input = fileInput(form);
+  if (input?.files?.[0] !== sent) return false;
+  input.value = "";
+  return true;
+};
+
+/** A picked file counts as unsaved until it is uploaded. */
+const createPick = (app: App) => {
+  const [picked, setPicked] = createSignal<HTMLInputElement>();
+  app.inputs.track({
+    dirty: () => picked() !== undefined,
+    discard: () => {
+      const input = untrack(picked);
+      if (input) input.value = "";
+      setPicked(undefined);
+    },
+  });
+  return {
+    pick: (input: HTMLInputElement) => setPicked(input.files?.length ? input : undefined),
+    uploaded: (form: HTMLFormElement, file: File) => {
+      if (clearPicked(form, file)) setPicked(undefined);
+    },
+  };
 };
 
 const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) => void }) => (
@@ -33,7 +61,8 @@ const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) =
 
 export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[] }) => {
   const action = createChange(props.app);
-  const chosen = createField(() => "");
+  const chosen = props.app.inputs.track(createField(() => ""));
+  const { pick, uploaded } = createPick(props.app);
   const upload = async (event: SubmitEvent) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
@@ -44,7 +73,7 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
     }
     const data = new FormData();
     data.set("file", file);
-    if (await action.change("/dateien", "POST", data)) form.reset();
+    if (await action.change("/dateien", "POST", data)) uploaded(form, file);
   };
   const select = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -68,7 +97,14 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
       <form onSubmit={upload}>
         <label>
           {m.file_upload_label()}
-          <input type="file" name="file" accept={accept} required aria-describedby="file-hint" />
+          <input
+            type="file"
+            name="file"
+            accept={accept}
+            required
+            aria-describedby="file-hint"
+            onChange={(event) => pick(event.currentTarget)}
+          />
         </label>
         <p class="hint" id="file-hint">
           {m.file_hint()}

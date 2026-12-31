@@ -5,7 +5,7 @@ import { m } from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import type { Action } from "./action.ts";
 
-export const Messages = (props: { action: Action }) => (
+export const Messages = (props: { action: { error: () => string; notice: () => string } }) => (
   <>
     <ErrorMessage text={props.action.error()} />
     <p role="status">{props.action.notice()}</p>

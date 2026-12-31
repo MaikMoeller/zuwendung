@@ -1,9 +1,17 @@
 import { Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
-import { createField } from "./field.ts";
+import { createField, createForm } from "./field.ts";
+import { FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft } from "./types.ts";
+
+const wayLabels: Record<string, () => string> = {
+  email: m.way_email,
+  portal: m.way_portal,
+  post: m.way_post,
+};
+const wayLabel = (kind: string) => wayLabels[kind]?.() ?? "";
 
 export const WaySection = (props: { app: App; draft: Draft }) => {
   const action = createChange(props.app);
@@ -12,17 +20,25 @@ export const WaySection = (props: { app: App; draft: Draft }) => {
     const current = way();
     return current?.kind === "email" ? current : undefined;
   };
-  const kind = createField<string>(() => way()?.kind ?? "");
-  const recipient = createField(() => email()?.recipient ?? "");
-  const url = createField(() => {
-    const current = way();
-    return current?.kind === "portal" ? current.url : "";
-  });
+  const stored = {
+    kind: () => way()?.kind ?? "",
+    recipient: () => email()?.recipient ?? "",
+    url: () => {
+      const current = way();
+      return current?.kind === "portal" ? current.url : "";
+    },
+  };
+  const { track } = props.app.inputs;
+  const kind = track(createField<string>(stored.kind));
+  const recipient = track(createField(stored.recipient));
+  const url = track(createField(stored.url));
+  const form = createForm({ kind, recipient, url });
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    const sent = { kind: kind.value(), recipient: recipient.value(), url: url.value() };
+    const sent = form.values();
     // The cover letter belongs to the email way and is gone after the change.
-    if (email() && sent.kind !== "email" && !window.confirm(m.way_change_confirm())) return;
+    const leaving = email() && sent.kind !== "email" && !form.conflict();
+    if (leaving && !window.confirm(m.way_change_confirm())) return;
     const next =
       sent.kind === "email"
         ? {
@@ -36,10 +52,7 @@ export const WaySection = (props: { app: App; draft: Draft }) => {
           : sent.kind === "post"
             ? { kind: "post" }
             : null;
-    if (!(await action.change("/weg", "PUT", { way: next }))) return;
-    kind.settle(sent.kind);
-    recipient.settle(sent.recipient);
-    url.settle(sent.url);
+    if (await action.change("/weg", "PUT", { way: next }, form)) form.settle(sent);
   };
   return (
     <Section id="weg" title={m.way_title()}>
@@ -78,6 +91,14 @@ export const WaySection = (props: { app: App; draft: Draft }) => {
             />
           </label>
         </Show>
+        <FormState
+          focusId="weg"
+          entries={[
+            { label: m.way_label(), field: kind, stored: () => wayLabel(stored.kind()) },
+            { label: m.recipient(), field: recipient, stored: stored.recipient },
+            { label: m.portal_url(), field: url, stored: stored.url },
+          ]}
+        />
         <button type="submit" aria-disabled={busyState(action)}>
           {m.way_save()}
         </button>
@@ -93,14 +114,14 @@ export const CoverSection = (props: { app: App; draft: Draft }) => {
     const current = props.draft.way;
     return current?.kind === "email" ? current : undefined;
   };
-  const subject = createField(() => email()?.subject ?? "");
-  const body = createField(() => email()?.body ?? "");
+  const stored = { subject: () => email()?.subject ?? "", body: () => email()?.body ?? "" };
+  const subject = props.app.inputs.track(createField(stored.subject));
+  const body = props.app.inputs.track(createField(stored.body));
+  const form = createForm({ subject, body });
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    const sent = { subject: subject.value(), body: body.value() };
-    if (!(await action.change("/anschreiben", "PUT", sent))) return;
-    subject.settle(sent.subject);
-    body.settle(sent.body);
+    const sent = form.values();
+    if (await action.change("/anschreiben", "PUT", sent, form)) form.settle(sent);
   };
   return (
     <Section id="anschreiben" title={m.cover_title()}>
@@ -123,6 +144,13 @@ export const CoverSection = (props: { app: App; draft: Draft }) => {
             onInput={(event) => body.set(event.currentTarget.value)}
           />
         </label>
+        <FormState
+          focusId="anschreiben"
+          entries={[
+            { label: m.subject(), field: subject, stored: stored.subject },
+            { label: m.cover_body(), field: body, stored: stored.body },
+          ]}
+        />
         <button type="submit" aria-disabled={busyState(action)}>
           {m.cover_save()}
         </button>

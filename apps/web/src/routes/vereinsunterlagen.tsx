@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { applicationError, createAction, uploadError } from "../antrag/action.ts";
 import { createField } from "../antrag/field.ts";
-import { accept, pickedFile } from "../antrag/files.tsx";
+import { accept, clearPicked, pickedFile } from "../antrag/files.tsx";
 import { busyState, Messages, Section, sizeLabel, validLabel } from "../antrag/parts.tsx";
 import type { FileInfo } from "../antrag/types.ts";
 import { api } from "../api.ts";
@@ -29,6 +29,7 @@ const createLibraryAction = () => {
 
 const Upload = () => {
   const action = createLibraryAction();
+  const validUntil = createField(() => "");
   const upload = async (event: SubmitEvent) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
@@ -37,9 +38,13 @@ const Upload = () => {
       action.setNotice("");
       return void action.setError(m.file_rejected());
     }
-    const data = new FormData(form);
-    if (!data.get("validUntil")) data.delete("validUntil");
-    if (await action.request("", "POST", data, m.library_uploaded())) form.reset();
+    const data = new FormData();
+    data.set("file", file);
+    const sent = validUntil.value();
+    if (sent) data.set("validUntil", sent);
+    if (!(await action.request("", "POST", data, m.library_uploaded()))) return;
+    clearPicked(form, file);
+    validUntil.settle(sent);
   };
   return (
     <Section id="upload" title={m.library_upload_title()}>
@@ -53,7 +58,11 @@ const Upload = () => {
         </p>
         <label>
           {m.valid_until_optional()}
-          <input type="date" name="validUntil" />
+          <input
+            type="date"
+            value={validUntil.value()}
+            onInput={(event) => validUntil.set(event.currentTarget.value)}
+          />
         </label>
         <button type="submit" class="primary" aria-disabled={busyState(action)}>
           {m.file_upload()}

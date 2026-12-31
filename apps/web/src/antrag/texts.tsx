@@ -3,40 +3,38 @@ import { characterCount } from "../../../../packages/foerderung/src/application.
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
-import { createField } from "./field.ts";
+import { createField, createForm } from "./field.ts";
+import { FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { ApplicationText, Draft } from "./types.ts";
 
-const createTextForm = (stored: () => ApplicationText | undefined) => {
-  const fields = {
-    heading: createField(() => stored()?.heading ?? ""),
-    instruction: createField(() => stored()?.instruction ?? ""),
-    limit: createField(() => String(stored()?.limit ?? "")),
-    text: createField(() => stored()?.text ?? ""),
+const createTextForm = (app: App, text: () => ApplicationText | undefined) => {
+  const stored = {
+    heading: () => text()?.heading ?? "",
+    instruction: () => text()?.instruction ?? "",
+    limit: () => String(text()?.limit ?? ""),
+    text: () => text()?.text ?? "",
   };
-  const sent = () => ({
-    heading: fields.heading.value(),
-    instruction: fields.instruction.value(),
-    limit: fields.limit.value(),
-    text: fields.text.value(),
+  const field = (read: () => string) => app.inputs.track(createField(read));
+  const form = createForm({
+    heading: field(stored.heading),
+    instruction: field(stored.instruction),
+    limit: field(stored.limit),
+    text: field(stored.text),
   });
-  const settle = (values: ReturnType<typeof sent>) => {
-    fields.heading.settle(values.heading);
-    fields.instruction.settle(values.instruction);
-    fields.limit.settle(values.limit);
-    fields.text.settle(values.text);
-  };
-  return { ...fields, sent, settle };
+  return { ...form, stored };
 };
 type TextForm = ReturnType<typeof createTextForm>;
-const body = (values: ReturnType<TextForm["sent"]>) => ({
+const body = (values: ReturnType<TextForm["values"]>) => ({
   ...values,
   limit: values.limit.trim() ? Number(values.limit) : null,
 });
 
 const TextFields = (props: { id: string; form: TextForm }) => {
-  const count = () => characterCount(props.form.text.value());
-  const limit = () => Number(props.form.limit.value()) || 0;
+  const fields = () => props.form.fields;
+  const stored = () => props.form.stored;
+  const count = () => characterCount(props.form.fields.text.value());
+  const limit = () => Number(props.form.fields.limit.value()) || 0;
   return (
     <>
       <label>
@@ -45,8 +43,8 @@ const TextFields = (props: { id: string; form: TextForm }) => {
           type="text"
           required
           maxlength={200}
-          value={props.form.heading.value()}
-          onInput={(event) => props.form.heading.set(event.currentTarget.value)}
+          value={props.form.fields.heading.value()}
+          onInput={(event) => props.form.fields.heading.set(event.currentTarget.value)}
         />
       </label>
       <label>
@@ -54,8 +52,8 @@ const TextFields = (props: { id: string; form: TextForm }) => {
         <textarea
           rows={2}
           maxlength={5000}
-          value={props.form.instruction.value()}
-          onInput={(event) => props.form.instruction.set(event.currentTarget.value)}
+          value={props.form.fields.instruction.value()}
+          onInput={(event) => props.form.fields.instruction.set(event.currentTarget.value)}
         />
       </label>
       <label>
@@ -65,8 +63,8 @@ const TextFields = (props: { id: string; form: TextForm }) => {
           min="1"
           step="1"
           inputmode="numeric"
-          value={props.form.limit.value()}
-          onInput={(event) => props.form.limit.set(event.currentTarget.value)}
+          value={props.form.fields.limit.value()}
+          onInput={(event) => props.form.fields.limit.set(event.currentTarget.value)}
         />
       </label>
       <label>
@@ -76,8 +74,8 @@ const TextFields = (props: { id: string; form: TextForm }) => {
           maxlength={40000}
           aria-describedby={`${props.id}-count`}
           aria-invalid={limit() && count() > limit() ? "true" : "false"}
-          value={props.form.text.value()}
-          onInput={(event) => props.form.text.set(event.currentTarget.value)}
+          value={props.form.fields.text.value()}
+          onInput={(event) => props.form.fields.text.set(event.currentTarget.value)}
         />
       </label>
       <p class={limit() && count() > limit() ? "error" : "hint"} id={`${props.id}-count`}>
@@ -86,20 +84,32 @@ const TextFields = (props: { id: string; form: TextForm }) => {
           : m.characters({ count: count() })}
         <Show when={limit() && count() > limit()}> · {m.characters_over()}</Show>
       </p>
+      <FormState
+        focusId={props.id}
+        entries={[
+          { label: m.text_heading(), field: fields().heading, stored: stored().heading },
+          {
+            label: m.text_instruction(),
+            field: fields().instruction,
+            stored: stored().instruction,
+          },
+          { label: m.text_limit(), field: fields().limit, stored: stored().limit },
+          { label: m.text_body(), field: fields().text, stored: stored().text },
+        ]}
+      />
     </>
   );
 };
 
 const TextEntry = (props: { app: App; text: ApplicationText; index: number; total: number }) => {
   const action = createChange(props.app);
-  const form = createTextForm(() => props.text);
+  const form = createTextForm(props.app, () => props.text);
   const headingId = () => `text-${props.text.id}`;
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
-    const values = form.sent();
-    const path = "/texte";
-    if (await action.change(path, "PUT", { ...body(values), textId: props.text.id }))
-      form.settle(values);
+    const values = form.values();
+    const sent = { ...body(values), textId: props.text.id };
+    if (await action.change("/texte", "PUT", sent, form)) form.settle(values);
   };
   // Moving sends the stored text, so unsaved typing is not saved along the way.
   const move = async (direction: "up" | "down") => {
@@ -160,15 +170,17 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
 
 const NewText = (props: { app: App }) => {
   const action = createChange(props.app);
-  const form = createTextForm(() => undefined);
+  const form = createTextForm(props.app, () => undefined);
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    const values = form.sent();
+    const values = form.values();
     if (await action.change("/texte", "PUT", body(values))) form.settle(values);
   };
   return (
     <>
-      <h3 id="text-new">{m.text_new()}</h3>
+      <h3 id="text-new" tabindex={-1}>
+        {m.text_new()}
+      </h3>
       <form onSubmit={add} aria-labelledby="text-new">
         <TextFields id="text-new" form={form} />
         <button type="submit" aria-disabled={busyState(action)}>
