@@ -141,7 +141,7 @@ export const publicDraft = (db: Db, id: string, now: number, from: string | null
   };
 };
 
-export const portalPacket = (db: Db, id: string) => {
+export const portalPacket = (db: Db, id: string, hidden = new Set<string>()) => {
   const draft = readDraft(db, id);
   const snapshot =
     draft &&
@@ -152,6 +152,8 @@ export const portalPacket = (db: Db, id: string) => {
   return {
     ...view,
     approval: snapshotInfo(snapshot),
-    files: view.files.map(({ name, type, size }) => ({ name, type, size })),
+    files: view.files
+      .filter((file) => !hidden.has(file.id))
+      .map(({ name, type, size }) => ({ name, type, size })),
   };
 };

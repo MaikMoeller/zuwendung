@@ -151,12 +151,15 @@ const attachmentEdits = (write: WriteDraft) => ({
     id: string,
     { version, documentId }: z.infer<typeof input.selectDocument>,
     accessName?: string,
+    /** Documents that do not exist for whoever asks. */
+    hidden?: (tx: ReadDb) => Set<string>,
   ) =>
     write(
       actor,
       id,
       version,
       (draft, tx) => {
+        if (hidden?.(tx).has(documentId)) return { error: "not_found" };
         const document = tx
           .select()
           .from(applicationFile)
