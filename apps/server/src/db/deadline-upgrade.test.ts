@@ -38,9 +38,8 @@ it("adds deadline tables while preserving populated data, approvals and existing
   const triggers = () =>
     sqlite.query("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all();
   const previous = { rows: rows(), triggers: triggers() };
-  expect(migrations).toHaveLength(6);
-  migrate(sqlite, migrations);
-  migrate(sqlite, migrations);
+  migrate(sqlite, migrations.slice(0, 6));
+  migrate(sqlite, migrations.slice(0, 6));
   expect({ rows: rows(), triggers: triggers() }).toEqual(previous);
   expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(

@@ -1,0 +1,3378 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "335f22bf-1ef0-41cd-aaca-f5b252b7f158",
+  "prevId": "aa210ed7-a2d0-411b-a1ca-95104f74e2fd",
+  "tables": {
+    "akte": {
+      "name": "akte",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deadline_state": {
+          "name": "deadline_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unklar'"
+        },
+        "deadline": {
+          "name": "deadline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "amount_state": {
+          "name": "amount_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unklar'"
+        },
+        "amount_from_cents": {
+          "name": "amount_from_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "amount_to_cents": {
+          "name": "amount_to_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "giver": {
+          "name": "giver",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_url": {
+          "name": "source_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rationale": {
+          "name": "rationale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "treffer_id": {
+          "name": "treffer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'entwurf'"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "discard_reason": {
+          "name": "discard_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "external": {
+          "name": "external",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        }
+      },
+      "indexes": {
+        "akte_treffer_id_unique": {
+          "name": "akte_treffer_id_unique",
+          "columns": [
+            "treffer_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "akte_treffer_id_treffer_id_fk": {
+          "name": "akte_treffer_id_treffer_id_fk",
+          "tableFrom": "akte",
+          "tableTo": "treffer",
+          "columnsFrom": [
+            "treffer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "akte_kind": {
+          "name": "akte_kind",
+          "value": "\"akte\".\"kind\" IN ('Stiftung', 'Lotterie', 'Kommune', 'Land', 'Bund', 'EU', 'Unternehmen', 'Sonstiges')"
+        },
+        "akte_checked_at": {
+          "name": "akte_checked_at",
+          "value": "\"akte\".\"checked_at\" IS NULL OR (length(\"akte\".\"checked_at\") = 10 AND date(\"akte\".\"checked_at\", '+0 days') IS \"akte\".\"checked_at\")"
+        },
+        "akte_deadline": {
+          "name": "akte_deadline",
+          "value": "(\"akte\".\"deadline_state\" = 'bekannt' AND \"akte\".\"deadline\" IS NOT NULL AND length(\"akte\".\"deadline\") = 10 AND date(\"akte\".\"deadline\", '+0 days') IS \"akte\".\"deadline\")\n    OR (\"akte\".\"deadline_state\" IN ('unklar', 'laufend') AND \"akte\".\"deadline\" IS NULL)"
+        },
+        "akte_amount": {
+          "name": "akte_amount",
+          "value": "(\"akte\".\"amount_state\" = 'bekannt'\n    AND (\"akte\".\"amount_from_cents\" IS NOT NULL OR \"akte\".\"amount_to_cents\" IS NOT NULL)\n    AND (\"akte\".\"amount_from_cents\" IS NULL OR (typeof(\"akte\".\"amount_from_cents\") = 'integer' AND \"akte\".\"amount_from_cents\" BETWEEN 0 AND 9007199254740991)) AND (\"akte\".\"amount_to_cents\" IS NULL OR (typeof(\"akte\".\"amount_to_cents\") = 'integer' AND \"akte\".\"amount_to_cents\" BETWEEN 0 AND 9007199254740991))\n    AND (\"akte\".\"amount_from_cents\" IS NULL OR \"akte\".\"amount_to_cents\" IS NULL OR \"akte\".\"amount_from_cents\" <= \"akte\".\"amount_to_cents\"))\n    OR (\"akte\".\"amount_state\" = 'unklar' AND \"akte\".\"amount_from_cents\" IS NULL AND \"akte\".\"amount_to_cents\" IS NULL)"
+        },
+        "akte_version": {
+          "name": "akte_version",
+          "value": "typeof(\"akte\".\"version\") = 'integer' AND \"akte\".\"version\" BETWEEN 1 AND 9007199254740991"
+        },
+        "akte_status": {
+          "name": "akte_status",
+          "value": "\"akte\".\"status\" IN ('entwurf', 'eingereicht', 'bewilligt', 'abgelehnt', 'abgeschlossen', 'verworfen')"
+        },
+        "akte_discard": {
+          "name": "akte_discard",
+          "value": "(\"akte\".\"status\" = 'verworfen' AND \"akte\".\"discard_reason\" IS NOT NULL\n      AND length(trim(\"akte\".\"discard_reason\")) > 0) OR (\"akte\".\"status\" != 'verworfen' AND \"akte\".\"discard_reason\" IS NULL)"
+        },
+        "akte_external": {
+          "name": "akte_external",
+          "value": "\"akte\".\"external\" IN (0, 1) AND (\"akte\".\"external\" = 0 OR \"akte\".\"treffer_id\" IS NULL)"
+        }
+      }
+    },
+    "club": {
+      "name": "club",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "only_one_club": {
+          "name": "only_one_club",
+          "value": "\"club\".\"id\" = 1"
+        }
+      }
+    },
+    "invitation": {
+      "name": "invitation",
+      "columns": {
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "invitation_created_by_user_id_fk": {
+          "name": "invitation_created_by_user_id_fk",
+          "tableFrom": "invitation",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "mcp_access": {
+      "name": "mcp_access",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "right": {
+          "name": "right",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "display": {
+          "name": "display",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "mcp_access_hash_unique": {
+          "name": "mcp_access_hash_unique",
+          "columns": [
+            "hash"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "mcp_access_person_id_user_id_fk": {
+          "name": "mcp_access_person_id_user_id_fk",
+          "tableFrom": "mcp_access",
+          "tableTo": "user",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "mcp_access_right": {
+          "name": "mcp_access_right",
+          "value": "\"mcp_access\".\"right\" IN ('suche', 'schreiben')"
+        }
+      }
+    },
+    "protokoll": {
+      "name": "protokoll",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "timestamp": {
+          "name": "timestamp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "treffer": {
+      "name": "treffer",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deadline_state": {
+          "name": "deadline_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unklar'"
+        },
+        "deadline": {
+          "name": "deadline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "amount_state": {
+          "name": "amount_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unklar'"
+        },
+        "amount_from_cents": {
+          "name": "amount_from_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "amount_to_cents": {
+          "name": "amount_to_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "giver": {
+          "name": "giver",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_url": {
+          "name": "source_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rationale": {
+          "name": "rationale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'neu'"
+        },
+        "rejection_reason": {
+          "name": "rejection_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "treffer_kind": {
+          "name": "treffer_kind",
+          "value": "\"treffer\".\"kind\" IN ('Stiftung', 'Lotterie', 'Kommune', 'Land', 'Bund', 'EU', 'Unternehmen', 'Sonstiges')"
+        },
+        "treffer_checked_at": {
+          "name": "treffer_checked_at",
+          "value": "\"treffer\".\"checked_at\" IS NULL OR (length(\"treffer\".\"checked_at\") = 10 AND date(\"treffer\".\"checked_at\", '+0 days') IS \"treffer\".\"checked_at\")"
+        },
+        "treffer_deadline": {
+          "name": "treffer_deadline",
+          "value": "(\"treffer\".\"deadline_state\" = 'bekannt' AND \"treffer\".\"deadline\" IS NOT NULL AND length(\"treffer\".\"deadline\") = 10 AND date(\"treffer\".\"deadline\", '+0 days') IS \"treffer\".\"deadline\")\n    OR (\"treffer\".\"deadline_state\" IN ('unklar', 'laufend') AND \"treffer\".\"deadline\" IS NULL)"
+        },
+        "treffer_amount": {
+          "name": "treffer_amount",
+          "value": "(\"treffer\".\"amount_state\" = 'bekannt'\n    AND (\"treffer\".\"amount_from_cents\" IS NOT NULL OR \"treffer\".\"amount_to_cents\" IS NOT NULL)\n    AND (\"treffer\".\"amount_from_cents\" IS NULL OR (typeof(\"treffer\".\"amount_from_cents\") = 'integer' AND \"treffer\".\"amount_from_cents\" BETWEEN 0 AND 9007199254740991)) AND (\"treffer\".\"amount_to_cents\" IS NULL OR (typeof(\"treffer\".\"amount_to_cents\") = 'integer' AND \"treffer\".\"amount_to_cents\" BETWEEN 0 AND 9007199254740991))\n    AND (\"treffer\".\"amount_from_cents\" IS NULL OR \"treffer\".\"amount_to_cents\" IS NULL OR \"treffer\".\"amount_from_cents\" <= \"treffer\".\"amount_to_cents\"))\n    OR (\"treffer\".\"amount_state\" = 'unklar' AND \"treffer\".\"amount_from_cents\" IS NULL AND \"treffer\".\"amount_to_cents\" IS NULL)"
+        },
+        "treffer_version": {
+          "name": "treffer_version",
+          "value": "typeof(\"treffer\".\"version\") = 'integer' AND \"treffer\".\"version\" BETWEEN 1 AND 9007199254740991"
+        },
+        "treffer_status": {
+          "name": "treffer_status",
+          "value": "\"treffer\".\"status\" IN ('neu', 'verfolgt', 'abgelehnt')"
+        },
+        "treffer_rejection": {
+          "name": "treffer_rejection",
+          "value": "(\"treffer\".\"status\" = 'abgelehnt' AND \"treffer\".\"rejection_reason\" IS NOT NULL\n      AND length(trim(\"treffer\".\"rejection_reason\")) > 0) OR (\"treffer\".\"status\" != 'abgelehnt' AND \"treffer\".\"rejection_reason\" IS NULL)"
+        }
+      }
+    },
+    "account": {
+      "name": "account",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "account_user_id_user_id_fk": {
+          "name": "account_user_id_user_id_fk",
+          "tableFrom": "account",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "passkey": {
+      "name": "passkey",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "public_key": {
+          "name": "public_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "credential_id": {
+          "name": "credential_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "counter": {
+          "name": "counter",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "device_type": {
+          "name": "device_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "backed_up": {
+          "name": "backed_up",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transports": {
+          "name": "transports",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "aaguid": {
+          "name": "aaguid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "passkey_credential_id_unique": {
+          "name": "passkey_credential_id_unique",
+          "columns": [
+            "credential_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "passkey_user_id_user_id_fk": {
+          "name": "passkey_user_id_user_id_fk",
+          "tableFrom": "passkey",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "session": {
+      "name": "session",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "session_token_unique": {
+          "name": "session_token_unique",
+          "columns": [
+            "token"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "session_user_id_user_id_fk": {
+          "name": "session_user_id_user_id_fk",
+          "tableFrom": "session",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "user": {
+      "name": "user",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "user_email_unique": {
+          "name": "user_email_unique",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "verification": {
+      "name": "verification",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "application": {
+      "name": "application",
+      "columns": {
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "approval_id": {
+          "name": "approval_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "application_approval_id": {
+          "name": "application_approval_id",
+          "columns": [
+            "approval_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "application_akte_id_akte_id_fk": {
+          "name": "application_akte_id_akte_id_fk",
+          "tableFrom": "application",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "application_approval_id_application_snapshot_id_fk": {
+          "name": "application_approval_id_application_snapshot_id_fk",
+          "tableFrom": "application",
+          "tableTo": "application_snapshot",
+          "columnsFrom": [
+            "approval_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "application_version": {
+          "name": "application_version",
+          "value": "typeof(\"application\".\"version\") = 'integer' AND \"application\".\"version\" BETWEEN 1 AND 9007199254740991"
+        },
+        "application_json": {
+          "name": "application_json",
+          "value": "json_valid(\"application\".\"content\") AND json_type(\"application\".\"content\") = 'object'"
+        }
+      }
+    },
+    "application_file": {
+      "name": "application_file",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid_until": {
+          "name": "valid_until",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "application_file_case": {
+          "name": "application_file_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "application_file_akte_id_akte_id_fk": {
+          "name": "application_file_akte_id_akte_id_fk",
+          "tableFrom": "application_file",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "application_file_size": {
+          "name": "application_file_size",
+          "value": "typeof(\"application_file\".\"content\") = 'blob' AND length(\"application_file\".\"content\") BETWEEN 1 AND 10000000"
+        },
+        "application_file_date": {
+          "name": "application_file_date",
+          "value": "\"application_file\".\"valid_until\" IS NULL OR (length(\"application_file\".\"valid_until\") = 10 AND date(\"application_file\".\"valid_until\", '+0 days') IS \"application_file\".\"valid_until\")"
+        },
+        "application_file_type": {
+          "name": "application_file_type",
+          "value": "\"application_file\".\"type\" IN ('application/pdf', 'image/jpeg', 'image/png',\n    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',\n    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')"
+        }
+      }
+    },
+    "application_snapshot": {
+      "name": "application_snapshot",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checksum": {
+          "name": "checksum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_hash": {
+          "name": "source_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload": {
+          "name": "payload",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pdf": {
+          "name": "pdf",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mime": {
+          "name": "mime",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "application_snapshot_case": {
+          "name": "application_snapshot_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "application_snapshot_akte_id_akte_id_fk": {
+          "name": "application_snapshot_akte_id_akte_id_fk",
+          "tableFrom": "application_snapshot",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "application_snapshot_json": {
+          "name": "application_snapshot_json",
+          "value": "json_valid(\"application_snapshot\".\"payload\") AND json_type(\"application_snapshot\".\"payload\") = 'object'"
+        },
+        "application_snapshot_hash": {
+          "name": "application_snapshot_hash",
+          "value": "length(\"application_snapshot\".\"checksum\") = 64 AND \"application_snapshot\".\"checksum\" NOT GLOB '*[^0-9a-f]*'\n    AND length(\"application_snapshot\".\"source_hash\") = 64 AND \"application_snapshot\".\"source_hash\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "application_snapshot_mail": {
+          "name": "application_snapshot_mail",
+          "value": "(\"application_snapshot\".\"mime\" IS NULL) = (\"application_snapshot\".\"message_id\" IS NULL)\n    AND (\"application_snapshot\".\"mime\" IS NULL OR \"application_snapshot\".\"pdf\" IS NOT NULL)"
+        }
+      }
+    },
+    "application_submission": {
+      "name": "application_submission",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "way": {
+          "name": "way",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "copy_status": {
+          "name": "copy_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "application_submission_case": {
+          "name": "application_submission_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        },
+        "application_submission_active": {
+          "name": "application_submission_active",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": true,
+          "where": "\"application_submission\".\"status\" IN ('sending', 'uncertain', 'sent')"
+        }
+      },
+      "foreignKeys": {
+        "application_submission_akte_id_akte_id_fk": {
+          "name": "application_submission_akte_id_akte_id_fk",
+          "tableFrom": "application_submission",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "application_submission_snapshot_id_application_snapshot_id_fk": {
+          "name": "application_submission_snapshot_id_application_snapshot_id_fk",
+          "tableFrom": "application_submission",
+          "tableTo": "application_snapshot",
+          "columnsFrom": [
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "application_submission_way": {
+          "name": "application_submission_way",
+          "value": "\"application_submission\".\"way\" IN ('email', 'portal', 'post')"
+        },
+        "application_submission_status": {
+          "name": "application_submission_status",
+          "value": "\"application_submission\".\"status\" IN ('sending', 'failed', 'uncertain', 'sent')\n    AND (\"application_submission\".\"status\" = 'sent') = (\"application_submission\".\"submitted_at\" IS NOT NULL)\n    AND (\"application_submission\".\"way\" = 'email' OR \"application_submission\".\"status\" = 'sent')"
+        },
+        "application_submission_copy": {
+          "name": "application_submission_copy",
+          "value": "\"application_submission\".\"copy_status\" IS NULL OR\n    (\"application_submission\".\"way\" = 'email' AND \"application_submission\".\"status\" = 'sent' AND \"application_submission\".\"copy_status\" IN ('pending', 'sent', 'failed'))"
+        }
+      }
+    },
+    "calendar_event": {
+      "name": "calendar_event",
+      "columns": {
+        "uid": {
+          "name": "uid",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "calendar_state": {
+      "name": "calendar_state",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target": {
+          "name": "target",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "retry_at": {
+          "name": "retry_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "failures": {
+          "name": "failures",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "only_one_calendar": {
+          "name": "only_one_calendar",
+          "value": "\"calendar_state\".\"id\" = 1"
+        }
+      }
+    },
+    "case_assignee": {
+      "name": "case_assignee",
+      "columns": {
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assignee_id": {
+          "name": "assignee_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "case_assignee_akte_id_akte_id_fk": {
+          "name": "case_assignee_akte_id_akte_id_fk",
+          "tableFrom": "case_assignee",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "case_assignee_assignee_id_user_id_fk": {
+          "name": "case_assignee_assignee_id_user_id_fk",
+          "tableFrom": "case_assignee",
+          "tableTo": "user",
+          "columnsFrom": [
+            "assignee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "deadline_entry": {
+      "name": "deadline_entry",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "due": {
+          "name": "due",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assignee_id": {
+          "name": "assignee_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "done_at": {
+          "name": "done_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "done_by": {
+          "name": "done_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "deadline_entry_case": {
+          "name": "deadline_entry_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "deadline_entry_akte_id_akte_id_fk": {
+          "name": "deadline_entry_akte_id_akte_id_fk",
+          "tableFrom": "deadline_entry",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "deadline_entry_assignee_id_user_id_fk": {
+          "name": "deadline_entry_assignee_id_user_id_fk",
+          "tableFrom": "deadline_entry",
+          "tableTo": "user",
+          "columnsFrom": [
+            "assignee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "deadline_entry_kind": {
+          "name": "deadline_entry_kind",
+          "value": "\"deadline_entry\".\"kind\" IN ('frist', 'aufgabe')"
+        },
+        "deadline_entry_due": {
+          "name": "deadline_entry_due",
+          "value": "(\"deadline_entry\".\"kind\" = 'aufgabe' AND \"deadline_entry\".\"due\" IS NULL) OR\n    (length(\"deadline_entry\".\"due\") = 10 AND date(\"deadline_entry\".\"due\", '+0 days') IS \"deadline_entry\".\"due\" AND \"deadline_entry\".\"due\" IS NOT NULL)"
+        },
+        "deadline_entry_done": {
+          "name": "deadline_entry_done",
+          "value": "(\"deadline_entry\".\"done_at\" IS NULL) = (\"deadline_entry\".\"done_by\" IS NULL)"
+        }
+      }
+    },
+    "deadline_shift": {
+      "name": "deadline_shift",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "old_due": {
+          "name": "old_due",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "new_due": {
+          "name": "new_due",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "assignee_id": {
+          "name": "assignee_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mail_id": {
+          "name": "mail_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "suppressed": {
+          "name": "suppressed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        }
+      },
+      "indexes": {
+        "deadline_shift_key": {
+          "name": "deadline_shift_key",
+          "columns": [
+            "key"
+          ],
+          "isUnique": false
+        },
+        "deadline_shift_mail": {
+          "name": "deadline_shift_mail",
+          "columns": [
+            "mail_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "deadline_shift_akte_id_akte_id_fk": {
+          "name": "deadline_shift_akte_id_akte_id_fk",
+          "tableFrom": "deadline_shift",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "deadline_shift_assignee_id_user_id_fk": {
+          "name": "deadline_shift_assignee_id_user_id_fk",
+          "tableFrom": "deadline_shift",
+          "tableTo": "user",
+          "columnsFrom": [
+            "assignee_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "deadline_shift_mail_id_reminder_mail_id_fk": {
+          "name": "deadline_shift_mail_id_reminder_mail_id_fk",
+          "tableFrom": "deadline_shift",
+          "tableTo": "reminder_mail",
+          "columnsFrom": [
+            "mail_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "grant_notice": {
+      "name": "grant_notice",
+      "columns": {
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "granted_cents": {
+          "name": "granted_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "period_from": {
+          "name": "period_from",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "period_to": {
+          "name": "period_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "file_type": {
+          "name": "file_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "file_content": {
+          "name": "file_content",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "grant_notice_akte_id_akte_id_fk": {
+          "name": "grant_notice_akte_id_akte_id_fk",
+          "tableFrom": "grant_notice",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "grant_notice_period": {
+          "name": "grant_notice_period",
+          "value": "\"grant_notice\".\"period_from\" <= \"grant_notice\".\"period_to\""
+        },
+        "grant_notice_cents": {
+          "name": "grant_notice_cents",
+          "value": "\"grant_notice\".\"granted_cents\" IS NULL OR\n    (typeof(\"grant_notice\".\"granted_cents\") = 'integer' AND \"grant_notice\".\"granted_cents\" BETWEEN 0 AND 9007199254740991)"
+        },
+        "grant_notice_file": {
+          "name": "grant_notice_file",
+          "value": "(\"grant_notice\".\"file_name\" IS NULL) = (\"grant_notice\".\"file_type\" IS NULL)\n    AND (\"grant_notice\".\"file_type\" IS NULL) = (\"grant_notice\".\"file_content\" IS NULL)\n    AND length(\"grant_notice\".\"file_content\") BETWEEN 1 AND 10000000"
+        }
+      }
+    },
+    "reminder_mail": {
+      "name": "reminder_mail",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "retry_at": {
+          "name": "retry_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "reminder_mail_outbox": {
+          "name": "reminder_mail_outbox",
+          "columns": [
+            "status",
+            "retry_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "reminder_mark": {
+      "name": "reminder_mark",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mail_id": {
+          "name": "mail_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "reminder_mark_mail": {
+          "name": "reminder_mark_mail",
+          "columns": [
+            "mail_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "reminder_mark_mail_id_reminder_mail_id_fk": {
+          "name": "reminder_mark_mail_id_reminder_mail_id_fk",
+          "tableFrom": "reminder_mark",
+          "tableTo": "reminder_mail",
+          "columnsFrom": [
+            "mail_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "reminder_run": {
+      "name": "reminder_run",
+      "columns": {
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "reminder_run_kind_period_unique": {
+          "name": "reminder_run_kind_period_unique",
+          "columns": [
+            "kind",
+            "period"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "allocation": {
+      "name": "allocation",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_cents": {
+          "name": "project_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "funded_cents": {
+          "name": "funded_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "access_name": {
+          "name": "access_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "allocation_payment": {
+          "name": "allocation_payment",
+          "columns": [
+            "payment_id"
+          ],
+          "isUnique": false
+        },
+        "allocation_case": {
+          "name": "allocation_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "allocation_payment_id_payment_id_fk": {
+          "name": "allocation_payment_id_payment_id_fk",
+          "tableFrom": "allocation",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "allocation_item": {
+          "name": "allocation_item",
+          "tableFrom": "allocation",
+          "tableTo": "grant_plan_item",
+          "columnsFrom": [
+            "item_id",
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id",
+            "akte_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "allocation_state": {
+          "name": "allocation_state",
+          "value": "\"allocation\".\"state\" IN ('vorschlag', 'bestaetigt')"
+        },
+        "allocation_cents": {
+          "name": "allocation_cents",
+          "value": "typeof(\"allocation\".\"project_cents\") = 'integer' AND \"allocation\".\"project_cents\" BETWEEN 1 AND 9007199254740991 AND typeof(\"allocation\".\"funded_cents\") = 'integer' AND \"allocation\".\"funded_cents\" BETWEEN 0 AND 9007199254740991 AND \"allocation\".\"funded_cents\" <= \"allocation\".\"project_cents\""
+        }
+      }
+    },
+    "grant_plan": {
+      "name": "grant_plan",
+      "columns": {
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "grant_plan_akte_id_akte_id_fk": {
+          "name": "grant_plan_akte_id_akte_id_fk",
+          "tableFrom": "grant_plan",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "grant_plan_item": {
+      "name": "grant_plan_item",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "planned_cents": {
+          "name": "planned_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "grant_plan_item_order": {
+          "name": "grant_plan_item_order",
+          "columns": [
+            "akte_id",
+            "position"
+          ],
+          "isUnique": false
+        },
+        "grant_plan_item_case": {
+          "name": "grant_plan_item_case",
+          "columns": [
+            "id",
+            "akte_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "grant_plan_item_akte_id_akte_id_fk": {
+          "name": "grant_plan_item_akte_id_akte_id_fk",
+          "tableFrom": "grant_plan_item",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "grant_plan_item_cents": {
+          "name": "grant_plan_item_cents",
+          "value": "typeof(\"grant_plan_item\".\"planned_cents\") = 'integer' AND \"grant_plan_item\".\"planned_cents\" BETWEEN 0 AND 9007199254740991"
+        }
+      }
+    },
+    "payment": {
+      "name": "payment",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "account": {
+          "name": "account",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checked": {
+          "name": "checked",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hint": {
+          "name": "hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "missing": {
+          "name": "missing",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "no_receipt_reason": {
+          "name": "no_receipt_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "no_receipt_by": {
+          "name": "no_receipt_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refund_of": {
+          "name": "refund_of",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "payment_case": {
+          "name": "payment_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        },
+        "payment_refund": {
+          "name": "payment_refund",
+          "columns": [
+            "refund_of"
+          ],
+          "isUnique": false
+        },
+        "payment_number": {
+          "name": "payment_number",
+          "columns": [
+            "year",
+            "number"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "payment_akte_id_akte_id_fk": {
+          "name": "payment_akte_id_akte_id_fk",
+          "tableFrom": "payment",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "payment_refund_of": {
+          "name": "payment_refund_of",
+          "tableFrom": "payment",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "refund_of"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "payment_role": {
+          "name": "payment_role",
+          "value": "(\"payment\".\"role\" = 'ausgabe' AND \"payment\".\"akte_id\" IS NULL AND \"payment\".\"refund_of\" IS NULL)\n    OR (\"payment\".\"role\" = 'foerderung' AND \"payment\".\"akte_id\" IS NOT NULL AND \"payment\".\"refund_of\" IS NULL)\n    OR (\"payment\".\"role\" = 'erstattung' AND \"payment\".\"akte_id\" IS NULL AND \"payment\".\"refund_of\" IS NOT NULL)"
+        },
+        "payment_date": {
+          "name": "payment_date",
+          "value": "length(\"payment\".\"date\") = 10 AND date(\"payment\".\"date\", '+0 days') IS \"payment\".\"date\" AND substr(\"payment\".\"date\", 1, 4) = printf('%04d', \"payment\".\"year\")"
+        },
+        "payment_cents": {
+          "name": "payment_cents",
+          "value": "typeof(\"payment\".\"amount_cents\") = 'integer' AND \"payment\".\"amount_cents\" BETWEEN 1 AND 9007199254740991"
+        },
+        "payment_no_receipt": {
+          "name": "payment_no_receipt",
+          "value": "(\"payment\".\"no_receipt_reason\" IS NULL) = (\"payment\".\"no_receipt_by\" IS NULL)\n    AND (\"payment\".\"no_receipt_reason\" IS NULL OR (\"payment\".\"role\" = 'ausgabe' AND length(trim(\"payment\".\"no_receipt_reason\")) > 0))"
+        }
+      }
+    },
+    "receipt": {
+      "name": "receipt",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "list_name": {
+          "name": "list_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "date": {
+          "name": "date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "issuer": {
+          "name": "issuer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "match": {
+          "name": "match",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hint": {
+          "name": "hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "file_type": {
+          "name": "file_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "receipt_sha256_unique": {
+          "name": "receipt_sha256_unique",
+          "columns": [
+            "sha256"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receipt_hash": {
+          "name": "receipt_hash",
+          "value": "length(\"receipt\".\"sha256\") = 64 AND \"receipt\".\"sha256\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "receipt_source": {
+          "name": "receipt_source",
+          "value": "\"receipt\".\"source\" IN ('liste', 'hand')"
+        },
+        "receipt_date": {
+          "name": "receipt_date",
+          "value": "\"receipt\".\"date\" IS NULL OR (length(\"receipt\".\"date\") = 10 AND date(\"receipt\".\"date\", '+0 days') IS \"receipt\".\"date\")"
+        },
+        "receipt_cents": {
+          "name": "receipt_cents",
+          "value": "\"receipt\".\"amount_cents\" IS NULL OR typeof(\"receipt\".\"amount_cents\") = 'integer'"
+        },
+        "receipt_file": {
+          "name": "receipt_file",
+          "value": "(\"receipt\".\"file_name\" IS NULL) = (\"receipt\".\"file_type\" IS NULL)\n    AND (\"receipt\".\"file_type\" IS NULL) = (\"receipt\".\"content\" IS NULL)\n    AND (\"receipt\".\"file_type\" IS NULL OR \"receipt\".\"file_type\" IN ('application/pdf', 'image/jpeg', 'image/png'))\n    AND (\"receipt\".\"content\" IS NULL OR length(\"receipt\".\"content\") BETWEEN 1 AND 10000000)"
+        }
+      }
+    },
+    "receipt_payment": {
+      "name": "receipt_payment",
+      "columns": {
+        "receipt_id": {
+          "name": "receipt_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "receipt_payment_payment": {
+          "name": "receipt_payment_payment",
+          "columns": [
+            "payment_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "receipt_payment_receipt_id_receipt_id_fk": {
+          "name": "receipt_payment_receipt_id_receipt_id_fk",
+          "tableFrom": "receipt_payment",
+          "tableTo": "receipt",
+          "columnsFrom": [
+            "receipt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "receipt_payment_payment_id_payment_id_fk": {
+          "name": "receipt_payment_payment_id_payment_id_fk",
+          "tableFrom": "receipt_payment",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "payment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "receipt_payment_receipt_id_payment_id_pk": {
+          "columns": [
+            "receipt_id",
+            "payment_id"
+          ],
+          "name": "receipt_payment_receipt_id_payment_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receipt_payment_source": {
+          "name": "receipt_payment_source",
+          "value": "\"receipt_payment\".\"source\" IN ('liste', 'hand')"
+        }
+      }
+    },
+    "obligation": {
+      "name": "obligation",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akte_id": {
+          "name": "akte_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "due": {
+          "name": "due",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "requirements": {
+          "name": "requirements",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "include_receipts": {
+          "name": "include_receipts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fulfilled_at": {
+          "name": "fulfilled_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fulfilled_by": {
+          "name": "fulfilled_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fulfilled_note": {
+          "name": "fulfilled_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "obligation_entry_id_unique": {
+          "name": "obligation_entry_id_unique",
+          "columns": [
+            "entry_id"
+          ],
+          "isUnique": true
+        },
+        "obligation_case": {
+          "name": "obligation_case",
+          "columns": [
+            "akte_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "obligation_akte_id_akte_id_fk": {
+          "name": "obligation_akte_id_akte_id_fk",
+          "tableFrom": "obligation",
+          "tableTo": "akte",
+          "columnsFrom": [
+            "akte_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "obligation_entry_id_deadline_entry_id_fk": {
+          "name": "obligation_entry_id_deadline_entry_id_fk",
+          "tableFrom": "obligation",
+          "tableTo": "deadline_entry",
+          "columnsFrom": [
+            "entry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "obligation_kind": {
+          "name": "obligation_kind",
+          "value": "\"obligation\".\"kind\" IN ('zwischenbericht', 'abschlussbericht', 'verwendungsnachweis', 'sonstiges')"
+        },
+        "obligation_due": {
+          "name": "obligation_due",
+          "value": "\"obligation\".\"due\" IS NULL OR (length(\"obligation\".\"due\") = 10 AND date(\"obligation\".\"due\", '+0 days') IS \"obligation\".\"due\")"
+        },
+        "obligation_entry": {
+          "name": "obligation_entry",
+          "value": "(\"obligation\".\"due\" IS NULL) = (\"obligation\".\"entry_id\" IS NULL)"
+        },
+        "obligation_fulfilled": {
+          "name": "obligation_fulfilled",
+          "value": "(\"obligation\".\"fulfilled_at\" IS NULL) = (\"obligation\".\"fulfilled_by\" IS NULL)\n    AND (\"obligation\".\"fulfilled_note\" IS NULL OR \"obligation\".\"fulfilled_at\" IS NOT NULL)"
+        }
+      }
+    },
+    "report": {
+      "name": "report",
+      "columns": {
+        "obligation_id": {
+          "name": "obligation_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "approval_id": {
+          "name": "approval_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "report_approval_id": {
+          "name": "report_approval_id",
+          "columns": [
+            "approval_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "report_obligation_id_obligation_id_fk": {
+          "name": "report_obligation_id_obligation_id_fk",
+          "tableFrom": "report",
+          "tableTo": "obligation",
+          "columnsFrom": [
+            "obligation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "report_approval_id_report_snapshot_id_fk": {
+          "name": "report_approval_id_report_snapshot_id_fk",
+          "tableFrom": "report",
+          "tableTo": "report_snapshot",
+          "columnsFrom": [
+            "approval_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "report_json": {
+          "name": "report_json",
+          "value": "json_valid(\"report\".\"content\") AND json_type(\"report\".\"content\") = 'object'"
+        }
+      }
+    },
+    "report_snapshot": {
+      "name": "report_snapshot",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "obligation_id": {
+          "name": "obligation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checksum": {
+          "name": "checksum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_hash": {
+          "name": "source_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload": {
+          "name": "payload",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pdf": {
+          "name": "pdf",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mime": {
+          "name": "mime",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "report_snapshot_obligation": {
+          "name": "report_snapshot_obligation",
+          "columns": [
+            "obligation_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "report_snapshot_obligation_id_obligation_id_fk": {
+          "name": "report_snapshot_obligation_id_obligation_id_fk",
+          "tableFrom": "report_snapshot",
+          "tableTo": "obligation",
+          "columnsFrom": [
+            "obligation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "report_snapshot_json": {
+          "name": "report_snapshot_json",
+          "value": "json_valid(\"report_snapshot\".\"payload\") AND json_type(\"report_snapshot\".\"payload\") = 'object'"
+        },
+        "report_snapshot_hash": {
+          "name": "report_snapshot_hash",
+          "value": "length(\"report_snapshot\".\"checksum\") = 64 AND \"report_snapshot\".\"checksum\" NOT GLOB '*[^0-9a-f]*'\n    AND length(\"report_snapshot\".\"source_hash\") = 64 AND \"report_snapshot\".\"source_hash\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "report_snapshot_mail": {
+          "name": "report_snapshot_mail",
+          "value": "(\"report_snapshot\".\"mime\" IS NULL) = (\"report_snapshot\".\"message_id\" IS NULL)"
+        }
+      }
+    },
+    "report_submission": {
+      "name": "report_submission",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "obligation_id": {
+          "name": "obligation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "way": {
+          "name": "way",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "copy_status": {
+          "name": "copy_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "report_submission_obligation": {
+          "name": "report_submission_obligation",
+          "columns": [
+            "obligation_id"
+          ],
+          "isUnique": false
+        },
+        "report_submission_active": {
+          "name": "report_submission_active",
+          "columns": [
+            "obligation_id"
+          ],
+          "isUnique": true,
+          "where": "\"report_submission\".\"status\" IN ('sending', 'uncertain', 'sent')"
+        }
+      },
+      "foreignKeys": {
+        "report_submission_obligation_id_obligation_id_fk": {
+          "name": "report_submission_obligation_id_obligation_id_fk",
+          "tableFrom": "report_submission",
+          "tableTo": "obligation",
+          "columnsFrom": [
+            "obligation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "report_submission_snapshot_id_report_snapshot_id_fk": {
+          "name": "report_submission_snapshot_id_report_snapshot_id_fk",
+          "tableFrom": "report_submission",
+          "tableTo": "report_snapshot",
+          "columnsFrom": [
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "report_submission_way": {
+          "name": "report_submission_way",
+          "value": "\"report_submission\".\"way\" IN ('email', 'portal', 'post')"
+        },
+        "report_submission_status": {
+          "name": "report_submission_status",
+          "value": "\"report_submission\".\"status\" IN ('sending', 'failed', 'uncertain', 'sent')\n    AND (\"report_submission\".\"status\" = 'sent') = (\"report_submission\".\"submitted_at\" IS NOT NULL)\n    AND (\"report_submission\".\"way\" = 'email' OR \"report_submission\".\"status\" = 'sent')"
+        },
+        "report_submission_copy": {
+          "name": "report_submission_copy",
+          "value": "\"report_submission\".\"copy_status\" IS NULL OR\n    (\"report_submission\".\"way\" = 'email' AND \"report_submission\".\"status\" = 'sent' AND \"report_submission\".\"copy_status\" IN ('pending', 'sent', 'failed'))"
+        }
+      }
+    }
+  },
+  "views": {
+    "payment_usage": {
+      "columns": {
+        "payment_id": {
+          "name": "payment_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "paid_cents": {
+          "name": "paid_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "funded_cents": {
+          "name": "funded_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_cents": {
+          "name": "project_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "name": "payment_usage",
+      "isExisting": true
+    }
+  },
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}
