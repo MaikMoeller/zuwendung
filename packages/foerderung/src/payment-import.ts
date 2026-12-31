@@ -41,7 +41,7 @@ const cents = (input: string) => {
   return Number.isSafeInteger(value) ? value : null;
 };
 
-const bookingNumber = /^\d{1,100}$/;
+export const bookingNumber = /^[A-Za-z]{0,10}\d{1,20}$/;
 
 export type Booking = {
   number: string;
@@ -113,7 +113,6 @@ export type ListedReceipt = {
 
 export const parseReceiptList = (
   bytes: Uint8Array,
-  year: number,
   numbers: ReadonlySet<string>,
 ): { receipts: ListedReceipt[] } | CsvError => {
   const rows = csvRows(bytes, receiptHeader);
@@ -135,10 +134,11 @@ export const parseReceiptList = (
       hash = "",
     ] = cells;
     if (!listName.trim()) return csvError(line, 1);
-    if (date && (!day(date) || Number(date.slice(0, 4)) !== year)) return csvError(line, 2);
+    // A receipt can predate the year in which it was paid.
+    if (date && !day(date)) return csvError(line, 2);
     const amountCents = amount ? cents(amount) : null;
     if (amount && amountCents === null) return csvError(line, 6);
-    const bookings = links.trim() ? links.split(",").map((link) => link.trim()) : [];
+    const bookings = links.split(/[\s,]+/).filter(Boolean);
     if (bookings.some((link) => !numbers.has(link)) || new Set(bookings).size !== bookings.length)
       return csvError(line, 7);
     const sha256 = hash.toLowerCase();

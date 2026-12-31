@@ -1,8 +1,9 @@
+import { bookingNumber } from "@zuwendung/foerderung";
 import { z } from "zod";
 import { version } from "../funding-input.ts";
 
 const id = z.string().trim().min(1).max(100);
-const number = z.string().regex(/^\d+$/).max(100);
+const number = z.string().regex(bookingNumber);
 const reason = z.string().trim().min(1).max(2_000);
 const cents = z.int().nonnegative();
 export const hash = z.string().regex(/^[0-9a-f]{64}$/);

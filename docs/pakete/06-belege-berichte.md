@@ -22,7 +22,9 @@ Pflichten aus dem Bescheid sind der Akte zugeordnet. Ausgaben kommen aus der Buc
 - Zwei Dateien je Kalenderjahr: `Buchungen JJJJ.csv` mit `Nr;Datum;Name;Zweck;Betrag;Konto;Status;Hinweis;Kontostand` und
   freiwillig `Belegliste JJJJ.csv` mit
   `Datei;Belegdatum;Art;Aussteller;Nummer;Betrag;Buchungen;Abgleich;Hinweis;Originalname;SHA-256`. UTF-8, auch mit BOM,
-  Semikolon, Datum `JJJJ-MM-TT`, Betrag `-1234,56`. Felder in Anführungszeichen sind erlaubt. Bis 2 MB je Datei.
+  Semikolon, Datum `JJJJ-MM-TT`, Betrag `-1234,56`. Felder in Anführungszeichen sind erlaubt.
+  Eine Nr besteht aus Ziffern, auch mit Buchstaben davor (`B001`). Mehrere Buchungen je Beleg trennt ein Leerzeichen oder
+  Komma. Das Belegdatum darf in einem anderen Jahr liegen. Bis 2 MB je Datei.
 - Das Jahr ergibt sich aus den Daten, alle Zeilen müssen im selben Jahr liegen. Schlüssel ist Jahr und Nr.
   Andere Spalten, doppelte Nummern oder unlesbare Werte lehnen den ganzen Import ab, mit Zeile und Spalte. Es wird nichts
   geraten und nichts teilweise übernommen.

@@ -64,12 +64,23 @@ it("accepts the largest exact cent value", () => {
 it("parses receipt amounts and references, and identifies a bad reference by column", () => {
   const prefix = `${receipts}\nTest.pdf;2028-05-01;Rechnung;Teststelle;A-1;50,01;`;
   const suffix = `;Beilage;;Test.pdf;${hash.toUpperCase()}`;
-  expect(
-    parseReceiptList(bytes(`${prefix}01, 02${suffix}`), 2028, new Set(["01", "02"])),
-  ).toMatchObject({ receipts: [{ amountCents: 5001, bookings: ["01", "02"], sha256: hash }] });
-  expect(parseReceiptList(bytes(`${prefix}03${suffix}`), 2028, new Set(["01"]))).toEqual({
+  expect(parseReceiptList(bytes(`${prefix}01, 02${suffix}`), new Set(["01", "02"]))).toMatchObject({
+    receipts: [{ amountCents: 5001, bookings: ["01", "02"], sha256: hash }],
+  });
+  expect(parseReceiptList(bytes(`${prefix}03${suffix}`), new Set(["01"]))).toEqual({
     error: "invalid_csv",
     line: 2,
     column: 7,
+  });
+});
+
+it("reads lettered numbers, space separated references and a receipt from the year before", () => {
+  const rows = ["B001;2028-01-02;;;-0,01;TEST;ok;;0,00", "B002;2028-01-03;;;-0,01;TEST;ok;;0,00"];
+  const parsed = parseBookings(bytes([bookings, ...rows].join("\n")));
+  if ("error" in parsed) throw new Error("Expected bookings");
+  expect([...parsed.numbers]).toEqual(["B001", "B002"]);
+  const line = `Test.pdf;2027-12-30;Rechnung;Teststelle;A-1;0,02;B001 B002;;;Test.pdf;${hash}`;
+  expect(parseReceiptList(bytes(`${receipts}\n${line}`), parsed.numbers)).toMatchObject({
+    receipts: [{ date: "2027-12-30", bookings: ["B001", "B002"] }],
   });
 });

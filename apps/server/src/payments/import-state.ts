@@ -32,9 +32,7 @@ export type IncomeLink = Pick<PaymentFields, "akteId" | "refundOf"> & {
 export const parseImport = (files: ImportFiles) => {
   const bookings = parseBookings(files.bookings);
   if ("error" in bookings) return { ...bookings, file: "bookings" as const };
-  const receipts = files.receipts
-    ? parseReceiptList(files.receipts, bookings.year, bookings.numbers)
-    : null;
+  const receipts = files.receipts ? parseReceiptList(files.receipts, bookings.numbers) : null;
   if (receipts && "error" in receipts) return { ...receipts, file: "receipts" as const };
   return { ...bookings, receipts: receipts?.receipts };
 };
