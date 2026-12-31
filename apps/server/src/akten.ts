@@ -6,6 +6,7 @@ import { changeLocked } from "./application/draft.ts";
 import { application } from "./db/application-schema.ts";
 import type { Db } from "./db/open.ts";
 import { akte, type Details } from "./db/schema.ts";
+import { recordApplicationShift } from "./deadlines/shifts.ts";
 import { duplicateMatches } from "./duplicates.ts";
 import {
   akteFields,
@@ -186,6 +187,7 @@ const writeAkte = (
         .where(eq(akte.id, id))
         .returning()
         .get();
+      recordApplicationShift(tx, current, row);
       log(tx, actor, timestamp, "akte_updated", id, prepared.details);
       const approvalRevoked =
         Boolean(previous?.approvalId) &&

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { aktenService } from "./akten.ts";
 import { type ApiEnv, data } from "./api-input.ts";
 import type { Db } from "./db/open.ts";
+import { caseExtras } from "./deadlines/api.ts";
 import {
   createAkte,
   createTreffer,
@@ -92,9 +93,10 @@ export const fundingApi = (db: Db, now: () => number) => {
     return c.json({ rows: akten.list(filter.data), today: berlinDay(now()) });
   });
   api.get("/akten/:id", (c) => {
-    const entry = akten.get(c.req.param("id"));
+    const id = c.req.param("id");
+    const entry = akten.get(id);
     return entry
-      ? c.json({ ...entry, today: berlinDay(now()) })
+      ? c.json({ ...entry, ...caseExtras(db, id, entry.row.status), today: berlinDay(now()) })
       : c.json({ error: "not_found" }, 404);
   });
   api.post("/akten", async (c) => {

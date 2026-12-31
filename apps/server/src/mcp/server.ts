@@ -3,6 +3,7 @@ import { finished, runTool } from "@speicherstadt/mcp";
 import { akteStatuses, trefferStatuses } from "@zuwendung/foerderung";
 import { z } from "zod";
 import * as input from "../application/input.ts";
+import { createToolEntry, readEntries, updateToolEntry } from "../deadlines/input.ts";
 import { createMcpTreffer, noteParagraph, patchAkte } from "../funding-input.ts";
 
 const instructions =
@@ -44,6 +45,9 @@ export type Tools =
         askQuestion: Action<typeof applicationQuestion>;
         selectDocument: Action<typeof applicationDocument>;
         readPortalPacket: Action<typeof caseRead>;
+        readEntries: Action<typeof readEntries>;
+        createEntry: Action<typeof createToolEntry>;
+        updateEntry: Action<typeof updateToolEntry>;
       };
     };
 
@@ -73,10 +77,9 @@ type Register = <Args>(
   action: (args: Args) => Result,
 ) => void;
 
-const registerWritingTools = (
-  register: Register,
-  actions: Extract<Tools, { right: "schreiben" }>["actions"],
-) => {
+type WritingActions = Extract<Tools, { right: "schreiben" }>["actions"];
+
+const registerWritingTools = (register: Register, actions: WritingActions) => {
   register(
     "akten_lesen",
     "Listet Akten auf. Optional nach Status filtern.",
@@ -105,6 +108,9 @@ const registerWritingTools = (
     false,
     actions.appendNote,
   );
+};
+
+const registerApplicationTools = (register: Register, actions: WritingActions) => {
   register(
     "antrag_lesen",
     "Liest den Antrag mit Version, Zeichenzahlen und Dateiangaben.",
@@ -153,6 +159,30 @@ const registerWritingTools = (
     caseRead,
     true,
     actions.readPortalPacket,
+  );
+};
+
+const registerDeadlineTools = (register: Register, actions: WritingActions) => {
+  register(
+    "fristen_lesen",
+    "Liest Fristen und Aufgaben sowie zuständige Personen. Optional nach Akte filtern.",
+    readEntries,
+    true,
+    actions.readEntries,
+  );
+  register(
+    "frist_anlegen",
+    "Legt eine Frist oder Aufgabe an.",
+    createToolEntry,
+    false,
+    actions.createEntry,
+  );
+  register(
+    "frist_aendern",
+    "Ändert einen offenen Eintrag mit seiner aktuellen Version.",
+    updateToolEntry,
+    false,
+    actions.updateEntry,
   );
 };
 
@@ -210,6 +240,8 @@ export const mcpServer = ({ right, actions }: Tools, active: () => boolean) => {
   );
   if (right === "schreiben") {
     registerWritingTools(register, actions);
+    registerApplicationTools(register, actions);
+    registerDeadlineTools(register, actions);
   }
   return server;
 };

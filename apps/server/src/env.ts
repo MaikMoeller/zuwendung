@@ -1,6 +1,7 @@
 import { emailAddress } from "@zuwendung/foerderung";
 import { z } from "zod";
 import { mailAccess } from "./application/mail.ts";
+import { calendarAccess } from "./calendar/caldav.ts";
 
 const schema = z.object({
   ZUWENDUNG_URL: z.url({ protocol: /^https?$/ }).refine((value) => {
@@ -25,6 +26,7 @@ const schema = z.object({
   ZUWENDUNG_WEB_DIR: z.string().min(1).default("apps/web/dist"),
   ZUWENDUNG_TRUSTED_PROXIES: z.string().optional(),
   ZUWENDUNG_SMTP_URL: z.preprocess((value) => value || undefined, z.string().optional()),
+  ZUWENDUNG_CALDAV_URL: z.preprocess((value) => value || undefined, z.string().optional()),
   ZUWENDUNG_MAIL_FROM: z.preprocess(
     (value) => value || undefined,
     z.string().refine(emailAddress).optional(),
@@ -43,6 +45,8 @@ export const readEnv = (source: Record<string, string | undefined>) => {
   if (Boolean(smtp) !== Boolean(from))
     throw new Error("Configure both ZUWENDUNG_SMTP_URL and ZUWENDUNG_MAIL_FROM");
   if (smtp) mailAccess(smtp);
+  const caldav = settings.ZUWENDUNG_CALDAV_URL;
+  const calendar = caldav ? calendarAccess(caldav, settings.ZUWENDUNG_SECRET_KEY) : undefined;
   return {
     url: new URL(settings.ZUWENDUNG_URL).origin,
     secret: settings.ZUWENDUNG_SECRET_KEY,
@@ -52,6 +56,7 @@ export const readEnv = (source: Record<string, string | undefined>) => {
     dataDir: settings.ZUWENDUNG_DATA_DIR,
     webDir: settings.ZUWENDUNG_WEB_DIR,
     proxies: settings.ZUWENDUNG_TRUSTED_PROXIES,
+    calendar,
     mail: smtp && from ? { url: smtp, from } : undefined,
   };
 };

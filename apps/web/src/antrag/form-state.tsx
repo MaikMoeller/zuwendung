@@ -64,11 +64,11 @@ export const UnsavedNotice = (props: { app: App; focusId: string }) => {
 };
 
 /** Typed text whose field is gone, so it can still be copied. */
-export const LeftInputs = (props: { app: App }) => {
+export const LeftInputs = (props: { app: Pick<App, "inputs">; focusId: string }) => {
   const discard = () => {
     if (!window.confirm(m.left_discard_confirm())) return;
     props.app.inputs.discardLeft();
-    focus("antrag");
+    focus(props.focusId);
   };
   const count = () => props.app.inputs.left().length;
   return (
@@ -99,7 +99,10 @@ export const LeftInputs = (props: { app: App }) => {
 };
 
 /** The page keeps the last loaded state if loading fails, and says so. */
-export const OutdatedNotice = (props: { app: App }) => {
+export const OutdatedNotice = (props: {
+  app: Pick<App, "outdated" | "reload">;
+  focusId: string;
+}) => {
   const action = createAction();
   const reload = async () => {
     const loaded = await action.run(async () => {
@@ -107,7 +110,7 @@ export const OutdatedNotice = (props: { app: App }) => {
       action.setError(m.error_generic());
       return false;
     });
-    if (loaded) focus("antrag");
+    if (loaded) focus(props.focusId);
   };
   return (
     <Show when={props.app.outdated()}>

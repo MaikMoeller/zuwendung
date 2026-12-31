@@ -12,9 +12,11 @@ import { applicationApi, applicationBodyLimit } from "./application/api.ts";
 import type { Mailer } from "./application/mail.ts";
 import { createAuth } from "./auth/auth.ts";
 import type { Db } from "./db/open.ts";
+import { deadlinesApi } from "./deadlines/api.ts";
 import { fundingApi } from "./funding-api.ts";
 import { fundingTools } from "./mcp/funding-tools.ts";
 import { mcpRoutes } from "./mcp/routes.ts";
+import { noticeApi } from "./notice/api.ts";
 import { serveWeb } from "./web.ts";
 
 const publicRoutes = new Set([
@@ -47,6 +49,7 @@ type Options = {
   now?: () => number;
   rateLimit?: boolean;
   mailer?: Mailer;
+  calendarTarget?: string;
 };
 
 const accountsApi = (service: ReturnType<typeof accounts>, setupCode: string | undefined) => {
@@ -125,6 +128,8 @@ export const createApp = (options: Options) => {
   api.route("/", fundingApi(db, now));
   api.route("/", applicationApi(db, now, options.mailer));
   api.route("/", accessApi(access));
+  api.route("/", deadlinesApi(db, now, Boolean(options.mailer), options.calendarTarget));
+  api.route("/", noticeApi(db, now));
 
   const app = new Hono();
   app.onError((error, c) => {

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { account, user } from "./db/auth-schema.ts";
 import type { Db } from "./db/open.ts";
 import { club, invitation } from "./db/schema.ts";
+import { clearAssignments } from "./deadlines/service.ts";
 import { findActor, log } from "./protocol.ts";
 
 const label = z.string().trim().min(1).max(120);
@@ -132,9 +133,11 @@ export const accounts = (db: Db, now: () => number) => {
           if (!actor) return "unauthorized";
           const total = tx.select({ count: sql<number>`count(*)` }).from(user).get();
           if (total?.count === 1) return "last";
-          const removed = tx.delete(user).where(eq(user.id, id)).returning({ id: user.id }).get();
-          if (!removed) return "missing";
-          log(tx, actor, now(), "user_removed", id);
+          if (!findActor(tx, id)) return "missing";
+          const timestamp = now();
+          clearAssignments(tx, actor, id, timestamp);
+          tx.delete(user).where(eq(user.id, id)).run();
+          log(tx, actor, timestamp, "user_removed", id);
           return "removed";
         },
         { behavior: "immediate" },

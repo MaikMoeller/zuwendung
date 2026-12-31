@@ -15,7 +15,7 @@ export const maxUploadBody = maxFileBytes + 65_536;
 export const applicationBodyLimit = (method: string, path: string) => {
   if (
     method === "POST" &&
-    (/^\/api\/akten\/[^/]+\/antrag\/dateien\/?$/.test(path) ||
+    (/^\/api\/akten\/[^/]+\/(?:antrag\/dateien|bescheid\/datei)\/?$/.test(path) ||
       /^\/api\/vereinsunterlagen\/?$/.test(path))
   )
     return maxUploadBody;
@@ -43,7 +43,7 @@ type Failure = { error: keyof typeof statuses };
 const respond = (c: Context<ApiEnv>, result: Failure | object, status: 200 | 201 = 200) =>
   "error" in result ? c.json(result, statuses[(result as Failure).error]) : c.json(result, status);
 
-const download = (
+export const download = (
   c: Context<ApiEnv>,
   file?: { name: string; type: string; content: Buffer } | null,
 ) => {
@@ -59,7 +59,7 @@ const download = (
   });
 };
 
-const upload = async (c: Context<ApiEnv>) => {
+export const upload = async (c: Context<ApiEnv>) => {
   if (!c.req.header("content-type")?.toLowerCase().startsWith("multipart/form-data;")) return null;
   const form = await c.req.raw.formData().catch(() => null);
   const file = form?.get("file");

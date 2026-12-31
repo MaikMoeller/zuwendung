@@ -4,6 +4,8 @@ import { aktenService } from "../akten.ts";
 import { documents, draftService, readDraft } from "../application/draft.ts";
 import { portalPacket } from "../application/preview.ts";
 import type { Db } from "../db/open.ts";
+import { assignmentFor, entriesFor, openRows, peopleFor } from "../deadlines/read.ts";
+import { changeDeadline, createDeadline } from "../deadlines/service.ts";
 import { trefferService } from "../treffer.ts";
 import type { Tools } from "./server.ts";
 
@@ -12,6 +14,8 @@ export const fundingTools = (db: Db, now: () => number) => {
   const cases = aktenService(db, now);
   const drafts = draftService(db, now);
   const library = documents(db);
+  const create = createDeadline(db, now);
+  const change = changeDeadline(db, now);
   return ({ personId, name, right }: Access): Tools => {
     const search: Extract<Tools, { right: "suche" }>["actions"] = {
       listLeads: ({ status }) => ({ rows: leads.list(status) }),
@@ -65,6 +69,22 @@ export const fundingTools = (db: Db, now: () => number) => {
         askQuestion: ({ id, ...input }) => drafts.askQuestion(personId, id, input, name),
         selectDocument: ({ id, ...input }) => drafts.selectDocument(personId, id, input, name),
         readPortalPacket: ({ id }) => portalPacket(db, id),
+        readEntries: ({ akteId }) => {
+          if (akteId !== undefined && !cases.get(akteId)) return { error: "not_found" };
+          const people = peopleFor(db);
+          return {
+            people,
+            entries: entriesFor(db, people, akteId),
+            applicationDeadlines: openRows(db).filter(
+              (row) =>
+                row.kind === "antragsfrist" && (akteId === undefined || row.akteId === akteId),
+            ),
+            ...(akteId !== undefined && { assignee: assignmentFor(db, akteId) }),
+          };
+        },
+        createEntry: ({ akteId, ...input }) => create(personId, akteId, input, name),
+        updateEntry: ({ akteId, entryId, ...input }) =>
+          change(personId, akteId, entryId, input, name),
       },
     };
   };

@@ -7,6 +7,7 @@ import { smtpMailer } from "./application/mail.ts";
 import { clientIpResolver, parseProxies, withClientIp } from "./auth/client-ip.ts";
 import { openDatabase } from "./db/open.ts";
 import type { readEnv } from "./env.ts";
+import { backgroundTick } from "./reminders/runtime.ts";
 
 export const serve = (env: ReturnType<typeof readEnv>) => {
   const clientIp = clientIpResolver(parseProxies(env.proxies));
@@ -16,7 +17,13 @@ export const serve = (env: ReturnType<typeof readEnv>) => {
     if (!env.setupCode && !accounts(db, Date.now).clubInfo())
       throw new Error("ZUWENDUNG_SETUP_CODE is required for initial setup");
     const mailer = env.mail && smtpMailer(env.mail.url, env.mail.from);
-    const app = createApp({ ...env, db, ...(mailer && { mailer }) });
+    const app = createApp({
+      ...env,
+      db,
+      ...(mailer && { mailer }),
+      ...(env.calendar && { calendarTarget: env.calendar.target }),
+    });
+    const background = backgroundTick({ ...env, db, now: Date.now, mailer });
     const server = Bun.serve({
       hostname: env.host,
       port: env.port,
@@ -34,10 +41,14 @@ export const serve = (env: ReturnType<typeof readEnv>) => {
         );
       },
     });
+    const interval = setInterval(background.tick, 60_000);
+    interval.unref();
+    void background.tick();
     return {
       server,
       close: async () => {
-        await server.stop(true);
+        clearInterval(interval);
+        await Promise.all([server.stop(true), background.stop()]);
         sqlite.close();
       },
     };
