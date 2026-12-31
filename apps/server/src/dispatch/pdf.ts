@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, type PDFFont, PDFHexString, StandardFonts } from "pdf-lib";
 
 export const euro = (cents: number) => {
   const digits = String(Math.abs(cents)).padStart(3, "0");
@@ -35,12 +35,28 @@ const wrap = (line: string, widthOf: (character: string) => number, max: number)
   return [...parts, characters.slice(start).join("")];
 };
 
+/**
+ * Encodes every different character once. pdf-lib pads each single one again, which was a quarter
+ * of the time for a long draft. The bytes stay the same.
+ */
+const cacheEncoding = (font: PDFFont) => {
+  const encode = font.encodeText.bind(font);
+  const codes = new Map<string, string>();
+  const codeOf = (character: string) => {
+    const code = codes.get(character) ?? encode(character).asString();
+    codes.set(character, code);
+    return code;
+  };
+  font.encodeText = (text) => PDFHexString.of(Array.from(text, codeOf).join(""));
+};
+
 const splitLines = (text: string) => text.split(/\r\n|\r|\n/);
 
 /** The same input always gives the same bytes. */
 export const renderPdf = async (title: string, paragraphs: Paragraph[]) => {
   const doc = await PDFDocument.create({ updateMetadata: false });
   const font = await doc.embedFont(StandardFonts.Helvetica);
+  cacheEncoding(font);
   const lines = paragraphs.flatMap((paragraph) =>
     (typeof paragraph === "string" ? splitLines(paragraph) : splitLines(paragraph.label)).map(
       (text, index) => ({
