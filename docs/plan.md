@@ -14,7 +14,7 @@
 
 1. Grundgerüst: Anmeldung, Datenmodell, CI ([Auftrag](pakete/01-grundgeruest.md))
 2. Treffer und Akten in der Oberfläche ([Auftrag](pakete/02-treffer-und-akten.md))
-3. MCP mit getrennten Rechten für Suche und Schreiben
+3. MCP mit getrennten Rechten für Suche und Schreiben ([Auftrag](pakete/03-mcp.md))
 4. Antrag, Freigabe, Versand, Portalpaket
 5. Fristen, Aufgaben, E-Mails
 6. CSV-Import, Belege, Bericht als PDF
