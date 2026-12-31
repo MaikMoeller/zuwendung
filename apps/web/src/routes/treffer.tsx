@@ -9,7 +9,6 @@ const isStatus = (value: unknown): value is (typeof statuses)[number] =>
 
 const Leads = () => {
   const entries = Route.useLoaderData();
-  const search = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
     <RecordList
@@ -17,7 +16,7 @@ const Leads = () => {
       rows={entries().rows}
       today={entries().today}
       statuses={statuses}
-      status={search().status ?? "neu"}
+      status={entries().status}
       onFilter={(status) => {
         if (isStatus(status)) void navigate({ search: { status } });
       }}
@@ -25,9 +24,15 @@ const Leads = () => {
   );
 };
 
+const defaultStatus = "neu";
+const filter = (value: unknown) => (isStatus(value) ? value : defaultStatus);
+
 export const Route = createFileRoute("/treffer")({
   validateSearch: (search) => (isStatus(search.status) ? { status: search.status } : {}),
-  loaderDeps: ({ search }) => ({ status: search.status }),
-  loader: ({ deps }) => listRecords("treffer", deps.status),
+  loaderDeps: ({ search }) => ({ status: filter(search.status) }),
+  loader: async ({ deps }) => ({
+    ...(await listRecords("treffer", deps.status)),
+    status: deps.status,
+  }),
   component: Leads,
 });

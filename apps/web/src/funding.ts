@@ -43,7 +43,7 @@ export type History = {
   timestamp: number;
   details: {
     reason?: string;
-    status?: CaseStatus;
+    status?: CaseStatus | LeadStatus;
     notesChanged?: boolean;
     fieldsChanged?: boolean;
   } | null;

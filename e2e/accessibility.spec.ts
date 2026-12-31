@@ -171,7 +171,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
 const fundingClub = "Testverein Wiesenkreis";
 const leadName = "Fonds für die Testwiese";
 const editedName = "Fonds für die große Testwiese";
-const manualName = "Testförderung für Saatgut";
+const manualName = "Zweiter Testfonds";
 const apiSource = "https://example.invalid/wiesenfonds";
 
 const login = async (page: Page) => {
@@ -221,6 +221,32 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await guest?.close();
   }
 
+  await test.step("Ungültige Filter öffnen die Listen mit dem Standardfilter", async () => {
+    await page.goto("/treffer?status=bogus");
+    await expect(page.getByRole("navigation")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("neu");
+    await page.goto("/akten?status=neu");
+    await expect(page.getByRole("navigation")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("active");
+    await page.goto("/treffer");
+    const status = page.getByRole("combobox", { name: "Status" });
+    await expect(status).toHaveValue("neu");
+    const gate = Promise.withResolvers<void>();
+    await page.route("**/api/treffer?status=all", async (route) => {
+      await gate.promise;
+      await route.continue();
+    });
+    try {
+      const requested = page.waitForRequest("**/api/treffer?status=all");
+      await status.selectOption("all");
+      await requested;
+      await page.goBack();
+    } finally {
+      gate.resolve();
+    }
+    await expect(page).toHaveURL(/\/treffer$/);
+    await expect(status).toHaveValue("neu");
+  });
   await test.step("Treffer anlegen, bearbeiten und Konflikt abfangen", async () => {
     await page.goto("/treffer");
     await axe(page);
@@ -247,10 +273,12 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
         .getByRole("textbox", { name: "Name der Förderung" })
         .fill("Mein eigener Testname");
       await actions(page, "Angaben bearbeiten").click();
+      await expect(page.getByRole("textbox", { name: "Name der Förderung" })).toBeFocused();
+      await axe(page);
       await expect(page.getByLabel("Von (Euro)")).toHaveValue("1.234,56");
       await page.getByRole("textbox", { name: "Name der Förderung" }).fill(editedName);
       await actions(page, "Speichern").click();
-      await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
+      await expect(page.getByRole("heading", { name: editedName })).toBeFocused();
       await actions(secondTab, "Speichern").click();
       await expect(secondTab.getByRole("alert")).toContainText("Deine Eingaben bleiben hier");
       await expect(secondTab.getByRole("textbox", { name: "Name der Förderung" })).toHaveValue(
@@ -272,6 +300,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await page.getByLabel("Warum passt die Förderung?").fill("Zweites Testprojekt");
     await actions(page, "Speichern").click();
     await expect(page.getByRole("alert")).toContainText("doppelt");
+    await axe(page);
     await expect(page.getByRole("link", { name: editedName })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Name der Förderung" })).toHaveValue(
       "Zweiter Testfonds",
@@ -284,12 +313,29 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   await test.step("Ablehnen, filtern, zurücknehmen und verfolgen", async () => {
     await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für die Ablehnung");
     await actions(page, "Treffer ablehnen").click();
-    await expect(page.getByText("Testgrund für die Ablehnung", { exact: false })).toBeVisible();
+    await expect(
+      page.getByText("Testgrund für die Ablehnung", { exact: false }).first(),
+    ).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "Treffer" }).click();
     await page.getByRole("combobox", { name: "Status" }).selectOption("abgelehnt");
     await expect(page).toHaveURL(/status=abgelehnt/);
     await page.getByRole("link", { name: editedName }).click();
-    await actions(page, "Ablehnung zurücknehmen").click();
+    const stale = await page.context().newPage();
+    try {
+      await stale.goto(page.url());
+      await actions(page, "Ablehnung zurücknehmen").click();
+      await expect(page.getByRole("heading", { name: editedName })).toBeFocused();
+      const history = page.getByRole("region", { name: "Verlauf" });
+      await expect(history.getByText("Ablehnung zurückgenommen")).toBeVisible();
+      await expect(history.getByText("Testgrund für die Ablehnung").first()).toBeVisible();
+      await actions(stale, "Ablehnung zurücknehmen").click();
+      await expect(stale.getByRole("alert")).toBeFocused();
+      await expect(
+        stale.getByRole("link", { name: "Aktuellen Eintrag in neuem Tab öffnen" }),
+      ).toHaveAttribute("href", new URL(page.url()).pathname);
+    } finally {
+      await stale.close();
+    }
     await actions(page, "Verfolgen und Akte öffnen").click();
     await expect(page).toHaveURL(/\/akten\/[a-f0-9-]+$/);
     await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
@@ -320,6 +366,12 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await page.getByRole("combobox", { name: "Frist" }).selectOption("bekannt");
     await page.getByLabel("Datum der Frist").fill("2099-12-31");
     await actions(page, "Speichern").click();
+    await expect(page.getByRole("alert")).toContainText("doppelt");
+    await expect(page.getByRole("link", { name: manualName })).toHaveAttribute(
+      "href",
+      /\/treffer\//,
+    );
+    await actions(page, "Trotzdem anlegen").click();
     await expect(page.getByRole("heading", { name: manualName })).toBeVisible();
     await expect(page.getByText("Ohne Quelle")).toBeVisible();
     await expect(
@@ -330,6 +382,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await expect(
       page.getByRole("region", { name: "Nächste Fristen" }).getByRole("link", { name: manualName }),
     ).toBeVisible();
+    await axe(page);
     await page.goto(detail);
     await actions(page, "Als bewilligt markieren").click();
     await actions(page, "Abschließen").click();

@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/solid-router";
 import { For } from "solid-js";
 import { api } from "../api.ts";
-import type { Lead } from "../funding.ts";
+import type { History, Lead } from "../funding.ts";
 import { FundingDetail } from "../funding-detail.tsx";
 
 const LeadDetail = () => {
@@ -15,6 +15,7 @@ const LeadDetail = () => {
           row={record().row}
           today={record().today}
           akteId={record().akteId}
+          history={record().history}
         />
       )}
     </For>
@@ -24,7 +25,7 @@ const LeadDetail = () => {
 export const Route = createFileRoute("/treffer_/$id")({
   component: LeadDetail,
   loader: async ({ params }) => {
-    const result = await api<{ row: Lead; today: string; akteId?: string }>(
+    const result = await api<{ row: Lead; today: string; akteId?: string; history: History[] }>(
       `/treffer/${encodeURIComponent(params.id)}`,
     );
     if (result.ok) return result.data;

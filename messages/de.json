@@ -116,7 +116,7 @@
   "invalid_transition": "Der Status lässt diese Änderung nicht zu. Prüfe den aktuellen Stand in einem neuen Tab.",
   "invalid_funding": "Prüfe deine Angaben. Die Quelle muss mit http:// oder https:// beginnen.",
   "session_expired": "Melde dich in einem neuen Tab an und versuch es erneut. Deine Eingaben bleiben hier.",
-  "duplicates": "Diese Treffer könnten doppelt sein. Prüfe die Fundstellen.",
+  "duplicates": "Diese Einträge könnten doppelt sein. Prüfe die Fundstellen.",
   "confirm_duplicate": "Trotzdem anlegen",
   "history": "Verlauf",
   "history_empty": "Für diese Akte gibt es noch keine Protokolleinträge.",
@@ -127,5 +127,12 @@
   "history_status": "Status geändert",
   "history_entry": "{actor}, {date}",
   "current_record": "Aktuellen Eintrag in neuem Tab öffnen",
-  "no_notes": "Hier stehen noch keine Notizen."
+  "no_notes": "Hier stehen noch keine Notizen.",
+  "funding_details": "Angaben zur Förderung",
+  "lead_record": "Treffer",
+  "case_record": "Akte",
+  "history_lead_created": "Treffer angelegt",
+  "history_lead_restored": "Ablehnung zurückgenommen",
+  "history_lead_rejected": "Treffer abgelehnt",
+  "history_lead_followed": "Treffer verfolgt und Akte angelegt"
 }

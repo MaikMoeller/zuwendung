@@ -116,7 +116,7 @@
   "invalid_transition": "The current status prevents this change. Check the latest version in a new tab.",
   "invalid_funding": "Check your entries. The source must begin with http:// or https://.",
   "session_expired": "Sign in in a new tab and try again. Your input is still here.",
-  "duplicates": "These leads might be duplicates. Review the matches.",
+  "duplicates": "These records might be duplicates. Review the matches.",
   "confirm_duplicate": "Create anyway",
   "history": "History",
   "history_empty": "This case has no history entries yet.",
@@ -127,5 +127,12 @@
   "history_status": "Status changed",
   "history_entry": "{actor}, {date}",
   "current_record": "Open the current record in a new tab",
-  "no_notes": "There are no notes yet."
+  "no_notes": "There are no notes yet.",
+  "funding_details": "Funding details",
+  "lead_record": "Lead",
+  "case_record": "Case",
+  "history_lead_created": "Lead added",
+  "history_lead_restored": "Rejection undone",
+  "history_lead_rejected": "Lead rejected",
+  "history_lead_followed": "Lead pursued and case created"
 }

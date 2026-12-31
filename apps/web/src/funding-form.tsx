@@ -5,17 +5,22 @@ import { api } from "./api.ts";
 import { ErrorMessage } from "./forms.tsx";
 import {
   type Case,
+  type CaseStatus,
   type Fields,
   germanEuros,
   kindLabel,
   type Lead,
+  type LeadStatus,
   statusLabel,
   writeError,
 } from "./funding.ts";
 import { m } from "./paraglide/messages.js";
 
 const initialStatuses = ["entwurf", "eingereicht", "bewilligt"] as const;
-type Candidate = Pick<Lead, "id" | "name" | "giver" | "status">;
+type Candidate = Pick<Lead, "id" | "name" | "giver"> & {
+  group: "treffer" | "akten";
+  status: LeadStatus | CaseStatus;
+};
 type Saved = { row: { id: string } };
 
 const values = (form: FormData) => {
@@ -90,7 +95,7 @@ export const FundingForm = (props: {
           ...(initial && { version: initial.version }),
           ...(isCase && { notes: String(form.get("notes") ?? "") }),
           ...(isCase && !initial && { status: form.get("status") }),
-          ...(isLead && !initial && confirmDuplicate && { confirmDuplicate }),
+          ...(!initial && confirmDuplicate && { confirmDuplicate }),
         },
       );
       if (result.ok) return await props.onSaved(result.data.row.id);
@@ -111,6 +116,7 @@ export const FundingForm = (props: {
   return (
     <form class="panel" onSubmit={submit}>
       <FundingFields
+        focusName={Boolean(initial)}
         record={initial}
         requireCore={isLead || !initial}
         requireSource={requireSource}
@@ -147,11 +153,16 @@ export const FundingForm = (props: {
           <For each={matches()}>
             {(entry) => (
               <li>
-                <a href={`/treffer/${encodeURIComponent(entry.id)}`} target="_blank" rel="noopener">
+                <a
+                  href={`/${entry.group}/${encodeURIComponent(entry.id)}`}
+                  target="_blank"
+                  rel="noopener"
+                >
                   {entry.name}
                 </a>
                 <span>
-                  {entry.giver} · {statusLabel[entry.status]()}
+                  {entry.group === "treffer" ? m.lead_record() : m.case_record()} ·{" "}
+                  {entry.giver ?? m.unknown()} · {statusLabel[entry.status]()}
                 </span>
               </li>
             )}
@@ -182,6 +193,7 @@ export const FundingForm = (props: {
 
 const FundingFields = (props: {
   record: Fields | undefined;
+  focusName: boolean;
   requireCore: boolean;
   requireSource: boolean;
 }) => {
@@ -195,7 +207,18 @@ const FundingFields = (props: {
     <>
       <label>
         {m.field_name()}
-        <input name="name" required maxlength={200} value={props.record?.name ?? ""} />
+        <input
+          name="name"
+          required
+          maxlength={200}
+          value={props.record?.name ?? ""}
+          ref={(input) => {
+            if (props.focusName)
+              queueMicrotask(() => {
+                if (input.isConnected) input.focus();
+              });
+          }}
+        />
       </label>
       <label>
         {m.giver()}

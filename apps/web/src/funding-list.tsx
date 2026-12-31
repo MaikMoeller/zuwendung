@@ -70,7 +70,12 @@ export const RecordList = (props: {
         {m.status()}
         <select
           value={props.status}
-          onChange={(event) => props.onFilter(event.currentTarget.value)}
+          onChange={(event) => {
+            const select = event.currentTarget;
+            const requested = select.value;
+            select.value = props.status;
+            props.onFilter(requested);
+          }}
         >
           <For each={props.statuses}>
             {(status) => <option value={status}>{statusLabel[status]()}</option>}
@@ -95,16 +100,16 @@ export const RecordList = (props: {
       fallback={<p>{props.group === "treffer" ? m.lead_empty() : m.case_empty()}</p>}
     >
       <ul class="record-list">
-        <For each={props.rows}>
+        <For each={props.rows} keyed={(row) => row.id}>
           {(row) => (
             <li class="panel">
               <h2>
-                <RecordLink group={props.group} id={row.id} name={row.name} />
+                <RecordLink group={props.group} id={row().id} name={row().name} />
               </h2>
               <p class="hint">
-                {row.giver ?? m.unknown()} · {statusLabel[row.status]()}
+                {row().giver ?? m.unknown()} · {statusLabel[row().status]()}
               </p>
-              <Facts row={row} today={props.today} />
+              <Facts row={row()} today={props.today} />
             </li>
           )}
         </For>
@@ -114,7 +119,7 @@ export const RecordList = (props: {
 );
 
 export const RecordFacts = (props: { row: RecordSummary; today: string }) => (
-  <section class="panel" aria-label={m.field_name()}>
+  <section class="panel" aria-label={m.funding_details()}>
     <p>
       {m.status()} · <strong>{statusLabel[props.row.status]()}</strong>
     </p>

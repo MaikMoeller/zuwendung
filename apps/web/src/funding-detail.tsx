@@ -1,7 +1,7 @@
 import { Link, useRouter } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "./api.ts";
-import { ErrorMessage } from "./forms.tsx";
+
 import {
   type Case,
   type CaseStatus,
@@ -15,6 +15,28 @@ import {
 import { FundingForm } from "./funding-form.tsx";
 import { RecordFacts } from "./funding-list.tsx";
 import { m } from "./paraglide/messages.js";
+
+const focusHeading = () => {
+  flush();
+  document.getElementById("funding-heading")?.focus();
+};
+
+const historyLabels: Record<string, () => string> = {
+  akte_created: m.history_created,
+  akte_followed: m.history_followed,
+  akte_status: m.history_status,
+  treffer_created: m.history_lead_created,
+  treffer_updated: m.history_changed,
+};
+
+const historyText = (entry: History) => {
+  if (entry.action === "treffer_status") {
+    if (entry.details?.status === "neu") return m.history_lead_restored();
+    if (entry.details?.status === "abgelehnt") return m.history_lead_rejected();
+    if (entry.details?.status === "verfolgt") return m.history_lead_followed();
+  }
+  return (historyLabels[entry.action] ?? m.history_status)();
+};
 
 type Choice = { status: LeadStatus | CaseStatus; label: () => string; withReason?: boolean };
 
@@ -44,23 +66,30 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
   const router = useRouter();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
+  const [conflict, setConflict] = createSignal(false);
   const endpoint = () => `/${props.group}/${encodeURIComponent(props.row.id)}`;
   const update = async (choice: Choice, reason?: string) => {
     if (busy()) return;
     setBusy(true);
     setError("");
+    setConflict(false);
     try {
       const result = await api<{ akteId?: string }>(`${endpoint()}/status`, "POST", {
         status: choice.status,
         version: props.row.version,
         reason,
       });
-      if (!result.ok) return void setError(writeError(result.error));
+      if (!result.ok) {
+        setError(writeError(result.error));
+        setConflict(result.status === 409);
+        return;
+      }
       if (result.data.akteId) {
         await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
       } else {
         await router.invalidate();
       }
+      focusHeading();
     } catch {
       setError(m.error_generic());
     } finally {
@@ -99,7 +128,25 @@ const StatusActions = (props: { group: "treffer" | "akten"; row: Lead | Case }) 
             </form>
           )}
         </For>
-        <ErrorMessage text={error()} />
+        <Show when={error()}>
+          <p
+            class="error"
+            role="alert"
+            tabindex={-1}
+            ref={(alert) =>
+              queueMicrotask(() => {
+                if (alert.isConnected) alert.focus();
+              })
+            }
+          >
+            {error()}
+          </p>
+        </Show>
+        <Show when={conflict()}>
+          <a href={endpoint()} target="_blank" rel="noopener">
+            {m.current_record()}
+          </a>
+        </Show>
       </section>
     </Show>
   );
@@ -110,32 +157,29 @@ const HistoryEntries = (props: { entries: History[] }) => (
     <h2 id="history">{m.history()}</h2>
     <Show when={props.entries.length} fallback={<p>{m.history_empty()}</p>}>
       <ol class="history-list">
-        <For each={props.entries}>
+        <For each={props.entries} keyed={(entry) => entry.id}>
           {(entry) => (
             <li>
               <strong>
-                {m.history_entry({ actor: entry.actorName, date: timestampLabel(entry.timestamp) })}
+                {m.history_entry({
+                  actor: entry().actorName,
+                  date: timestampLabel(entry().timestamp),
+                })}
               </strong>
-              <Show when={entry.action === "akte_created"}>
-                <p>{m.history_created()}</p>
+              <Show when={entry().action !== "akte_updated"}>
+                <p>{historyText(entry())}</p>
               </Show>
-              <Show when={entry.action === "akte_followed"}>
-                <p>{m.history_followed()}</p>
-              </Show>
-              <Show when={entry.action === "akte_status"}>
-                <p>{m.history_status()}</p>
-              </Show>
-              <Show when={entry.details?.fieldsChanged}>
+              <Show when={entry().details?.fieldsChanged}>
                 <p>{m.history_changed()}</p>
               </Show>
-              <Show when={entry.details?.notesChanged}>
+              <Show when={entry().details?.notesChanged}>
                 <p>{m.history_notes()}</p>
               </Show>
-              <Show when={entry.details?.status}>
+              <Show when={entry().details?.status}>
                 {(status) => <p>{statusLabel[status()]()}</p>}
               </Show>
-              <Show when={entry.details?.reason}>
-                <p class="record-text">{entry.details?.reason}</p>
+              <Show when={entry().details?.reason}>
+                <p class="record-text">{entry().details?.reason}</p>
               </Show>
             </li>
           )}
@@ -163,11 +207,14 @@ export const FundingDetail = (props: {
     await router.invalidate();
     setEditing(false);
     setSaved(true);
+    focusHeading();
   };
 
   return (
     <>
-      <h1>{props.row.name}</h1>
+      <h1 id="funding-heading" tabindex={-1}>
+        {props.row.name}
+      </h1>
       <Show when={entry()?.external}>
         <p>{m.external_case()}</p>
       </Show>
@@ -220,7 +267,10 @@ export const FundingDetail = (props: {
             group={props.group}
             record={props.row}
             onSaved={onSaved}
-            onCancel={() => setEditing(false)}
+            onCancel={() => {
+              setEditing(false);
+              focusHeading();
+            }}
           />
         </Show>
         <p role="status">{saved() ? m.saved() : ""}</p>
