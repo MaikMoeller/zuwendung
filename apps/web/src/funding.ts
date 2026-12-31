@@ -5,6 +5,7 @@ import type {
 } from "../../../packages/foerderung/src/fields.ts";
 import type { akteStatuses, trefferStatuses } from "../../../packages/foerderung/src/status.ts";
 import { api } from "./api.ts";
+import type { Summary } from "./fit/types.ts";
 import { m } from "./paraglide/messages.js";
 import { getLocale } from "./paraglide/runtime.js";
 
@@ -27,6 +28,8 @@ export type RecordSummary = Fields & {
   id: string;
   version: number;
   status: LeadStatus | CaseStatus;
+  /** Only the list of leads carries it. */
+  fit?: Summary;
 };
 export type Lead = RecordSummary & {
   status: LeadStatus;
