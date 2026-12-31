@@ -269,3 +269,32 @@ test("Ein selbst geleertes Prüfdatum kommt beim Rhythmuswechsel nicht zurück",
   await sources.getByLabel("Prüfrhythmus").selectOption("woechentlich");
   await expect(date).toHaveValue("");
 });
+
+for (const [group, label] of [
+  ["bedingung_geaendert", "Bedingung geändert"],
+  ["bedingung_entfallen", "Bedingung entfallen"],
+])
+  test(`Knopf nennt eine Projektbedingung beim Namen: ${group}`, async ({ page }) => {
+    const { trefferId, propose } = await seed(page);
+    const text = "Das Vorhaben dauert ein Jahr.";
+    const { condition } = await post(page, `/api/treffer/${trefferId}/bedingungen`, {
+      kind: "projekt",
+      text,
+      source: "Abschnitt 5",
+    });
+    const value = { text: "Das Vorhaben dauert zwei Jahre.", source: "Abschnitt 5" };
+    await propose({
+      group,
+      conditionId: condition.id,
+      conditionVersion: condition.contentVersion,
+      ...(group === "bedingung_geaendert" && { value }),
+    });
+    await page.goto(`/treffer/${trefferId}`);
+    const shown = group === "bedingung_geaendert" ? value.text : text;
+    await expect(
+      section(page, "Offene Änderungen").getByRole("button", {
+        name: `Annehmen: ${label}, Projektbedingung: ${shown}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+  });

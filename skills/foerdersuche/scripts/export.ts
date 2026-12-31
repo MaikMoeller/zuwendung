@@ -107,11 +107,12 @@ function program(
   const titel = richText(xml, "title");
   const haupttext = richText(xml, "bodyText");
   const zusammenfassung = richText(xml, "summary") || richText(xml, "teaserText") || haupttext;
-  // The export holds a few empty shells. There is nothing to check, and a filled one shows up later.
-  if (!titel && !zusammenfassung) return null;
   const antragsstatus = richText(xml, "header");
   const antragsberechtigung = richText(xml, "regulatoryFWork");
   const frist = richText(xml, "procInfluence");
+  // The export holds a few empty shells. There is nothing to check, and a filled one shows up later.
+  if (![titel, zusammenfassung, antragsstatus, antragsberechtigung, frist].some(Boolean))
+    return null;
   const urls = externalLinks(xml, links);
   const digest = hash(
     JSON.stringify([

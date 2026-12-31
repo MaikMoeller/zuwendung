@@ -202,3 +202,18 @@ test("leaves out empty shells but keeps an entry with only a title or a text", a
     ["Nur Titel", "unklar"],
   ]);
 });
+
+test.each([
+  ["frist", "procInfluence"],
+  ["antragsberechtigung", "regulatoryFWork"],
+  ["antragsstatus", "header"],
+] as const)("keeps an entry whose only readable field is %s", async (field, name) => {
+  const zip = makeZip([
+    [
+      path("Bund", "einzeln"),
+      `<document><property name="gsb:${name}" type="RichText"><text>Nur ein Feld</text></property></document>`,
+    ],
+  ]);
+  const result = await listExport(zip, folder, filter, time);
+  expect(result.value?.map((entry) => entry[field])).toEqual(["Nur ein Feld"]);
+});

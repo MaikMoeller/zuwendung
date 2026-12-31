@@ -346,6 +346,9 @@ export const openChanges = (db: ReadDb, trefferId?: string) =>
       trefferName: program.name,
       group: change.group,
       conditionId: change.conditionId,
+      /** Null for facts and once the condition is gone. */
+      conditionKind:
+        change.newValue.kind ?? conditionOf(db, program.id, change.conditionId)?.kind ?? null,
       old: change.oldValue,
       new: change.newValue,
       passage: change.passage,

@@ -29,6 +29,7 @@ export type Change = {
   trefferId: string;
   trefferName: string;
   group: ChangeGroup;
+  conditionKind: "verein" | "projekt" | null;
   old: Record<string, unknown>;
   new: Record<string, unknown>;
   passage: string;

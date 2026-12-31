@@ -35,11 +35,12 @@ const CaseDeadlines = (props: { cases: ChangeCase[] }) => (
 );
 
 /** Tells proposals apart where only the name of a button is read out. */
-const changeName = ({ group, old, new: next }: Change) => {
-  const { kind, text } = { ...old, ...next };
+const kindLabels = { verein: m.condition_club, projekt: m.condition_project };
+const changeName = ({ group, conditionKind, old, new: next }: Change) => {
+  const { text } = { ...old, ...next };
   const label = changeLabels[group]();
   if (typeof text !== "string") return label;
-  return `${label}, ${kind === "projekt" ? m.condition_project() : m.condition_club()}: ${text}`;
+  return `${label}${conditionKind ? `, ${kindLabels[conditionKind]()}` : ""}: ${text}`;
 };
 
 const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
