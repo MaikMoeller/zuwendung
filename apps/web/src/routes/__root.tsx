@@ -35,6 +35,7 @@ const Shell = () => {
               </Link>
               <Link to="/treffer">{m.leads()}</Link>
               <Link to="/akten">{m.cases()}</Link>
+              <Link to="/fristen">{m.schedule_title()}</Link>
               <Link to="/vereinsunterlagen">{m.library_title()}</Link>
               <Link to="/personen">{m.members()}</Link>
               <Link to="/zugaenge">{m.access_title()}</Link>

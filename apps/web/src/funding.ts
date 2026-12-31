@@ -48,6 +48,8 @@ export type History = {
     accessName?: string;
     notesChanged?: boolean;
     fieldsChanged?: boolean;
+    /** Title of a deadline or task. */
+    title?: string;
   } | null;
 };
 

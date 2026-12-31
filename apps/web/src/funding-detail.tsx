@@ -1,4 +1,5 @@
 import { Link, useRouter } from "@tanstack/solid-router";
+import type { Element } from "solid-js";
 import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "./api.ts";
 
@@ -31,6 +32,13 @@ const historyLabels: Record<string, () => string> = {
   antrag_approved: m.history_approved,
   antrag_revoked: m.history_revoked,
   antrag_sending: m.history_sending,
+  akte_assigned: m.history_assigned,
+  frist_created: m.history_entry_created,
+  frist_updated: m.history_entry_updated,
+  frist_done: m.history_entry_done,
+  frist_reopened: m.history_entry_reopened,
+  frist_removed: m.history_entry_removed,
+  bescheid_updated: m.history_notice,
 };
 
 /** Delivery entries carry the state of a mail, not of the case. */
@@ -194,6 +202,9 @@ const HistoryEntries = (props: { entries: History[] }) => (
               <Show when={entry().action !== "akte_updated"}>
                 <p>{historyText(entry())}</p>
               </Show>
+              <Show when={entry().details?.title}>
+                <p class="record-text">{entry().details?.title}</p>
+              </Show>
               <Show when={entry().action !== "antrag_updated" && entry().details?.fieldsChanged}>
                 <p>{m.history_changed()}</p>
               </Show>
@@ -218,6 +229,8 @@ export const FundingDetail = (props: {
   today: string;
   akteId?: string | undefined;
   history?: History[];
+  /** Sections of a case between its status and its history. */
+  children?: Element;
 }) => {
   const router = useRouter();
   const [editing, setEditing] = createSignal(false);
@@ -315,6 +328,7 @@ export const FundingDetail = (props: {
       <Show when={!editing()}>
         <StatusActions group={props.group} row={props.row} />
       </Show>
+      {props.children}
       <Show when={props.history}>{(history) => <HistoryEntries entries={history()} />}</Show>
     </>
   );

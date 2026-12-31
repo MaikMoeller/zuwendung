@@ -21,3 +21,8 @@ Erlischt durch eine Änderung die Freigabe, sagt eine Meldung das deutlich. Send
 Löschen sind eigene Schritte. Vor dem Senden zeigt eine Rückfrage Empfänger und Betreff. Ein unklarer
 Versand bleibt sichtbar, bis jemand „angekommen“ oder „nicht angekommen“ wählt. Gesperrte Schaltflächen
 bleiben fokussierbar und Meldungen werden für Screenreader angesagt.
+
+Die Akte zeigt nach dem Status „Zuständig“, „Fristen und Aufgaben“ und bei bewilligten Akten den Bescheid.
+Einträge stehen als Liste da, das Formular zum Ändern öffnet sich im Eintrag. Die Seite „Fristen“ listet
+alles Offene nach Datum und behält den Filter nach Person in der URL. Darunter steht, ob Mails und Kalender
+aus, in Ordnung oder gestört sind. Abgelaufenes und fehlende Angaben („unklar“) sind immer als Text benannt.
