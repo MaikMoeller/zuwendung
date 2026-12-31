@@ -1,5 +1,6 @@
 import { get } from "../fit/load.ts";
 import type { CaseStatus, History, LeadStatus } from "../funding.ts";
+import type { Source } from "../search/types.ts";
 
 export type GiverRow = { id: string; name: string; version: number; overdue: boolean };
 export type Giver = {
@@ -7,7 +8,7 @@ export type Giver = {
   name: string;
   focus: string;
   region: string;
-  sources: { id: string; url: string }[];
+  sources: Source[];
   persons: { name: string; role: string; email: string; phone: string }[];
   contacts: { date: string; who: string; what: string }[];
   version: number;

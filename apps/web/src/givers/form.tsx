@@ -1,8 +1,8 @@
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { Area, ExternalLink, Input } from "../fit/fields.tsx";
+import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { m } from "../paraglide/messages.js";
 import { contactColumns, personColumns } from "./columns.ts";
@@ -109,17 +109,6 @@ export const GiverForm = (props: {
     <Section id="geber-angaben" title={m.giver_details()}>
       <Show when={props.data.aliases.length}>
         <p>{m.giver_aliases({ names: props.data.aliases.join(", ") })}</p>
-      </Show>
-      <Show when={props.data.giver.sources.length}>
-        <ul class="entries">
-          <For each={props.data.giver.sources} keyed={false}>
-            {(source) => (
-              <li>
-                <ExternalLink url={source().url} />
-              </li>
-            )}
-          </For>
-        </ul>
       </Show>
       <form onSubmit={save} aria-label={m.giver_details()}>
         <Input label={m.giver_name()} field={form.text.fields.name} required maxlength={200} />

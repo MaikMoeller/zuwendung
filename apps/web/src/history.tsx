@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { fitHistoryLabels } from "./fit/history.ts";
 import { type History, statusLabel, timestampLabel } from "./funding.ts";
 import { m } from "./paraglide/messages.js";
+import { changeLabels } from "./search/words.ts";
 
 const historyLabels: Record<string, () => string> = {
   akte_created: m.history_created,
@@ -70,6 +71,13 @@ const caseStatus = (entry: History) => {
     : undefined;
 };
 
+const historyTitle = (entry: History) => {
+  const title = entry.details?.title;
+  return title && entry.action.startsWith("aenderung_") && Object.hasOwn(changeLabels, title)
+    ? changeLabels[title as keyof typeof changeLabels]()
+    : title;
+};
+
 export const HistoryEntries = (props: { entries: History[] }) => (
   <section class="panel" aria-labelledby="history">
     <h2 id="history">{m.history()}</h2>
@@ -88,7 +96,7 @@ export const HistoryEntries = (props: { entries: History[] }) => (
                 <p>{historyText(entry())}</p>
               </Show>
               <Show when={entry().details?.title}>
-                <p class="record-text">{entry().details?.title}</p>
+                <p class="record-text">{historyTitle(entry())}</p>
               </Show>
               <Show
                 when={
