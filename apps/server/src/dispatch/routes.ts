@@ -26,10 +26,14 @@ export const respond = (c: Context<ApiEnv>, result: Failure | object, status: 20
   "error" in result ? c.json(result, statuses[(result as Failure).error]) : c.json(result, status);
 export const invalid = (c: Context<ApiEnv>) => c.json({ error: "invalid_input" }, 400);
 export const handle =
-  <T>(schema: z.ZodType<T>, action: (c: Context<ApiEnv>, value: T) => object | Promise<object>) =>
+  <T>(
+    schema: z.ZodType<T>,
+    action: (c: Context<ApiEnv>, value: T) => object | Promise<object>,
+    status: 200 | 201 = 200,
+  ) =>
   async (c: Context<ApiEnv>) => {
     const value = await data(c, schema);
-    return value ? respond(c, await action(c, value)) : invalid(c);
+    return value ? respond(c, await action(c, value), status) : invalid(c);
   };
 export const actor = (c: Context<ApiEnv>) => c.get("actor");
 

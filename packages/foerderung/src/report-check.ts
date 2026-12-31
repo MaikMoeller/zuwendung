@@ -23,7 +23,6 @@ export type ReportHint =
   | { code: "payment_unchecked" | "payment_shared"; id: string };
 
 type Figures = ReturnType<typeof reportFigures>;
-type Payment = Omit<ReportPayment, "date" | "paidCents">;
 
 /** Explanations of deviations that no longer exist are left out, blank ones do not count. */
 export const currentExplanations = (
@@ -40,14 +39,16 @@ export const reportOpenPoints = (
     kind: (typeof obligationKinds)[number];
     content: ReportContent;
     figures: Figures;
-    payments: Payment[];
+    payments: Pick<ReportPayment, "id" | "documented">[];
+    /** Ids of bookings behind the figures that the latest import no longer had. */
+    lost: string[];
     /** Ids of allocations in the period that nobody has confirmed. */
     unconfirmed: string[];
     deviations: Deviation[];
   },
   document: DocumentState,
 ): ReportOpenPoint[] => {
-  const { kind, content, figures, payments, unconfirmed, deviations } = report;
+  const { kind, content, figures, payments, lost, unconfirmed, deviations } = report;
   const explained = new Set(
     currentExplanations(content.explanations, deviations).map(({ key }) => key),
   );
@@ -57,10 +58,10 @@ export const reportOpenPoints = (
     ...(payments.length || kind === "zwischenbericht"
       ? []
       : [{ code: "allocation_missing" as const }]),
-    ...payments.flatMap(({ id, documented, missing }) => [
-      ...(documented ? [] : [{ code: "receipt_missing" as const, id }]),
-      ...(missing ? [{ code: "payment_missing" as const, id }] : []),
-    ]),
+    ...payments.flatMap(({ id, documented }) =>
+      documented ? [] : [{ code: "receipt_missing" as const, id }],
+    ),
+    ...lost.map((id) => ({ code: "payment_missing" as const, id })),
     ...unconfirmed.map((id) => ({ code: "allocation_unconfirmed" as const, id })),
     ...deviations.flatMap(({ key }) =>
       explained.has(key) ? [] : [{ code: "deviation_unexplained" as const, key }],

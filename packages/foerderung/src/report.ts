@@ -20,7 +20,6 @@ export type ReportPayment = {
   /** What was paid minus linked refunds. */
   paidCents: number;
   documented: boolean;
-  missing: boolean;
   checked: boolean;
 };
 export type ReportAllocation = {

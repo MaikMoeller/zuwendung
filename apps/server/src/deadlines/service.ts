@@ -6,7 +6,7 @@ import type { Db } from "../db/open.ts";
 import { akte } from "../db/schema.ts";
 import { findActor, log } from "../protocol.ts";
 import type * as input from "./input.ts";
-import { assignmentFor, peopleFor, publicEntry } from "./read.ts";
+import { assignmentFor, obligationOf, peopleFor, publicEntry } from "./read.ts";
 import { recordShift } from "./shifts.ts";
 
 type Entry = typeof deadlineEntry.$inferSelect;
@@ -15,7 +15,11 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Actor = NonNullable<ReturnType<typeof findActor>>;
 
 const validAssignee = (db: Tx, id: string | null) => id === null || Boolean(findActor(db, id));
-const display = (db: Tx, entry: Entry) => ({ entry: publicEntry(entry, peopleFor(db)) });
+const display = (db: Tx, entry: Entry) => ({
+  entry: publicEntry(entry, peopleFor(db), obligationOf(db, entry.id)),
+});
+
+const linked = (db: Tx, entryId: string) => obligationOf(db, entryId) !== null;
 
 const withEntry =
   (db: Db, now: () => number) =>
@@ -142,6 +146,8 @@ export const changeDeadline =
         return { error: "invalid_input" as const };
       if (Object.entries(fields).every(([key, value]) => current[key as keyof Fields] === value))
         return display(tx, current);
+      if ((fields.title !== current.title || fields.due !== current.due) && linked(tx, entryId))
+        return { error: "locked" as const };
       const entry = tx
         .update(deadlineEntry)
         .set({ ...fields, version: version + 1 })
@@ -174,6 +180,7 @@ export const toggleDeadline =
   ) =>
     withEntry(db, now)(actorId, akteId, entryId, version, (tx, current, actor, timestamp) => {
       if ((current.doneAt !== null) === done) return display(tx, current);
+      if (linked(tx, entryId)) return { error: "locked" as const };
       const entry = tx
         .update(deadlineEntry)
         .set({
@@ -194,7 +201,7 @@ export const removeDeadline =
   (db: Db, now: () => number) =>
   (actorId: string, akteId: string, entryId: string, version: number) =>
     withEntry(db, now)(actorId, akteId, entryId, version, (tx, entry, actor, timestamp) => {
-      if (entry.doneAt !== null) return { error: "locked" as const };
+      if (entry.doneAt !== null || linked(tx, entryId)) return { error: "locked" as const };
       tx.delete(deadlineEntry).where(eq(deadlineEntry.id, entryId)).run();
       log(tx, actor, timestamp, "frist_removed", akteId, { title: entry.title });
       return { ok: true as const };

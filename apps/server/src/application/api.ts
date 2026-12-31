@@ -32,8 +32,20 @@ export const applicationBodyLimit = (method: string, path: string) => {
       /^\/api\/vereinsunterlagen\/?$/.test(path))
   )
     return maxUploadBody;
-  if (method === "PUT" && /^\/api\/akten\/[^/]+\/antrag\/texte\/?$/.test(path)) return 320 * 1024;
-  if (method === "PUT" && /^\/api\/akten\/[^/]+\/antrag\/(?:weg|anschreiben)\/?$/.test(path))
+  if (
+    method === "PUT" &&
+    /^\/api\/akten\/[^/]+\/(?:antrag|pflichten\/[^/]+\/bericht)\/texte\/?$/.test(path)
+  )
+    return 320 * 1024;
+  if (
+    method === "PUT" &&
+    /^\/api\/akten\/[^/]+\/(?:antrag|pflichten\/[^/]+\/bericht)\/(?:weg|anschreiben)\/?$/.test(path)
+  )
+    return 80 * 1024;
+  if (
+    ["POST", "PUT"].includes(method) &&
+    /^\/api\/akten\/[^/]+\/pflichten(?:\/[^/]+)?\/?$/.test(path)
+  )
     return 80 * 1024;
   if (method === "PUT" && /^\/api\/akten\/[^/]+\/antrag\/kostenplan\/?$/.test(path))
     return 256 * 1024;

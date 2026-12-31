@@ -1,8 +1,8 @@
-import { inflateSync } from "node:zlib";
 import type { Application } from "@zuwendung/foerderung";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { expect, it } from "vitest";
 import { renderApplication } from "./pdf.ts";
+import { drawnLines } from "./test-fixture.ts";
 
 const identity = { club: "Testverein", name: "Testakte", giver: "Stiftung Testwiese" };
 const draft = (...texts: string[]): Application => ({
@@ -17,26 +17,6 @@ const draft = (...texts: string[]): Application => ({
   cost: { waived: true, items: [] },
   questions: [],
 });
-
-// pdf-lib writes each drawn line as one WinAnsi hex string.
-const drawnLines = (pdf: Buffer) => {
-  const lines: string[] = [];
-  // let: advance through the compressed page streams.
-  let offset = pdf.indexOf("stream\n");
-  while (offset >= 0) {
-    const start = offset + "stream\n".length;
-    const end = pdf.indexOf("endstream", start);
-    try {
-      const content = inflateSync(pdf.subarray(start, end)).toString("latin1");
-      for (const [, hex] of content.matchAll(/<([0-9A-F]*)> Tj/g))
-        lines.push(Buffer.from(hex ?? "", "hex").toString("latin1"));
-    } catch {
-      // Object streams have no drawn text.
-    }
-    offset = pdf.indexOf("stream\n", end + "endstream".length);
-  }
-  return lines;
-};
 
 it("wraps at spaces, splits only words wider than a line and keeps every character", async () => {
   const words = Array.from({ length: 120 }, (_, index) => `Wiesenprojekt${index}`);

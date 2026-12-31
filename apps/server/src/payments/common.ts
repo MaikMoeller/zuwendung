@@ -3,6 +3,7 @@ import type { Db } from "../db/open.ts";
 import { akte } from "../db/schema.ts";
 import { canReadNotice } from "../notice/service.ts";
 import { findActor } from "../protocol.ts";
+import { withRevocation } from "../reports/stale.ts";
 
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type ReadDb = Pick<Db, "select">;
@@ -22,12 +23,16 @@ export const paymentFailure = (error: unknown) => {
   return null;
 };
 
-export const write = <T>(db: Db, actorId: string, action: (tx: Tx, actor: Actor) => T) => {
+export const write = <T extends object>(
+  db: Db,
+  actorId: string,
+  action: (tx: Tx, actor: Actor) => T,
+) => {
   try {
     return db.transaction(
       (tx) => {
         const actor = findActor(tx, actorId);
-        return actor ? action(tx, actor) : { error: "unauthorized" as const };
+        return actor ? withRevocation(tx, action(tx, actor)) : { error: "unauthorized" as const };
       },
       { behavior: "immediate" },
     );

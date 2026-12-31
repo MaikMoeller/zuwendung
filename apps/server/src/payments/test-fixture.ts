@@ -1,4 +1,5 @@
 import { onTestFinished } from "vitest";
+import type { Mailer } from "../application/mail.ts";
 import { match, setupApplication } from "../application/test-fixture.ts";
 
 export const booking = (number: number, amount: string, name = "Testladen") =>
@@ -13,8 +14,8 @@ export const receiptList = (...rows: string[]) =>
     ...rows,
   ].join("\r\n");
 
-export const fixture = async () => {
-  const f = await setupApplication();
+export const fixture = async (mailer?: Mailer) => {
+  const f = await setupApplication(mailer);
   onTestFinished(() => f.sqlite.close());
   f.sqlite.run(
     "INSERT INTO akte (id, name, status) VALUES ('a', 'Testakte A', 'bewilligt'), ('b', 'Testakte B', 'abgeschlossen')",

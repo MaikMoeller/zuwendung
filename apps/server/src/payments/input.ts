@@ -55,7 +55,7 @@ const amounts = {
   projectCents: cents.positive(),
   fundedCents: cents,
 };
-const fits = (value: { projectCents: number; fundedCents: number }) =>
+export const fits = (value: { projectCents: number; fundedCents: number }) =>
   value.fundedCents <= value.projectCents;
 const allocation = z.strictObject({
   ...amounts,
