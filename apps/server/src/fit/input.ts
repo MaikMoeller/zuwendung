@@ -7,7 +7,6 @@ import {
   obligationKinds,
   priorities,
   ratings,
-  source,
 } from "@zuwendung/foerderung";
 import { z } from "zod";
 import { id } from "../application/input.ts";
@@ -24,7 +23,6 @@ export const limits = {
   documents: 50,
   duties: 50,
   aliases: 30,
-  sources: 20,
   persons: 30,
   contacts: 200,
 } as const;
@@ -57,16 +55,12 @@ export const updateIdea = z.strictObject({ ...ideaShape, version });
 export const releaseIdea = release.extend({ field: z.enum(ideaFields) });
 export const archiveIdea = z.strictObject({ version, archived: z.boolean() });
 
-const link = text(2048).refine((value) => source(value) !== null);
 export const updateGiver = z.strictObject({
   version,
   name: required(200),
   newAliases: z.array(required(200)).max(limits.aliases),
   focus: text(5000),
   region: text(1000),
-  sources: z
-    .array(z.strictObject({ url: link, checkedOn: date.nullable(), nextCheckOn: date.nullable() }))
-    .max(limits.sources),
   persons: z
     .array(
       z.strictObject({ name: required(200), role: text(200), email: text(254), phone: text(100) }),

@@ -7,7 +7,7 @@ export type Giver = {
   name: string;
   focus: string;
   region: string;
-  sources: { url: string; checkedOn: string | null; nextCheckOn: string | null }[];
+  sources: { id: string; url: string }[];
   persons: { name: string; role: string; email: string; phone: string }[];
   contacts: { date: string; who: string; what: string }[];
   version: number;

@@ -11,6 +11,7 @@ import { casesOf } from "./fit/pursue.ts";
 import type { createTreffer, updateTreffer } from "./funding-input.ts";
 import type { Actor } from "./payments/common.ts";
 import { findActor, historyFor, log } from "./protocol.ts";
+import { ensureSource, moveSource } from "./suche/sources.ts";
 
 export type TrefferStatus = (typeof trefferStatuses)[number];
 
@@ -29,6 +30,7 @@ export const insertLead = (
     .values({ ...input, id: randomUUID(), giverId: ensureGiver(db, input.giver) })
     .returning()
     .get();
+  ensureSource(db, row.sourceUrl, row.giverId);
   log(db, actor, timestamp, "treffer_created", row.id, accessName ? { accessName } : undefined);
   return { row };
 };
@@ -81,6 +83,7 @@ export const trefferService = (db: Db, now: () => number) => ({
           .where(eq(treffer.id, id))
           .returning()
           .get();
+        moveSource(tx, row.sourceUrl, { from: current.giverId, to: row.giverId });
         log(tx, actor, now(), "treffer_updated", id);
         return { row };
       },

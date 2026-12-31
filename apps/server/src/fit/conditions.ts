@@ -10,6 +10,7 @@ import { countIn, inProgram } from "./common.ts";
 import { findIdea } from "./ideas.ts";
 import * as input from "./input.ts";
 import { profileStateOf } from "./profile.ts";
+import { subjectStamp } from "./stamp.ts";
 
 type Condition = typeof condition.$inferSelect;
 type State = Condition["state"];
@@ -46,6 +47,33 @@ export const insertCondition = (
     .get();
   log(db, actor, timestamp, "bedingung_created", trefferId, details(accessName));
   return { condition: row };
+};
+
+/** New contents raise the version that ratings remember, so they show as changed since. */
+export const changeCondition = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  row: Condition,
+  fields: Pick<Condition, "text" | "source">,
+  { state = row.state, accessName }: { state?: State; accessName?: string | undefined } = {},
+) => {
+  const changes = {
+    ...fields,
+    state,
+    version: row.version + 1,
+    contentVersion: row.contentVersion + 1,
+  };
+  log(db, actor, timestamp, "bedingung_updated", row.trefferId, details(accessName));
+  return {
+    condition: db.update(condition).set(changes).where(eq(condition.id, row.id)).returning().get(),
+  };
+};
+
+export const removeCondition = (db: WriteDb, actor: Actor, timestamp: number, row: Condition) => {
+  db.delete(condition).where(eq(condition.id, row.id)).run();
+  log(db, actor, timestamp, "bedingung_removed", row.trefferId);
+  return { ok: true as const };
 };
 
 const conditionService = (db: Db, now: () => number) => {
@@ -86,9 +114,7 @@ const conditionService = (db: Db, now: () => number) => {
         // An assistant only ever changes what is still a proposal.
         if (accessName && row.state !== "vorschlag") return { error: "confirmed" as const };
         if (fields.text === row.text && fields.source === row.source) return { condition: row };
-        const changes = { ...fields, version: version + 1, contentVersion: row.contentVersion + 1 };
-        log(tx, actor, now(), "bedingung_updated", trefferId, details(accessName));
-        return { condition: store(tx, id, changes) };
+        return changeCondition(tx, actor, now(), row, fields, { accessName });
       }),
     confirm: (actorId: string, trefferId: string, id: string, version: number) =>
       change(actorId, trefferId, id, version, (tx, row, actor) => {
@@ -97,11 +123,9 @@ const conditionService = (db: Db, now: () => number) => {
         return { condition: store(tx, id, { state: "bestaetigt", version: version + 1 }) };
       }),
     remove: (actorId: string, trefferId: string, id: string, version: number) =>
-      change(actorId, trefferId, id, version, (tx, _row, actor) => {
-        tx.delete(condition).where(eq(condition.id, id)).run();
-        log(tx, actor, now(), "bedingung_removed", trefferId);
-        return { ok: true as const };
-      }),
+      change(actorId, trefferId, id, version, (tx, row, actor) =>
+        removeCondition(tx, actor, now(), row),
+      ),
   };
 };
 
@@ -190,6 +214,8 @@ export const storeRating = (
     state,
     conditionVersion: subject.row.contentVersion,
     subjectVersion: subject.subjectVersion,
+    // Empty for an idea the search could not see then, so releasing it counts as a change.
+    searchStamp: subjectStamp(db, "suche", ideaId) ?? "",
     authorName: actor.name,
     accessName: accessName ?? null,
     assessedAt: timestamp,
