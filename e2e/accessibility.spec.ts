@@ -1,26 +1,6 @@
 import { randomBytes } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-
-const axe = async (page: Page) => {
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  for (const [width, height] of [
-    [1280, 900],
-    [390, 844],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    for (const colorScheme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme });
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${page.url()} ${width} ${colorScheme}`,
-      ).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
-    }
-  }
-};
+import { axe } from "./axe.ts";
 
 const invitationPage = "/einladung";
 const club = "Sternwiesenrunde";
@@ -238,6 +218,8 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/akten",
       "/akten/neu",
       "/akten/keine-akte",
+      "/akten/keine-akte/antrag",
+      "/vereinsunterlagen",
       "/intern",
     ]) {
       await anonymous.goto(path);
@@ -367,6 +349,14 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
     await expect(page.getByRole("link", { name: "Zugehörigen Treffer öffnen" })).toBeVisible();
     await axe(page);
+    const record = new URL(page.url()).pathname.split("/").at(-1);
+    await page.goto(`/akten/${record}/antrag`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await axe(page);
+    await page.goto("/vereinsunterlagen");
+    await expect(page.getByRole("heading", { name: "Vereinsunterlagen", level: 1 })).toBeVisible();
+    await axe(page);
+    await page.goto(`/akten/${record}`);
   });
 
   await test.step("Entwurf verwerfen und zurückholen", async () => {
