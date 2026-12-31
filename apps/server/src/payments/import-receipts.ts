@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ListedReceipt } from "@zuwendung/foerderung";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { payment, receipt, receiptPayment } from "../db/payment-schema.ts";
 import type { Tx } from "./common.ts";
 
@@ -12,32 +12,39 @@ export const dropOrphanedReceipts = (tx: Tx) => {
   tx.delete(receipt).where(unused).run();
 };
 
-/** Receipts of bookings that keep their old state, because they are blocked or missing. */
+/**
+ * Receipts whose details still belong to a booking outside this import: it is blocked or missing,
+ * or the receipt came with the list of its own year. Maps the hash to the stored match.
+ */
 const keptReceipts = (tx: Tx, year: number, imported: ReadonlySet<string>) =>
-  new Set(
+  new Map(
     tx
-      .select({ paymentId: payment.id, sha256: receipt.sha256 })
+      .select({ paymentId: payment.id, sha256: receipt.sha256, match: receipt.match })
       .from(receiptPayment)
       .innerJoin(payment, eq(payment.id, receiptPayment.paymentId))
       .innerJoin(receipt, eq(receipt.id, receiptPayment.receiptId))
-      .where(eq(payment.year, year))
+      .where(or(eq(payment.year, year), eq(payment.year, receipt.year)))
       .all()
-      .flatMap((row) => (imported.has(row.paymentId) ? [] : [row.sha256])),
+      .flatMap((row) => (imported.has(row.paymentId) ? [] : [[row.sha256, row.match] as const])),
   );
 
-/** Imported bookings lose the links the new list no longer has, or whose row cannot be stored. */
+/**
+ * Imported bookings lose the links the new list no longer has. While a row waits for a blocked
+ * booking, its old links stay, and all of them if nothing else would hold the receipt and its file.
+ */
 const dropListLinks = (
   tx: Tx,
   rows: ListedReceipt[],
   imported: ReadonlyMap<string, string>,
   blocked: ReadonlySet<string>,
+  kept: ReadonlyMap<string, string | null>,
 ) => {
+  const rowsWaiting = rows.filter(({ bookings }) => bookings.some((nr) => blocked.has(nr)));
+  const unheld = new Set(rowsWaiting.flatMap(({ sha256 }) => (kept.has(sha256) ? [] : [sha256])));
   const waiting = new Set(
-    rows
-      .filter(({ bookings }) => bookings.some((number) => blocked.has(number)))
-      .flatMap(({ bookings, sha256 }) =>
-        bookings.map((number) => `${imported.get(number)} ${sha256}`),
-      ),
+    rowsWaiting.flatMap(({ bookings, sha256 }) =>
+      bookings.map((number) => `${imported.get(number)} ${sha256}`),
+    ),
   );
   const links = tx
     .select({
@@ -51,7 +58,7 @@ const dropListLinks = (
     .all();
   const taken = new Set(imported.values());
   for (const { paymentId, receiptId, sha256 } of links)
-    if (taken.has(paymentId) && !waiting.has(`${paymentId} ${sha256}`))
+    if (taken.has(paymentId) && !unheld.has(sha256) && !waiting.has(`${paymentId} ${sha256}`))
       tx.delete(receiptPayment)
         .where(
           and(eq(receiptPayment.paymentId, paymentId), eq(receiptPayment.receiptId, receiptId)),
@@ -63,7 +70,8 @@ const dropListLinks = (
  * Only imported bookings take over the new list. A blocked or missing one keeps its old state, so
  * the details of its receipts stay as they were, even if the list moves them to another booking.
  * Shared metadata can identify a party from any associated booking, so a receipt is only stored
- * when all of its bookings are.
+ * when all of its bookings are. A mere enclosure does not become evidence through the old details,
+ * so it is not linked until they can change.
  */
 export const replaceReceiptList = (
   tx: Tx,
@@ -73,10 +81,11 @@ export const replaceReceiptList = (
   blocked: ReadonlySet<string>,
 ) => {
   const kept = keptReceipts(tx, year, new Set(imported.values()));
-  dropListLinks(tx, rows, imported, blocked);
+  dropListLinks(tx, rows, imported, blocked, kept);
   for (const { bookings, sha256, ...fields } of rows) {
     const ids = bookings.flatMap((number) => imported.get(number) ?? []);
     if (!ids.length || ids.length < bookings.length) continue;
+    if (fields.match === "Beilage" && kept.has(sha256) && kept.get(sha256) !== "Beilage") continue;
     const metadata = { ...fields, year };
     const { id } = tx
       .insert(receipt)

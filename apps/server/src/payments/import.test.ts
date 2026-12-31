@@ -248,10 +248,64 @@ it.each([
   );
   await allocated(f);
   await f.ingest(csv(...rows), {}, receiptList(listed("2", hash, "Beilage")));
-  const [first, second] = await f.expenses();
-  expect(first).toMatchObject({ number: "1", documented: true });
-  const detail = await match(await f.api(`/zahlungen/ausgaben/${second.id}`));
-  expect(detail.receipts).toMatchObject([{ sha256: hash }]);
+  // The receipt has one set of details, so it cannot be a mere enclosure for the second booking
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", documented: true },
+    { number: "2", documented: false },
+  ]);
+  await f.ingest(csv(...rows), {}, receiptList(listed("2", hash)));
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", documented: true },
+    { number: "2", documented: true },
+  ]);
+});
+
+it("keeps an uploaded receipt when the list moves it to a blocked booking", async () => {
+  const f = await fixture();
+  const hash = sha256(png);
+  await f.ingest(
+    csv(booking(1, "-100,00"), booking(2, "-50,00")),
+    {},
+    receiptList(listed("2", hash)),
+  );
+  await allocated(f);
+  const rows = csv(booking(1, "-95,00"), booking(2, "-50,00"));
+  const { blocked } = await f.ingest(rows, {}, receiptList(listed("1", hash)));
+  expect(blocked).toEqual([{ number: "1", reason: "confirmation_required" }]);
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", documented: false },
+    { number: "2", documented: true },
+  ]);
+
+  await f.ingest(rows, { confirmed: ["1"] }, receiptList(listed("1", hash)));
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", documented: true },
+    { number: "2", documented: false },
+  ]);
+});
+
+it("keeps the evidence of another year when its list names the same receipt", async () => {
+  const f = await fixture();
+  const hash = sha256(png);
+  const first = csv(booking(1, "-100,00"));
+  await f.ingest(first, {}, receiptList(listed("1", hash)));
+  await allocated(f);
+  const later = csv(booking(1, "-20,00").replace("2026", "2027"));
+  await f.ingest(later, {}, receiptList(listed("1", hash, "Beilage")));
+  const documented = async () =>
+    (await f.expenses()).map((row: { year: number; documented: boolean }) => [
+      row.year,
+      row.documented,
+    ]);
+  expect((await documented()).sort()).toEqual([
+    [2026, true],
+    [2027, false],
+  ]);
+  await f.ingest(first, {}, receiptList(listed("1", hash, "Beilage")));
+  expect((await documented()).sort()).toEqual([
+    [2026, false],
+    [2027, false],
+  ]);
 });
 
 it("takes a receipt from an imported booking when the list only names a blocked one", async () => {

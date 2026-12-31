@@ -49,6 +49,9 @@ Pflichten aus dem Bescheid sind der Akte zugeordnet. Ausgaben kommen aus der Buc
 - Belegt ist eine Ausgabe, wenn mindestens ein Beleg mit Datei verknüpft ist, dessen Abgleich nicht `Beilage` ist, oder eine
   Begründung eingetragen ist. Die Begründung gehört zur Buchung und steht im Bericht.
 - Ein neuer Import ändert nur Verknüpfungen aus der Belegliste, nie von Hand gesetzte.
+- Die Angaben eines Belegs ändern sich nicht, solange eine gesperrte oder fehlende Buchung oder eine Buchung aus dem Jahr
+  seiner Belegliste ihn braucht. Nennt die neue Liste ihn dann `Beilage`, bleibt die neue Verknüpfung aus. Zieht ein Beleg
+  zu einer gesperrten Buchung um, behält er bis zur Bestätigung seine alte Verknüpfung. Seine Datei geht nie verloren.
 
 ## Zuordnung
 
