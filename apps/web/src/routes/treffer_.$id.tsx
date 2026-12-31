@@ -14,7 +14,7 @@ const LeadDetail = () => {
           group="treffer"
           row={record().row}
           today={record().today}
-          akteId={record().akteId}
+          akten={record().akten}
           history={record().history}
         />
       )}
@@ -25,9 +25,12 @@ const LeadDetail = () => {
 export const Route = createFileRoute("/treffer_/$id")({
   component: LeadDetail,
   loader: async ({ params }) => {
-    const result = await api<{ row: Lead; today: string; akteId?: string; history: History[] }>(
-      `/treffer/${encodeURIComponent(params.id)}`,
-    );
+    const result = await api<{
+      row: Lead;
+      today: string;
+      akten: { id: string }[];
+      history: History[];
+    }>(`/treffer/${encodeURIComponent(params.id)}`);
     if (result.ok) return result.data;
     if (result.status === 404) throw notFound();
     throw new Error("Lead unavailable");

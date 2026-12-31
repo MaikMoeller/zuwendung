@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { configured, list } from "./mcp-test-fixture.ts";
 
-const searchTools = ["treffer_anlegen", "treffer_lesen"];
+const searchTools = ["ideen_lesen", "profil_lesen", "treffer_anlegen", "treffer_lesen"];
 
 it("discovers the modern protocol and initializes a legacy client", async () => {
   const f = await configured();

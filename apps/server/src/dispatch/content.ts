@@ -45,7 +45,7 @@ const setCover =
       ? { ...content, way: { ...content.way, ...mail } }
       : { error: "invalid_input" };
 
-const addQuestion =
+export const addQuestion =
   (question: string): Edit =>
   (content) =>
     content.questions.length >= 200

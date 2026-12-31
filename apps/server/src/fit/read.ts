@@ -16,12 +16,12 @@ import {
   trefferIdea,
   trefferPriority,
 } from "../db/fit-schema.ts";
-import { akte } from "../db/schema.ts";
 import type { ReadDb } from "../dispatch/subject.ts";
 import { findProgram } from "./common.ts";
 import { profileStateOf } from "./profile.ts";
+import { casesOf } from "./pursue.ts";
 
-const ratedConditions = (db: ReadDb, trefferId: string) => ({
+export const ratedConditions = (db: ReadDb, trefferId: string) => ({
   conditions: db
     .select()
     .from(condition)
@@ -81,7 +81,12 @@ export const fitSummary = (db: ReadDb, trefferId: string) => {
   };
 };
 
-const documentsOf = (db: ReadDb, trefferId: string, today: string, deadline: string | null) =>
+export const documentsOf = (
+  db: ReadDb,
+  trefferId: string,
+  today: string,
+  deadline: string | null,
+) =>
   db
     .select({
       document: programDocument,
@@ -134,17 +139,6 @@ export const readFit = (db: ReadDb, trefferId: string, timestamp: number) => {
       .where(eq(programObligation.trefferId, trefferId))
       .orderBy(asc(programObligation.title), asc(programObligation.id))
       .all(),
-    akten: db
-      .select({
-        id: akte.id,
-        name: akte.name,
-        status: akte.status,
-        ideaId: akte.ideaId,
-        deadline: akte.deadline,
-      })
-      .from(akte)
-      .where(eq(akte.trefferId, trefferId))
-      .orderBy(asc(akte.name), asc(akte.id))
-      .all(),
+    akten: casesOf(db, trefferId),
   };
 };

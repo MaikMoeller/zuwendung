@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { configured, funding, list } from "./mcp-test-fixture.ts";
 
-const searchTools = ["treffer_anlegen", "treffer_lesen"];
+const searchTools = ["ideen_lesen", "profil_lesen", "treffer_anlegen", "treffer_lesen"];
 const writeTools = [
   "akte_angaben_aendern",
   "akte_lesen",
@@ -25,8 +25,13 @@ const writeTools = [
   "pflichten_lesen",
   "portalpaket_lesen",
   ...searchTools,
+  "bedingung_vorschlagen",
+  "bewertung_vorschlagen",
+  "passung_lesen",
+  "prioritaet_vorschlagen",
+  "programmpflicht_anlegen",
   "zuordnung_vorschlagen",
-];
+].sort();
 const publicRoutes = new Set([
   "GET /api/setup",
   "POST /api/setup",
@@ -260,7 +265,12 @@ it("withholds case matches and case identifiers from search and forbids duplicat
     structuredContent: { matches: [{ id: leadId, group: "treffer" }] },
   });
   const followed = await (
-    await f.api(`/treffer/${leadId}/status`, "POST", { status: "verfolgt", version: 1 })
+    await f.api(`/treffer/${leadId}/akten`, "POST", {
+      version: 1,
+      ideaId: null,
+      deadlineState: "bekannt",
+      deadline: funding.deadline,
+    })
   ).json();
   const visible = await f.tool(search.token, "treffer_lesen", { status: "verfolgt" });
   expect(visible.structuredContent.rows).toMatchObject([{ id: leadId, status: "verfolgt" }]);

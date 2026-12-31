@@ -3,7 +3,12 @@ import { fittingRule } from "@zuwendung/foerderung";
 import { and, count, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import { applicationFile } from "../db/application-schema.ts";
-import { programDocument, programObligation, trefferIdea } from "../db/fit-schema.ts";
+import {
+  obligationMatch,
+  programDocument,
+  programObligation,
+  trefferIdea,
+} from "../db/fit-schema.ts";
 import type { Db } from "../db/open.ts";
 import { akte, treffer } from "../db/schema.ts";
 import type { ReadDb, WriteDb } from "../dispatch/subject.ts";
@@ -31,24 +36,32 @@ const keyDataService =
 const linkSlot = (trefferId: string, ideaId: string) =>
   and(eq(trefferIdea.trefferId, trefferId), eq(trefferIdea.ideaId, ideaId));
 
+export const linkIdea = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  trefferId: string,
+  ideaId: string,
+) => {
+  const idea = findIdea(db, ideaId);
+  if (!idea) return { error: "not_found" as const };
+  if (db.select().from(trefferIdea).where(linkSlot(trefferId, ideaId)).get())
+    return { ok: true as const };
+  if (idea.archivedAt !== null) return { error: "locked" as const };
+  const total = db
+    .select({ total: count() })
+    .from(trefferIdea)
+    .where(eq(trefferIdea.trefferId, trefferId))
+    .get()?.total;
+  if ((total ?? 0) >= input.limits.links) return { error: "invalid_input" as const };
+  db.insert(trefferIdea).values({ trefferId, ideaId }).run();
+  log(db, actor, timestamp, "idee_linked", trefferId);
+  return { ok: true as const };
+};
+
 const linkService = (db: Db, now: () => number) => ({
   link: (actorId: string, trefferId: string, ideaId: string) =>
-    inProgram(db, actorId, trefferId, (tx, actor) => {
-      const idea = findIdea(tx, ideaId);
-      if (!idea) return { error: "not_found" as const };
-      if (tx.select().from(trefferIdea).where(linkSlot(trefferId, ideaId)).get())
-        return { ok: true as const };
-      if (idea.archivedAt !== null) return { error: "locked" as const };
-      const total = tx
-        .select({ total: count() })
-        .from(trefferIdea)
-        .where(eq(trefferIdea.trefferId, trefferId))
-        .get()?.total;
-      if ((total ?? 0) >= input.limits.links) return { error: "invalid_input" as const };
-      tx.insert(trefferIdea).values({ trefferId, ideaId }).run();
-      log(tx, actor, now(), "idee_linked", trefferId);
-      return { ok: true as const };
-    }),
+    inProgram(db, actorId, trefferId, (tx, actor) => linkIdea(tx, actor, now(), trefferId, ideaId)),
   /** A link that a case rests on stays. */
   unlink: (actorId: string, trefferId: string, ideaId: string) =>
     inProgram(db, actorId, trefferId, (tx, actor) => {
@@ -77,6 +90,27 @@ const clubFile = (db: ReadDb, fileId: string | null) =>
   );
 
 type Document = typeof programDocument.$inferSelect;
+
+export const insertDocument = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  trefferId: string,
+  fields: z.infer<typeof input.createDocument>,
+  accessName?: string,
+) => {
+  if (countIn(db, programDocument, trefferId) >= input.limits.documents)
+    return { error: "invalid_input" as const };
+  if (!clubFile(db, fields.fileId)) return { error: "not_found" as const };
+  const row = db
+    .insert(programDocument)
+    .values({ ...fields, id: randomUUID(), trefferId })
+    .returning()
+    .get();
+  const details = accessName ? { accessName } : undefined;
+  log(db, actor, timestamp, "unterlage_created", trefferId, details);
+  return { document: row };
+};
 const documentService = (db: Db, now: () => number) => {
   const change = <T extends object>(
     actorId: string,
@@ -102,25 +136,9 @@ const documentService = (db: Db, now: () => number) => {
       fields: z.infer<typeof input.createDocument>,
       accessName?: string,
     ) =>
-      inProgram(db, actorId, trefferId, (tx, actor) => {
-        if (countIn(tx, programDocument, trefferId) >= input.limits.documents)
-          return { error: "invalid_input" as const };
-        if (!clubFile(tx, fields.fileId)) return { error: "not_found" as const };
-        const row = tx
-          .insert(programDocument)
-          .values({ ...fields, id: randomUUID(), trefferId })
-          .returning()
-          .get();
-        log(
-          tx,
-          actor,
-          now(),
-          "unterlage_created",
-          trefferId,
-          accessName ? { accessName } : undefined,
-        );
-        return { document: row };
-      }),
+      inProgram(db, actorId, trefferId, (tx, actor) =>
+        insertDocument(tx, actor, now(), trefferId, fields, accessName),
+      ),
     update: (
       actorId: string,
       trefferId: string,
@@ -148,6 +166,32 @@ const documentService = (db: Db, now: () => number) => {
 };
 
 type Duty = typeof programObligation.$inferSelect;
+
+export const insertDuty = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  trefferId: string,
+  fields: z.infer<typeof input.createDuty>,
+  accessName?: string,
+) => {
+  if (countIn(db, programObligation, trefferId) >= input.limits.duties)
+    return { error: "invalid_input" as const };
+  const row = db
+    .insert(programObligation)
+    .values({
+      ...fields,
+      id: randomUUID(),
+      trefferId,
+      state: accessName ? "vorschlag" : "bestaetigt",
+      accessName: accessName ?? null,
+    })
+    .returning()
+    .get();
+  const details = accessName ? { accessName } : undefined;
+  log(db, actor, timestamp, "programmpflicht_created", trefferId, details);
+  return { obligation: row };
+};
 const dutyService = (db: Db, now: () => number) => {
   const change = <T extends object>(
     actorId: string,
@@ -175,30 +219,9 @@ const dutyService = (db: Db, now: () => number) => {
       fields: z.infer<typeof input.createDuty>,
       accessName?: string,
     ) =>
-      inProgram(db, actorId, trefferId, (tx, actor) => {
-        if (countIn(tx, programObligation, trefferId) >= input.limits.duties)
-          return { error: "invalid_input" as const };
-        const row = tx
-          .insert(programObligation)
-          .values({
-            ...fields,
-            id: randomUUID(),
-            trefferId,
-            state: accessName ? "vorschlag" : "bestaetigt",
-            accessName: accessName ?? null,
-          })
-          .returning()
-          .get();
-        log(
-          tx,
-          actor,
-          now(),
-          "programmpflicht_created",
-          trefferId,
-          accessName ? { accessName } : undefined,
-        );
-        return { obligation: row };
-      }),
+      inProgram(db, actorId, trefferId, (tx, actor) =>
+        insertDuty(tx, actor, now(), trefferId, fields, accessName),
+      ),
     update: (
       actorId: string,
       trefferId: string,
@@ -217,6 +240,13 @@ const dutyService = (db: Db, now: () => number) => {
       }),
     remove: (actorId: string, trefferId: string, id: string, version: number) =>
       change(actorId, trefferId, id, version, (tx, _row, actor) => {
+        // A decision of a case rests on this duty.
+        const matched = tx
+          .select({ id: obligationMatch.akteId })
+          .from(obligationMatch)
+          .where(eq(obligationMatch.programObligationId, id))
+          .get();
+        if (matched) return { error: "locked" as const };
         tx.delete(programObligation).where(eq(programObligation.id, id)).run();
         log(tx, actor, now(), "programmpflicht_removed", trefferId);
         return { ok: true as const };

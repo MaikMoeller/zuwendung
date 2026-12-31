@@ -23,6 +23,31 @@ const findCondition = (db: ReadDb, trefferId: string, id: string) =>
     .where(and(eq(condition.id, id), eq(condition.trefferId, trefferId)))
     .get();
 
+export const insertCondition = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  trefferId: string,
+  fields: z.infer<typeof input.createCondition>,
+  accessName?: string,
+) => {
+  if (countIn(db, condition, trefferId) >= input.limits.conditions)
+    return { error: "invalid_input" as const };
+  const row = db
+    .insert(condition)
+    .values({
+      ...fields,
+      id: randomUUID(),
+      trefferId,
+      state: stateFor(accessName),
+      accessName: accessName ?? null,
+    })
+    .returning()
+    .get();
+  log(db, actor, timestamp, "bedingung_created", trefferId, details(accessName));
+  return { condition: row };
+};
+
 const conditionService = (db: Db, now: () => number) => {
   const change = <T extends object>(
     actorId: string,
@@ -47,33 +72,22 @@ const conditionService = (db: Db, now: () => number) => {
       fields: z.infer<typeof input.createCondition>,
       accessName?: string,
     ) =>
-      inProgram(db, actorId, trefferId, (tx, actor) => {
-        if (countIn(tx, condition, trefferId) >= input.limits.conditions)
-          return { error: "invalid_input" as const };
-        const row = tx
-          .insert(condition)
-          .values({
-            ...fields,
-            id: randomUUID(),
-            trefferId,
-            state: stateFor(accessName),
-            accessName: accessName ?? null,
-          })
-          .returning()
-          .get();
-        log(tx, actor, now(), "bedingung_created", trefferId, details(accessName));
-        return { condition: row };
-      }),
+      inProgram(db, actorId, trefferId, (tx, actor) =>
+        insertCondition(tx, actor, now(), trefferId, fields, accessName),
+      ),
     update: (
       actorId: string,
       trefferId: string,
       id: string,
       { version, ...fields }: z.infer<typeof input.updateCondition>,
+      accessName?: string,
     ) =>
       change(actorId, trefferId, id, version, (tx, row, actor) => {
+        // An assistant only ever changes what is still a proposal.
+        if (accessName && row.state !== "vorschlag") return { error: "confirmed" as const };
         if (fields.text === row.text && fields.source === row.source) return { condition: row };
         const changes = { ...fields, version: version + 1, contentVersion: row.contentVersion + 1 };
-        log(tx, actor, now(), "bedingung_updated", trefferId);
+        log(tx, actor, now(), "bedingung_updated", trefferId, details(accessName));
         return { condition: store(tx, id, changes) };
       }),
     confirm: (actorId: string, trefferId: string, id: string, version: number) =>
@@ -135,48 +149,60 @@ const storeAssessment = (
         .returning()
         .get();
 
+/**
+ * A person sets the confirmed rating, which settles an open proposal. With an access name it is
+ * only ever a proposal beside the confirmed one.
+ */
+export const storeRating = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  trefferId: string,
+  conditionId: string,
+  { version, ideaId, ...fields }: z.infer<typeof input.assess>,
+  accessName?: string,
+) => {
+  const subject = subjectOf(db, trefferId, conditionId, ideaId);
+  if ("error" in subject) return subject;
+  const state = stateFor(accessName);
+  const current = db
+    .select()
+    .from(assessment)
+    .where(slot(conditionId, ideaId, state))
+    .get();
+  if (!accessName && (current?.version ?? null) !== version)
+    return { error: "stale_version" as const };
+  const row = storeAssessment(db, current, {
+    ...fields,
+    conditionId,
+    conditionKind: subject.row.kind,
+    ideaId,
+    state,
+    conditionVersion: subject.row.contentVersion,
+    subjectVersion: subject.subjectVersion,
+    authorName: actor.name,
+    accessName: accessName ?? null,
+    assessedAt: timestamp,
+  });
+  if (!accessName)
+    db.delete(assessment)
+      .where(slot(conditionId, ideaId, "vorschlag"))
+      .run();
+  log(db, actor, timestamp, "bewertung_set", trefferId, details(accessName));
+  return { assessment: row };
+};
+
 const assessmentService = (db: Db, now: () => number) => ({
-  /**
-   * A person sets the confirmed rating, which settles an open proposal. With an access name it is
-   * only ever a proposal beside the confirmed one.
-   */
   assess: (
     actorId: string,
     trefferId: string,
     conditionId: string,
-    { version, ideaId, ...fields }: z.infer<typeof input.assess>,
+    fields: z.infer<typeof input.assess>,
     accessName?: string,
   ) =>
-    inProgram(db, actorId, trefferId, (tx, actor) => {
-      const subject = subjectOf(tx, trefferId, conditionId, ideaId);
-      if ("error" in subject) return subject;
-      const state = stateFor(accessName);
-      const current = tx
-        .select()
-        .from(assessment)
-        .where(slot(conditionId, ideaId, state))
-        .get();
-      if (!accessName && (current?.version ?? null) !== version)
-        return { error: "stale_version" as const };
-      const row = storeAssessment(tx, current, {
-        ...fields,
-        conditionId,
-        conditionKind: subject.row.kind,
-        ideaId,
-        state,
-        conditionVersion: subject.row.contentVersion,
-        subjectVersion: subject.subjectVersion,
-        authorName: actor.name,
-        accessName: accessName ?? null,
-        assessedAt: now(),
-      });
-      if (!accessName)
-        tx.delete(assessment)
-          .where(slot(conditionId, ideaId, "vorschlag"))
-          .run();
-      log(tx, actor, now(), "bewertung_set", trefferId, details(accessName));
-      return { assessment: row };
-    }),
+    inProgram(db, actorId, trefferId, (tx, actor) =>
+      storeRating(tx, actor, now(), trefferId, conditionId, fields, accessName),
+    ),
   /** Keeps the versions of the proposal, so a later change still shows. */
   confirm: (
     actorId: string,

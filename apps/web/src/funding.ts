@@ -28,7 +28,11 @@ export type RecordSummary = Fields & {
   version: number;
   status: LeadStatus | CaseStatus;
 };
-export type Lead = RecordSummary & { status: LeadStatus; rejectionReason: string | null };
+export type Lead = RecordSummary & {
+  status: LeadStatus;
+  rejectionReason: string | null;
+  deadlineRule?: "jaehrlich" | "fenster" | "pausiert" | null;
+};
 export type Case = RecordSummary & {
   status: CaseStatus;
   trefferId: string | null;
@@ -135,4 +139,26 @@ export const writeError = (error: string) => {
     locked: m.locked_error,
   };
   return (labels[error] ?? m.error_generic)();
+};
+
+/** Following creates a case. A passed yearly date or window is not carried over, the next one is not known yet. */
+export const statusRequest = (
+  row: Lead | Case,
+  status: LeadStatus | CaseStatus,
+  reason: string | undefined,
+  today: string,
+) => {
+  if (status !== "verfolgt") return ["status", { status, version: row.version, reason }] as const;
+  const passed =
+    "deadlineRule" in row &&
+    (row.deadlineRule === "jaehrlich" || row.deadlineRule === "fenster") &&
+    row.deadline !== null &&
+    row.deadline < today;
+  const body = {
+    version: row.version,
+    ideaId: null,
+    deadlineState: passed ? "unklar" : row.deadlineState,
+    deadline: passed ? null : row.deadline,
+  };
+  return ["akten", body] as const;
 };

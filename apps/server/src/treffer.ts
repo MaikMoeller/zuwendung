@@ -3,14 +3,35 @@ import { fittingRule, transition, type trefferStatuses } from "@zuwendung/foerde
 import { asc, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "./db/open.ts";
-import { akte, treffer } from "./db/schema.ts";
+import { treffer } from "./db/schema.ts";
 import type { WriteDb } from "./dispatch/subject.ts";
 import { duplicateMatches } from "./duplicates.ts";
 import { ensureGiver } from "./fit/giver-link.ts";
+import { casesOf } from "./fit/pursue.ts";
 import type { createTreffer, updateTreffer } from "./funding-input.ts";
+import type { Actor } from "./payments/common.ts";
 import { findActor, historyFor, log } from "./protocol.ts";
 
 export type TrefferStatus = (typeof trefferStatuses)[number];
+
+/** A new programme, unless it looks like one that is already there. */
+export const insertLead = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  { confirmDuplicate, ...input }: z.infer<typeof createTreffer>,
+  accessName?: string,
+) => {
+  const matches = confirmDuplicate ? [] : duplicateMatches(db, input);
+  if (matches.length) return { error: "duplicate" as const, matches };
+  const row = db
+    .insert(treffer)
+    .values({ ...input, id: randomUUID(), giverId: ensureGiver(db, input.giver) })
+    .returning()
+    .get();
+  log(db, actor, timestamp, "treffer_created", row.id, accessName ? { accessName } : undefined);
+  return { row };
+};
 
 export const trefferService = (db: Db, now: () => number) => ({
   list: (status: TrefferStatus | "all") =>
@@ -28,27 +49,14 @@ export const trefferService = (db: Db, now: () => number) => ({
   get: (id: string) => {
     const row = db.select().from(treffer).where(eq(treffer.id, id)).get();
     if (!row) return null;
-    const linked = db.select({ id: akte.id }).from(akte).where(eq(akte.trefferId, id)).get();
-    return { row, akteId: linked?.id, history: historyFor(db, id) };
+    return { row, akten: casesOf(db, id), history: historyFor(db, id) };
   },
-  create: (
-    actorId: string,
-    { confirmDuplicate, ...input }: z.infer<typeof createTreffer>,
-    accessName?: string,
-  ) =>
+  create: (actorId: string, input: z.infer<typeof createTreffer>, accessName?: string) =>
     db.transaction(
       (tx) => {
         const actor = findActor(tx, actorId);
         if (!actor) return { error: "unauthorized" as const };
-        const matches = confirmDuplicate ? [] : duplicateMatches(tx, input);
-        if (matches.length) return { error: "duplicate" as const, matches };
-        const row = tx
-          .insert(treffer)
-          .values({ ...input, id: randomUUID(), giverId: ensureGiver(tx, input.giver) })
-          .returning()
-          .get();
-        log(tx, actor, now(), "treffer_created", row.id, accessName ? { accessName } : undefined);
-        return { row };
+        return insertLead(tx, actor, now(), input, accessName);
       },
       { behavior: "immediate" },
     ),
@@ -83,7 +91,13 @@ export const trefferService = (db: Db, now: () => number) => ({
 
 const changeStatus =
   (db: Db, now: () => number) =>
-  (actorId: string, id: string, version: number, status: TrefferStatus, reason?: string) =>
+  (
+    actorId: string,
+    id: string,
+    version: number,
+    status: Exclude<TrefferStatus, "verfolgt">,
+    reason?: string,
+  ) =>
     db.transaction(
       (tx) => {
         const actor = findActor(tx, actorId);
@@ -97,7 +111,6 @@ const changeStatus =
         )
           return { error: "invalid_transition" as const };
         const timestamp = now();
-        const linked = status === "verfolgt" ? createLinked(tx, current) : undefined;
         const row = tx
           .update(treffer)
           .set({
@@ -112,32 +125,8 @@ const changeStatus =
         log(tx, actor, timestamp, "treffer_status", id, {
           status,
           ...(previousReason && { reason: previousReason }),
-          ...(linked && { akteId: linked.id }),
         });
-        if (linked) log(tx, actor, timestamp, "akte_followed", linked.id, { trefferId: id });
-        return { row, akteId: linked?.id };
+        return { row };
       },
       { behavior: "immediate" },
     );
-
-const createLinked = (db: WriteDb, lead: typeof treffer.$inferSelect) =>
-  db
-    .insert(akte)
-    .values({
-      id: randomUUID(),
-      trefferId: lead.id,
-      name: lead.name,
-      giver: lead.giver,
-      giverId: ensureGiver(db, lead.giver),
-      kind: lead.kind,
-      sourceUrl: lead.sourceUrl,
-      checkedAt: lead.checkedAt,
-      rationale: lead.rationale,
-      deadlineState: lead.deadlineState,
-      deadline: lead.deadline,
-      amountState: lead.amountState,
-      amountFromCents: lead.amountFromCents,
-      amountToCents: lead.amountToCents,
-    })
-    .returning({ id: akte.id })
-    .get();

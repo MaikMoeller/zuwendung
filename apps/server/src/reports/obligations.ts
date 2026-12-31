@@ -111,29 +111,42 @@ const change =
       return edit(tx, row, actor, now());
     });
 
+/** For a case that is already known to take obligations, inside the caller's transaction. */
+export const insertObligation = (
+  db: WriteDb,
+  actor: Actor,
+  timestamp: number,
+  akteId: string,
+  fields: Fields,
+  accessName?: string,
+) => {
+  const row: Obligation = {
+    ...fields,
+    id: randomUUID(),
+    akteId,
+    entryId: null,
+    fulfilledAt: null,
+    fulfilledBy: null,
+    fulfilledNote: null,
+    version: 1,
+  };
+  const created = { ...row, entryId: syncEntry(db, null, row) };
+  db.insert(obligation).values(created).run();
+  log(db, actor, timestamp, "pflicht_created", akteId, {
+    title: row.title,
+    ...(accessName && { accessName }),
+  });
+  return created;
+};
+
 export const createObligation =
   (db: Db, now: () => number) =>
   (actorId: string, akteId: string, fields: Fields, accessName?: string) =>
     write(db, actorId, (tx, actor) => {
       const current = eligibleCase(tx, akteId);
-      if ("error" in current) return current;
-      const row: Obligation = {
-        ...fields,
-        id: randomUUID(),
-        akteId,
-        entryId: null,
-        fulfilledAt: null,
-        fulfilledBy: null,
-        fulfilledNote: null,
-        version: 1,
-      };
-      const created = { ...row, entryId: syncEntry(tx, null, row) };
-      tx.insert(obligation).values(created).run();
-      log(tx, actor, now(), "pflicht_created", akteId, {
-        title: row.title,
-        ...(accessName && { accessName }),
-      });
-      return { obligation: created };
+      return "error" in current
+        ? current
+        : { obligation: insertObligation(tx, actor, now(), akteId, fields, accessName) };
     });
 
 export const obligationService = (db: Db, now: () => number) => {

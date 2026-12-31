@@ -5,12 +5,16 @@ import type { ApiEnv } from "../api-input.ts";
 import { withVersion } from "../application/input.ts";
 import type { Db } from "../db/open.ts";
 import { actor, handle, respond } from "../deadlines/api.ts";
+import { reason } from "../funding-input.ts";
+import { createObligation } from "../reports/input.ts";
 import { fitService } from "./conditions.ts";
 import { giverService } from "./givers.ts";
 import { ideaService } from "./ideas.ts";
 import * as input from "./input.ts";
+import { matchingService, readCaseFit } from "./matching.ts";
 import { profileService, readProfile } from "./profile.ts";
 import { programService } from "./program.ts";
+import { pursueService } from "./pursue.ts";
 import { readFit } from "./read.ts";
 
 const param = (c: Context<ApiEnv>, name: string) => c.req.param(name) ?? "";
@@ -208,10 +212,51 @@ const programRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
   );
 };
 
+const discardInput = z.strictObject({ reason });
+
+const caseRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
+  const pursue = pursueService(db, now);
+  const matching = matchingService(db, now);
+  const akteId = trefferId;
+  api.post(
+    `${program}/akten`,
+    handle(input.pursue, (c, value) => pursue(actor(c), trefferId(c), value), 201),
+  );
+  api.get("/akten/:id/passung", (c) => {
+    const entry = readCaseFit(db, akteId(c), now());
+    return entry ? c.json(entry) : notFound(c);
+  });
+  const list = "/akten/:id/erwartete-pflichten";
+  const one = `${list}/:entryId`;
+  api.get(list, (c) => respond(c, matching.list(akteId(c))));
+  api.post(
+    `${one}/uebernehmen`,
+    handle(
+      createObligation,
+      (c, value) => matching.adopt(actor(c), akteId(c), entryId(c), value),
+      201,
+    ),
+  );
+  api.post(
+    `${one}/verwerfen`,
+    handle(discardInput, (c, value) =>
+      matching.discard(actor(c), akteId(c), entryId(c), value.reason),
+    ),
+  );
+  api.post(`${one}/oeffnen`, (c) => respond(c, matching.reopen(actor(c), akteId(c), entryId(c))));
+};
+
 /** Signed-in people only, the guard in app.ts turns tokens away. */
 export const fitApi = (db: Db, now: () => number) => {
   const api = new Hono<ApiEnv>();
-  for (const routes of [profileRoutes, ideaRoutes, giverRoutes, conditionRoutes, programRoutes])
+  for (const routes of [
+    profileRoutes,
+    ideaRoutes,
+    giverRoutes,
+    conditionRoutes,
+    programRoutes,
+    caseRoutes,
+  ])
     routes(api, db, now);
   return api;
 };

@@ -14,6 +14,7 @@ export const guidance = {
     "Gib bei einer Änderung der Frist oder Höhe die Quelle und das Prüfdatum im selben Aufruf an.",
   locked:
     "Anträge sind nur im Entwurf änderbar, Pflichten und Berichte nur nach der Bewilligung und solange die Pflicht offen ist. Während ein Versand läuft oder ungeklärt ist, geht beides nicht.",
+  confirmed: "Bestätigte Einträge ändert nur eine Person in der App.",
   attachments_too_large: "Die Anlagen überschreiten die erlaubte Gesamtgröße.",
   note_too_long: "Kürze den neuen Absatz. Die vorhandenen Notizen bleiben erhalten.",
   expense_required: "Zuordnen lassen sich nur Ausgaben. Nimm eine Kennung aus ausgaben_lesen.",

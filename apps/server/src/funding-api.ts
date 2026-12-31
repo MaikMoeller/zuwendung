@@ -35,7 +35,7 @@ const trefferFilter = z.enum([...trefferStatuses, "all"]).default("neu");
 const aktenFilter = z.enum([...akteStatuses, "active", "all"]).default("active");
 const trefferAction = z.discriminatedUnion("status", [
   z.strictObject({ version, status: z.literal("abgelehnt"), reason }),
-  z.strictObject({ version, status: z.enum(["neu", "verfolgt"]) }),
+  z.strictObject({ version, status: z.literal("neu") }),
 ]);
 const akteAction = z.discriminatedUnion("status", [
   z.strictObject({ version, status: z.literal("verworfen"), reason }),

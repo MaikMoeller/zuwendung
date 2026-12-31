@@ -77,32 +77,39 @@ export const updateGiver = z.strictObject({
 export const mergeGivers = z.strictObject({ version, sourceId: id, sourceVersion: version });
 
 const optional = (max: number) => required(max).nullable();
+type Rule = {
+  deadlineState: (typeof deadlineStates)[number];
+  deadline: string | null;
+  deadlineRule?: (typeof deadlineRules)[number] | null | undefined;
+  deadlineFrom?: string | null | undefined;
+};
+/** A rule fits only the kind of deadline it describes. */
+export const ruleFits = ({ deadlineRule, deadlineState }: Rule) =>
+  !deadlineRule || deadlineState === (deadlineRule === "pausiert" ? "unklar" : "bekannt");
+export const windowFits = ({ deadlineRule, deadlineFrom, deadline }: Rule) =>
+  !deadlineFrom || (deadlineRule === "fenster" && deadline !== null && deadlineFrom <= deadline);
+
+export const keyDataShape = {
+  fundingType: optional(500),
+  fundingRate: z.int().min(0).max(100).nullable(),
+  ownShare: optional(1000),
+  eligibleCosts: optional(2000),
+  earlyStart: z.enum(earlyStarts).nullable(),
+  reportingDuties: optional(2000),
+  effort: z.int().min(1).max(5).nullable(),
+  deadlineRule: z.enum(deadlineRules).nullable(),
+  deadlineFrom: date.nullable(),
+};
 export const keyData = z
   .strictObject({
     version,
-    fundingType: optional(500),
-    fundingRate: z.int().min(0).max(100).nullable(),
-    ownShare: optional(1000),
-    eligibleCosts: optional(2000),
-    earlyStart: z.enum(earlyStarts).nullable(),
-    reportingDuties: optional(2000),
-    effort: z.int().min(1).max(5).nullable(),
+    ...keyDataShape,
     deadlineState: z.enum(deadlineStates),
     deadline: date.nullable(),
-    deadlineRule: z.enum(deadlineRules).nullable(),
-    deadlineFrom: date.nullable(),
   })
   .refine((value) => (value.deadlineState === "bekannt") === (value.deadline !== null))
-  .refine(
-    ({ deadlineRule, deadlineState }) =>
-      deadlineRule === null ||
-      deadlineState === (deadlineRule === "pausiert" ? "unklar" : "bekannt"),
-  )
-  .refine(
-    ({ deadlineRule, deadlineFrom, deadline }) =>
-      deadlineFrom === null ||
-      (deadlineRule === "fenster" && deadline !== null && deadlineFrom <= deadline),
-  );
+  .refine(ruleFits)
+  .refine(windowFits);
 
 export const conditionShape = {
   text: required(1000),
@@ -117,6 +124,16 @@ export const assess = z.strictObject({
   version: slot,
 });
 export const confirmAssessment = z.strictObject({ ideaId: id.nullable(), version });
+export const pursue = z
+  .strictObject({
+    version,
+    ideaId: id.nullable(),
+    deadlineState: z.enum(deadlineStates),
+    deadline: date.nullable(),
+    reason: reason.optional(),
+    confirmRunning: z.boolean().optional(),
+  })
+  .refine((value) => (value.deadlineState === "bekannt") === (value.deadline !== null));
 export const priority = z.strictObject({ priority: z.enum(priorities), reason, version: slot });
 
 const documentShape = { name: required(200), source: required(500), fileId: id.nullable() };

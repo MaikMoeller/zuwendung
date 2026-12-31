@@ -30,9 +30,11 @@ it("keeps the source and check date of a case that came from a lead", async () =
   const f = await configured();
   const { token } = await f.issue("schreiben");
   const lead = (await f.tool(token, "treffer_anlegen", funding)).structuredContent.row;
-  const followed = await f.api(`/treffer/${lead.id}/status`, "POST", {
-    status: "verfolgt",
+  const followed = await f.api(`/treffer/${lead.id}/akten`, "POST", {
     version: 1,
+    ideaId: null,
+    deadlineState: "bekannt",
+    deadline: funding.deadline,
   });
   const { akteId: id } = await followed.json();
   const { version } = (await f.tool(token, "akte_lesen", { id })).structuredContent.row;
@@ -90,6 +92,6 @@ it("keeps rights apart when both kinds of access call at the same time", async (
     (await (await f.rpc(token)(list)).json()).result.tools.length;
   const calls = Array.from({ length: 20 }, (_, index) => (index % 2 ? write : search).token);
   expect(await Promise.all(calls.map(count))).toEqual(
-    calls.map((_, index) => (index % 2 ? 24 : 2)),
+    calls.map((_, index) => (index % 2 ? 31 : 4)),
   );
 });

@@ -11,7 +11,7 @@ import { findActor, log } from "../protocol.ts";
 import { fileMetadata, type inspectFile } from "./file.ts";
 import type * as input from "./input.ts";
 
-const initial: Application = {
+export const initialApplication: Application = {
   way: null,
   texts: [],
   cost: { waived: false, items: [] },
@@ -43,7 +43,7 @@ export const readDraft = (db: ReadDb, id: string) => {
     record,
     club: identity?.name ?? null,
     files,
-    content: draft?.content ?? initial,
+    content: draft?.content ?? initialApplication,
     version: draft?.version ?? 1,
     approvalId: draft?.approvalId ?? null,
   };
@@ -77,7 +77,8 @@ const writeDraft =
           .from(application)
           .where(eq(application.akteId, id))
           .get();
-        if (wasNew) tx.insert(application).values({ akteId: id, content: initial }).run();
+        if (wasNew)
+          tx.insert(application).values({ akteId: id, content: initialApplication }).run();
         const next = prepare(current, tx);
         if ("error" in next) {
           if (wasNew) tx.delete(application).where(eq(application.akteId, id)).run();

@@ -29,7 +29,7 @@ const funding = z.strictObject({
   amountToCents: cents,
   rationale: reason.nullable(),
 });
-const trefferFields = funding.extend({
+export const trefferFields = funding.extend({
   giver: name,
   kind: z.enum(kinds),
   sourceUrl: link,
@@ -37,7 +37,7 @@ const trefferFields = funding.extend({
   rationale: reason,
 });
 
-const consistent = ({
+export const consistent = ({
   deadlineState,
   deadline,
   amountState,

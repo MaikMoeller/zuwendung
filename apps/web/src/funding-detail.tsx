@@ -10,6 +10,7 @@ import {
   type Lead,
   type LeadStatus,
   statusLabel,
+  statusRequest,
   timestampLabel,
   writeError,
 } from "./funding.ts";
@@ -105,6 +106,7 @@ const StatusActions = (props: {
   group: "treffer" | "akten";
   row: Lead | Case;
   refresh: Refresh;
+  today: string;
 }) => {
   const router = useRouter();
   const [busy, setBusy] = createSignal(false);
@@ -119,14 +121,11 @@ const StatusActions = (props: {
     setError("");
     setConflict(false);
     try {
+      const [path, body] = statusRequest(props.row, choice.status, reason, props.today);
       const result = await api<{
         akteId?: string;
         openObligations?: { id: string; title: string }[];
-      }>(`${endpoint()}/status`, "POST", {
-        status: choice.status,
-        version: props.row.version,
-        reason,
-      });
+      }>(`${endpoint()}/${path}`, "POST", body);
       if (!result.ok) {
         setError(writeError(result.error));
         setConflict(result.status === 409);
@@ -278,7 +277,7 @@ export const FundingDetail = (props: {
   group: "treffer" | "akten";
   row: Lead | Case;
   today: string;
-  akteId?: string | undefined;
+  akten?: { id: string }[] | undefined;
   history?: History[];
   /** Sections of a case between its status and its history. */
   children?: Element;
@@ -318,13 +317,13 @@ export const FundingDetail = (props: {
         <p>{m.external_case()}</p>
       </Show>
       <div class="record-actions">
-        <Show when={props.akteId}>
-          {(id) => (
-            <Link to="/akten/$id" params={{ id: id() }}>
+        <For each={props.akten}>
+          {(entry) => (
+            <Link to="/akten/$id" params={{ id: entry.id }}>
               {m.open_case()}
             </Link>
           )}
-        </Show>
+        </For>
         <Show when={entry()?.trefferId}>
           {(id) => (
             <Link to="/treffer/$id" params={{ id: id() }}>
@@ -387,7 +386,12 @@ export const FundingDetail = (props: {
         </p>
       </Show>
       <Show when={!editing()}>
-        <StatusActions group={props.group} row={props.row} refresh={props.refresh} />
+        <StatusActions
+          group={props.group}
+          row={props.row}
+          refresh={props.refresh}
+          today={props.today}
+        />
       </Show>
       {props.children}
       <Show when={props.history}>{(history) => <HistoryEntries entries={history()} />}</Show>

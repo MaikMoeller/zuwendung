@@ -6,7 +6,7 @@ it("turns away callers without a session and with a token on every route", async
   const f = await fitFixture();
   const { token } = await f.issue("schreiben");
   const { routes } = fitApi(f.db, at);
-  expect(routes).toHaveLength(36);
+  expect(routes).toHaveLength(42);
   for (const { method, path } of routes) {
     const url = `/api${path.replace(/:\w+/g, "a")}`;
     const anonymous = await f.app.request(url, {
@@ -121,8 +121,13 @@ it("keeps a linked idea that a case rests on and accepts a fitting deadline rule
   await save({ ...keyData, deadlineRule: "pausiert" }, 400);
   await save(keyData);
   await save(keyData, 409);
-  await read(f.api(`/treffer/${lead}/status`, "POST", { version: 2, status: "verfolgt" }));
-  f.sqlite.run("UPDATE akte SET idea_id = ? WHERE treffer_id = ?", [idea.id, lead]);
+  const pursuit = {
+    version: 2,
+    ideaId: idea.id,
+    deadlineState: "bekannt",
+    deadline: "2027-03-31",
+  };
+  await read(f.api(`/treffer/${lead}/akten`, "POST", pursuit), 201);
   await read(f.api(`/treffer/${lead}/ideen/${idea.id}`, "DELETE"), 409);
   expect((await f.passung(lead)).akten).toHaveLength(1);
 });
