@@ -13,7 +13,7 @@ const wayLabels: Record<string, () => string> = {
 };
 const wayLabel = (kind: string) => wayLabels[kind]?.() ?? "";
 
-export const WaySection = (props: { app: App; draft: Draft }) => {
+export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
   const action = createChange(props.app);
   const way = () => props.draft.way;
   const email = () => {
@@ -113,7 +113,7 @@ export const WaySection = (props: { app: App; draft: Draft }) => {
   );
 };
 
-export const CoverSection = (props: { app: App; draft: Draft }) => {
+export const CoverSection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
   const action = createChange(props.app);
   const email = () => {
     const current = props.draft.way;
