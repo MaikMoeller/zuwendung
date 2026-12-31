@@ -20,6 +20,7 @@ import { mcpRoutes } from "./mcp/routes.ts";
 import { noticeApi } from "./notice/api.ts";
 import { paymentsApi } from "./payments/api.ts";
 import { reportsApi } from "./reports/api.ts";
+import { searchApi } from "./suche/api.ts";
 import { serveWeb } from "./web.ts";
 
 const publicRoutes = new Set([
@@ -136,6 +137,7 @@ export const createApp = (options: Options) => {
   api.route("/", paymentsApi(db, now));
   api.route("/", reportsApi(db, now, options.mailer));
   api.route("/", fitApi(db, now));
+  api.route("/", searchApi(db, now));
 
   const app = new Hono();
   app.onError((error, c) => {
