@@ -7,7 +7,7 @@ import {
   sourceAddress,
   sourceDue,
 } from "@zuwendung/foerderung";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { giver } from "../db/catalog-schema.ts";
 import type { Db } from "../db/open.ts";
@@ -17,8 +17,11 @@ import type { ReadDb, WriteDb } from "../dispatch/subject.ts";
 import { write } from "../payments/common.ts";
 import { log } from "../protocol.ts";
 import type { createSource, sourceReports, updateSource } from "./input.ts";
+import { settingOf } from "./setting.ts";
 
 type Source = typeof source.$inferSelect;
+/** Every write counts, so a form opened before it cannot undo it unnoticed. */
+const nextVersion = sql`${source.version} + 1`;
 const findSource = (db: ReadDb, id: string) =>
   db.select().from(source).where(eq(source.id, id)).get();
 const atAddress = (db: ReadDb, url: string) =>
@@ -33,7 +36,7 @@ export const ensureSource = (db: WriteDb, page: string, giverId: string | null) 
     const rhythm = manualOnly(url) ? "aus" : "monatlich";
     db.insert(source).values({ id: randomUUID(), url, giverId, rhythm }).run();
   } else if (known.giverId === null && giverId !== null)
-    db.update(source).set({ giverId }).where(eq(source.id, known.id)).run();
+    db.update(source).set({ giverId, version: nextVersion }).where(eq(source.id, known.id)).run();
 };
 
 /** A programme got another giver, so its page follows unless it belongs to someone else. */
@@ -45,29 +48,54 @@ export const moveSource = (
   const url = sourceAddress(page);
   if (url && from !== null && from !== to)
     db.update(source)
-      .set({ giverId: to })
+      .set({ giverId: to, version: nextVersion })
       .where(and(eq(source.url, url), eq(source.giverId, from)))
       .run();
   ensureSource(db, page, to);
 };
 
-/** One spelling per page. Of two rows for the same page the newest check stays. */
+/** Two givers became one. */
+export const moveSources = (db: WriteDb, from: string, to: string) =>
+  db
+    .update(source)
+    .set({ giverId: to, version: nextVersion })
+    .where(eq(source.giverId, from))
+    .run();
+
+/**
+ * One spelling per page. Of two rows for the same page the newest check stays, and so does a date
+ * planned after it. An address nobody can open waits for a person.
+ */
 const cleanAddress = (db: WriteDb, row: Source) => {
   const url = sourceAddress(row.url);
-  if (!url) return;
+  if (!url) {
+    if (row.rhythm !== "aus")
+      db.update(source)
+        .set({ rhythm: "aus", version: nextVersion })
+        .where(eq(source.id, row.id))
+        .run();
+    return;
+  }
   const other = db
     .select()
     .from(source)
     .where(and(eq(source.url, url), ne(source.id, row.id)))
     .get();
   if (other) {
-    const older = (other.checkedOn ?? "") >= (row.checkedOn ?? "") ? row : other;
+    const [older, newer] =
+      (other.checkedOn ?? "") >= (row.checkedOn ?? "") ? [row, other] : [other, row];
     db.delete(source).where(eq(source.id, older.id)).run();
+    const planned = older.nextCheckOn;
+    if (newer.nextCheckOn === null && planned !== null && planned > (newer.checkedOn ?? ""))
+      db.update(source)
+        .set({ nextCheckOn: planned, version: nextVersion })
+        .where(eq(source.id, newer.id))
+        .run();
     if (older.id === row.id) return;
   }
   if (url !== row.url || (manualOnly(url) && row.rhythm !== "aus"))
     db.update(source)
-      .set({ url, ...(manualOnly(url) && { rhythm: "aus" as const }) })
+      .set({ url, version: nextVersion, ...(manualOnly(url) && { rhythm: "aus" as const }) })
       .where(eq(source.id, row.id))
       .run();
 };
@@ -88,8 +116,9 @@ export const assignMissingSources = (db: Db) =>
     { behavior: "immediate" },
   );
 
-/** Sources with the programmes on their page and what is due today. */
+/** Sources with the programmes on their page and what is due today, nothing during a pause. */
 export const sourceRows = (db: ReadDb, today: string, giverId?: string) => {
+  const { paused } = settingOf(db);
   const programs = Map.groupBy(
     db
       .select({
@@ -111,7 +140,8 @@ export const sourceRows = (db: ReadDb, today: string, giverId?: string) => {
     .all()
     .map((row) => {
       const attached = (programs.get(row.url) ?? []).map(({ sourceUrl: _, ...entry }) => entry);
-      const active = !attached.length || attached.some(({ status }) => status !== "abgelehnt");
+      const active =
+        !paused && (!attached.length || attached.some(({ status }) => status !== "abgelehnt"));
       return {
         ...row,
         programs: attached,
@@ -156,6 +186,13 @@ const createOf =
       return { source: row };
     });
 
+const inUse = (db: ReadDb, address: string) =>
+  db
+    .select({ url: treffer.sourceUrl })
+    .from(treffer)
+    .all()
+    .some(({ url }) => sourceAddress(url) === address);
+
 const updateOf =
   (db: Db, now: () => number) =>
   (actorId: string, id: string, { version, ...data }: z.infer<typeof updateSource>) =>
@@ -173,6 +210,8 @@ const updateOf =
       const other = atAddress(tx, valid.url);
       if (other && other.id !== id) return { error: "duplicate" as const };
       const moved = valid.url !== current.url;
+      // The page of a programme is a source as long as the programme names it.
+      if (moved && inUse(tx, current.url)) return { error: "source_in_use" as const };
       // A new rhythm counts from the last check, the date of the old one would delay it.
       const plannedAnew =
         data.rhythm !== current.rhythm &&
@@ -185,7 +224,14 @@ const updateOf =
           url: valid.url,
           ...(plannedAnew && { nextCheckOn: null }),
           // Another page has never been read, so nothing known about the old one applies.
-          ...(moved && { checkedOn: null, hash: null, lastResult: null, failures: 0 }),
+          // The new id keeps a late report about the old page away from it.
+          ...(moved && {
+            id: randomUUID(),
+            checkedOn: null,
+            hash: null,
+            lastResult: null,
+            failures: 0,
+          }),
           ...(data.checkedOn !== current.checkedOn && { failures: 0 }),
           version: version + 1,
         })
@@ -201,13 +247,8 @@ const removeOf = (db: Db, now: () => number) => (actorId: string, id: string, ve
     const current = findSource(tx, id);
     if (!current) return { error: "not_found" as const };
     if (current.version !== version) return { error: "stale_version" as const };
-    const used = tx
-      .select({ url: treffer.sourceUrl })
-      .from(treffer)
-      .all()
-      .some(({ url }) => sourceAddress(url) === current.url);
     // It would come back at the next start. Rhythm "aus" is the way to stop its checks.
-    if (used) return { error: "source_in_use" as const };
+    if (inUse(tx, current.url)) return { error: "source_in_use" as const };
     tx.delete(source).where(eq(source.id, id)).run();
     log(tx, actor, now(), "quelle_removed", current.giverId ?? id, { title: current.url });
     return { ok: true as const };

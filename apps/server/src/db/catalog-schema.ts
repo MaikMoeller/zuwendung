@@ -12,7 +12,7 @@ export const giver = sqliteTable(
     name: text().notNull(),
     focus: text().notNull().default(""),
     region: text().notNull().default(""),
-    /** Empty since package 8, sources have a table of their own. */
+    /** Since package 8 sources have a table of their own. Only entries without an address stay. */
     sources: text({ mode: "json" }).$type<never[]>().notNull().default([]),
     persons: text({ mode: "json" }).$type<GiverPerson[]>().notNull().default([]),
     contacts: text({ mode: "json" }).$type<GiverContact[]>().notNull().default([]),

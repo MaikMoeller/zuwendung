@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { subjectStamp } from "../fit/stamp.ts";
 import { migrate } from "./migrate.ts";
 import { migrations } from "./migrations.gen.ts";
 import { openDatabase } from "./open.ts";
@@ -63,7 +64,7 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
 });
 
-it("moves the sources of the givers once, keeping the newest check of a page", () => {
+it("moves the sources of the givers once, keeping the newest check and a later plan of a page", () => {
   for (const _run of [1, 2]) {
     const { sqlite } = openDatabase(path);
     try {
@@ -71,7 +72,7 @@ it("moves the sources of the givers once, keeping the newest check of a page", (
         .query("SELECT url, giver_id, rhythm, checked_on, next_check_on FROM source ORDER BY url")
         .values();
       expect(rows).toEqual([
-        ["https://example.invalid/a", "g2", "monatlich", "2026-12-15", null],
+        ["https://example.invalid/a", "g2", "monatlich", "2026-12-15", "2027-02-01"],
         ["https://example.invalid/b", "g1", "monatlich", "2026-12-01", null],
         ["https://example.invalid/programm", "g1", "monatlich", null, null],
         ["https://foerderung.d-s-e-e.de/seite", "g2", "aus", null, "2027-01-04"],
@@ -84,11 +85,13 @@ it("moves the sources of the givers once, keeping the newest check of a page", (
 });
 
 it("keeps approvals, ratings and the triggers of older packages", () => {
-  const { sqlite } = openDatabase(path);
+  const { db, sqlite } = openDatabase(path);
   try {
     const approval = () => sqlite.query("SELECT approval_id FROM application").values();
     expect(approval()).toEqual([["s"]]);
-    expect(sqlite.query("SELECT id, search_stamp FROM assessment").values()).toEqual([["r", null]]);
+    expect(sqlite.query("SELECT id, search_stamp FROM assessment").values()).toEqual([
+      ["r", subjectStamp(db, "suche", null)],
+    ]);
     expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
     sqlite.run("UPDATE akte SET giver = 'Anderer Geber' WHERE id = 'a'");
     expect(approval()).toEqual([[null]]);

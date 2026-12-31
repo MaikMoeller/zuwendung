@@ -12,15 +12,13 @@ import { log } from "../protocol.ts";
 import type * as input from "./input.ts";
 import { limits } from "./input.ts";
 import { openPairs } from "./pairs.ts";
+import { settingOf } from "./setting.ts";
 import { sourceRows, storeChecks } from "./sources.ts";
 
 const exportParts = [
   { key: "export_bund", rhythm: "woechentlich" },
   { key: "export_land", rhythm: "monatlich" },
 ] as const satisfies { key: string; rhythm: Rhythm }[];
-
-export const settingOf = (db: ReadDb) =>
-  db.select().from(searchSetting).get() ?? { id: 1, paused: false, resumedOn: null, version: 1 };
 
 const lastRun = (db: ReadDb) =>
   db.select().from(searchRun).orderBy(desc(searchRun.id)).limit(1).get();
@@ -53,11 +51,14 @@ const dueParts = (db: ReadDb, today: string) => {
     .filter(({ rhythm, lastDone }) => partDue(today, lastDone, rhythm));
 };
 
-/** What is due today, seen by the search. Long lists come in portions, the totals say so. */
-export const readOrder = (db: ReadDb, today: string) => {
+/**
+ * What is due today. Ratings follow the right of the access, so it can answer every pair it reads.
+ * Long lists come in portions, the totals say so.
+ */
+export const readOrder = (db: ReadDb, today: string, right: Right) => {
   const { paused } = settingOf(db);
   const sources = paused ? [] : sourceRows(db, today).filter(({ due }) => due);
-  const ratings = paused ? [] : openPairs(db, "suche");
+  const ratings = paused ? [] : openPairs(db, right);
   return {
     today,
     paused,
@@ -115,7 +116,7 @@ export const runService = (db: Db, now: () => number) => ({
       const result = proposeRating(tx, actor, now(), trefferId, conditionId, values, proposer);
       return "error" in result ? result : { saved: 1 };
     }),
-  report: ({ personId, name }: Access, data: z.infer<typeof input.reportRun>) =>
+  report: ({ personId, name, right }: Access, data: z.infer<typeof input.reportRun>) =>
     write(db, personId, (tx) => {
       if (settingOf(tx).paused) return { error: "search_paused" as const };
       const timestamp = now();
@@ -125,7 +126,7 @@ export const runService = (db: Db, now: () => number) => ({
       tx.insert(searchRun)
         .values({ ...data, day, finishedAt: timestamp, accessName: name })
         .run();
-      const { parts, sourcesTotal, ratingsTotal } = readOrder(tx, day);
+      const { parts, sourcesTotal, ratingsTotal } = readOrder(tx, day, right);
       return { stillDue: { parts: parts.length, sources: sourcesTotal, ratings: ratingsTotal } };
     }),
 });

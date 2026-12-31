@@ -107,11 +107,11 @@ const draftOf = (db: ReadDb, program: Program, change: Request["change"]) => {
 const repeats = (rejected: Proposal, group: ChangeGroup, { oldValue, newValue }: Draft) => {
   if (rejected.group !== group || !same(rejected.oldValue, oldValue)) return false;
   if (isFact(group) || group === "bedingung_entfallen") return same(rejected.newValue, newValue);
-  const before = String(rejected.newValue["text"] ?? "");
-  const now = String(newValue["text"] ?? "");
+  const before = String(rejected.newValue.text ?? "");
+  const now = String(newValue.text ?? "");
   return (
     same(rejected.newValue, newValue) ||
-    (normalize(before) === normalize(now) && now !== oldValue["text"])
+    (normalize(before) === normalize(now) && now !== oldValue.text)
   );
 };
 
@@ -131,6 +131,8 @@ const store = (
     .from(changeProposal)
     .where(and(about, eq(changeProposal.state, "offen")))
     .get();
+  // An earlier look at the page says nothing about what was found there since.
+  if (open && open.checkedAt > checkedAt) return { error: "older_check" as const };
   const proof = { passage, sourceUrl, checkedAt, accessName };
   // Found once more with the same result: it stays the same proposal, so no mail repeats it.
   if (
@@ -196,6 +198,7 @@ export const proposeChangeOf =
       if (rejected.some((row) => repeats(row, request.change.group, draft)))
         return { error: "already_rejected" as const };
       const row = store(tx, timestamp, accessName, request, draft);
+      if ("error" in row) return row;
       log(tx, actor, timestamp, "aenderung_proposed", program.id, {
         accessName,
         title: request.change.group,
@@ -207,12 +210,7 @@ export const proposeChangeOf =
 const stillValid = (db: ReadDb, program: Program, row: Proposal) => {
   if (isFact(row.group)) return same(pick(row.group, program), row.oldValue);
   if (row.group === "bedingung_neu")
-    return !alreadyListed(
-      db,
-      program.id,
-      String(row.newValue["kind"]),
-      String(row.newValue["text"]),
-    );
+    return !alreadyListed(db, program.id, String(row.newValue.kind), String(row.newValue.text));
   const current = conditionOf(db, program.id, row.conditionId);
   return current !== undefined && same(wording(current), row.oldValue);
 };
@@ -268,8 +266,7 @@ const otherDeadlines = (db: ReadDb, trefferId: string, group: ChangeGroup, value
   group === "frist"
     ? casesOf(db, trefferId, true)
         .filter(
-          (row) =>
-            row.deadlineState !== value["deadlineState"] || row.deadline !== value["deadline"],
+          (row) => row.deadlineState !== value.deadlineState || row.deadline !== value.deadline,
         )
         .map(({ ideaId: _, ...row }) => row)
     : [];

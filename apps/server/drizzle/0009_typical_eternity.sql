@@ -72,23 +72,45 @@ CREATE TABLE `source` (
 CREATE UNIQUE INDEX `source_url_unique` ON `source` (`url`);--> statement-breakpoint
 CREATE INDEX `source_giver` ON `source` (`giver_id`);--> statement-breakpoint
 ALTER TABLE `assessment` ADD `search_stamp` text;--> statement-breakpoint
--- The links kept with a giver become rows. Of a duplicate address the newest check stays.
+-- The links kept with a giver become rows. Of a duplicate address the newest check stays, and so
+-- does a planned date. A date that does not exist counts as unknown.
 INSERT INTO source (id, url, giver_id, checked_on, next_check_on)
 SELECT
   lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2)
     || '-a' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))),
-  url, giver_id, checked_on, next_check_on
+  url, giver_id, checked_on, coalesce(next_check_on, planned)
 FROM (
-  SELECT giver.id AS giver_id,
-    json_extract(entry.value, '$.url') AS url,
-    json_extract(entry.value, '$.checkedOn') AS checked_on,
-    json_extract(entry.value, '$.nextCheckOn') AS next_check_on,
-    row_number() OVER (
-      PARTITION BY json_extract(entry.value, '$.url')
-      ORDER BY json_extract(entry.value, '$.checkedOn') DESC NULLS LAST, giver.id
-    ) AS place
-  FROM giver, json_each(giver.sources) AS entry
+  SELECT *,
+    min(CASE WHEN next_check_on > coalesce(newest, '') THEN next_check_on END)
+      OVER (PARTITION BY url) AS planned
+  FROM (
+    SELECT *,
+      max(checked_on) OVER (PARTITION BY url) AS newest,
+      row_number() OVER (
+        PARTITION BY url ORDER BY checked_on DESC NULLS LAST, next_check_on NULLS LAST, giver_id
+      ) AS place
+    FROM (
+      SELECT giver_id, url,
+        CASE WHEN date(checked, '+0 days') IS checked THEN checked END AS checked_on,
+        CASE WHEN date(planned_on, '+0 days') IS planned_on THEN planned_on END AS next_check_on
+      FROM (
+        SELECT giver.id AS giver_id,
+          json_extract(giver.sources, entry.fullkey || '.url') AS url,
+          json_extract(giver.sources, entry.fullkey || '.checkedOn') AS checked,
+          json_extract(giver.sources, entry.fullkey || '.nextCheckOn') AS planned_on
+        FROM giver, json_each(giver.sources) AS entry
+        WHERE json_type(giver.sources, entry.fullkey || '.url') = 'text'
+          AND json_extract(giver.sources, entry.fullkey || '.url') != ''
+      )
+    )
+  )
 )
-WHERE place = 1 AND url IS NOT NULL;
+WHERE place = 1;
 --> statement-breakpoint
-UPDATE giver SET sources = '[]' WHERE sources != '[]';
+-- An entry without an address cannot move, so it stays where it was instead of getting lost.
+UPDATE giver SET sources = (
+  SELECT json_group_array(json(giver.sources -> entry.fullkey))
+  FROM json_each(giver.sources) AS entry
+  WHERE json_type(giver.sources, entry.fullkey || '.url') IS NOT 'text'
+    OR json_extract(giver.sources, entry.fullkey || '.url') = ''
+) WHERE sources != '[]';

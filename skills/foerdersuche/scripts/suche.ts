@@ -42,7 +42,7 @@ function parseArgs(args: string[]): Result<Command> {
     const id = options?.get("--id");
     const digest = options?.get("--hash");
     return id &&
-      /^FDB\/Content\/DE\/Foerderprogramm\/(?:Bund|Land)\/.{1,450}$/.test(id) &&
+      /^FDB\/Content\/DE\/Foerderprogramm\/(?:Bund|Land)\/.{1,65535}$/.test(id) &&
       validHash(digest)
       ? success({ kind: "remember", id, hash: digest })
       : failure("Gib Kennung und Hash aus der Exportausgabe an.");

@@ -29,6 +29,8 @@ export const guidance = {
   not_due:
     "Mindestens ein Eintrag ist unbekannt oder nicht mehr fällig. Lies den Suchauftrag erneut. Gespeichert wurde nichts.",
   search_paused: "Die Suche ist in der App pausiert. Beende den Lauf.",
+  older_check:
+    "Zu dieser Angabe liegt schon ein Vorschlag mit neuerem Prüfdatum vor. Prüfe die Seite erneut.",
   unchanged: "Der Wert steht schon so im Treffer. Schlage nur Unterschiede vor.",
   already_rejected:
     "Eine Person hat genau diesen Wert schon verworfen. Schlage ihn nicht noch einmal vor.",

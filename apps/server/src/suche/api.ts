@@ -8,7 +8,8 @@ import { actor, handle } from "../deadlines/api.ts";
 import { changeService, openChanges } from "./changes.ts";
 import { giverNames } from "./givers.ts";
 import * as input from "./input.ts";
-import { missingSince, pauseService, recentRuns, settingOf } from "./run.ts";
+import { missingSince, pauseService, recentRuns } from "./run.ts";
+import { settingOf } from "./setting.ts";
 import { sourceRows, sourceService } from "./sources.ts";
 
 const param = (c: Context<ApiEnv>) => c.req.param("id") ?? "";

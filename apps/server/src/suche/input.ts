@@ -22,12 +22,16 @@ import { plainText, reason, version } from "../funding-input.ts";
 export const limits = { batch: 100, parts: 250 } as const;
 
 const date = z.iso.date();
-const link = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine(plainText)
-  .refine((value) => source(value) !== null);
+const address = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine(plainText)
+    .refine((value) => source(value) !== null);
+const link = address(2048);
+/** Percent-encoding makes a stored address up to nine times as long as the one entered. */
+const storedLink = address(9 * 2048);
 const text = (max: number) => z.string().trim().max(max).refine(plainText);
 const cents = z.int().nonnegative().nullable();
 
@@ -37,11 +41,15 @@ export const createSource = z.strictObject({
   rhythm: z.enum(rhythms),
   nextCheckOn: date.nullable(),
 });
-export const updateSource = createSource.extend({ version, checkedOn: date.nullable() });
+export const updateSource = createSource.extend({
+  url: storedLink,
+  version,
+  checkedOn: date.nullable(),
+});
 export const setPause = z.strictObject({ version, paused: z.boolean() });
 export const rejectChange = z.strictObject({ reason: reason.optional() });
 
-const hash = z.string().regex(/^[A-Za-z0-9:_-]{8,128}$/);
+const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const sourceReports = z.strictObject({
   sources: z
     .array(
@@ -49,7 +57,9 @@ export const sourceReports = z.strictObject({
         .strictObject({
           id: id.describe("Kennung aus suchauftrag_lesen"),
           result: z.enum(["unveraendert", "geaendert", "nicht_pruefbar"]),
-          hash: hash.nullable().describe("Hash des gelesenen Stands, null bei nicht_pruefbar"),
+          hash: hash
+            .nullable()
+            .describe("SHA-256 des gelesenen Stands aus dem Skript, null bei nicht_pruefbar"),
         })
         // Without a page there is no state, and a page that was read always has one.
         .refine((value) => (value.result === "nicht_pruefbar") === (value.hash === null)),
