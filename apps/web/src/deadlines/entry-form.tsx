@@ -136,6 +136,7 @@ export const EntryForm = (props: Props) => {
         {m.entry_title()}
         <input
           required
+          readonly={Boolean(props.entry?.obligationId)}
           maxlength={200}
           value={title.value()}
           onInput={(event) => title.set(event.currentTarget.value)}
@@ -145,6 +146,7 @@ export const EntryForm = (props: Props) => {
         {kind.value() === "frist" ? m.entry_due() : m.entry_due_optional()}
         <input
           type="date"
+          readonly={Boolean(props.entry?.obligationId)}
           required={kind.value() === "frist"}
           value={due.value()}
           onInput={(event) => due.set(event.currentTarget.value)}

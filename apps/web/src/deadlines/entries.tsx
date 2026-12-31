@@ -57,21 +57,33 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
         {props.entry.title}
       </h3>
       <EntryFacts entry={props.entry} today={props.data.today} />
+      <Show when={props.entry.obligationId}>
+        {(id) => (
+          <p>
+            {m.entry_from_obligation()}{" "}
+            <a class="action-link" href={`#pflicht-${id()}`}>
+              {m.entry_to_obligation({ name: props.entry.title })}
+            </a>
+          </p>
+        )}
+      </Show>
       <Show when={!props.readOnly}>
         <Show
-          when={editing() && !done()}
+          when={editing() && (!done() || props.entry.obligationId)}
           fallback={
             <div class="record-actions">
-              <button
-                type="button"
-                aria-disabled={busyState(props.action)}
-                onClick={() => void toggle()}
-              >
-                {done()
-                  ? m.entry_reopen({ name: props.entry.title })
-                  : m.entry_complete({ name: props.entry.title })}
-              </button>
-              <Show when={!done()}>
+              <Show when={!props.entry.obligationId}>
+                <button
+                  type="button"
+                  aria-disabled={busyState(props.action)}
+                  onClick={() => void toggle()}
+                >
+                  {done()
+                    ? m.entry_reopen({ name: props.entry.title })
+                    : m.entry_complete({ name: props.entry.title })}
+                </button>
+              </Show>
+              <Show when={!done() || props.entry.obligationId}>
                 <button
                   type="button"
                   id={`edit-${props.entry.id}`}
@@ -79,13 +91,15 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
                 >
                   {m.entry_edit_name({ name: props.entry.title })}
                 </button>
-                <button
-                  type="button"
-                  aria-disabled={busyState(props.action)}
-                  onClick={() => void remove()}
-                >
-                  {m.entry_remove({ name: props.entry.title })}
-                </button>
+                <Show when={!props.entry.obligationId}>
+                  <button
+                    type="button"
+                    aria-disabled={busyState(props.action)}
+                    onClick={() => void remove()}
+                  >
+                    {m.entry_remove({ name: props.entry.title })}
+                  </button>
+                </Show>
               </Show>
             </div>
           }

@@ -219,6 +219,8 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/akten/neu",
       "/akten/keine-akte",
       "/akten/keine-akte/antrag",
+      "/akten/keine-akte/bericht/keine-pflicht",
+      "/zahlungen",
       "/vereinsunterlagen",
       "/fristen",
       "/intern",
@@ -229,6 +231,11 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   } finally {
     await guest?.close();
   }
+
+  await test.step("Leere Zahlungsseite", async () => {
+    await page.goto("/zahlungen");
+    await axe(page);
+  });
 
   await test.step("Ungültige Filter öffnen die Listen mit dem Standardfilter", async () => {
     await page.goto("/treffer?status=bogus");

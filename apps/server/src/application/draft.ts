@@ -5,12 +5,11 @@ import type { z } from "zod";
 import { application, applicationFile, submissions } from "../db/application-schema.ts";
 import type { Db } from "../db/open.ts";
 import { akte, club } from "../db/schema.ts";
+import { contentEdits } from "../dispatch/content.ts";
+import type { ReadDb, WriteDb } from "../dispatch/subject.ts";
 import { findActor, log } from "../protocol.ts";
 import { fileMetadata, type inspectFile } from "./file.ts";
 import type * as input from "./input.ts";
-
-type ReadDb = Pick<Db, "select">;
-type WriteDb = Pick<Db, "select" | "insert" | "update" | "delete">;
 
 const initial: Application = {
   way: null,
@@ -49,39 +48,6 @@ export const readDraft = (db: ReadDb, id: string) => {
     approvalId: draft?.approvalId ?? null,
   };
 };
-
-type Attempt = typeof submissions.$inferSelect;
-// A mail this process still has in hand may arrive, so nobody may resolve it yet.
-const running = new Set<string>();
-export const whileRunning = async <T>(id: string, run: () => Promise<T>) => {
-  running.add(id);
-  try {
-    return await run();
-  } finally {
-    running.delete(id);
-  }
-};
-
-// During an update a second instance shares the database and cannot see that map. A delivery ends
-// after 40 seconds at the latest (mail.ts), so this long after this process first saw it, nobody
-// works on it anymore, whoever started it. The outcome was never recorded and a person decides.
-// The wall clock may be corrected at any time, so only the time this process has run counts.
-const sendLimitMs = 120_000;
-const firstSeen = new Map<string, number>();
-export const submissionStatus = ({ id, status }: Attempt) => {
-  if (status !== "sending" || running.has(id)) return status;
-  const uptime = performance.now();
-  const since = firstSeen.get(id) ?? uptime;
-  firstSeen.set(id, since);
-  return uptime - since > sendLimitMs ? "uncertain" : status;
-};
-/** Starts the wait for deliveries that an earlier or another instance left open. */
-export const watchSending = (db: ReadDb) => {
-  const open = db.select().from(submissions).where(eq(submissions.status, "sending")).all();
-  for (const attempt of open) submissionStatus(attempt);
-};
-export const copyStatus = ({ id, copyStatus: status }: Attempt) =>
-  status === "pending" && !running.has(id) ? "failed" : status;
 
 export const latestSubmission = (db: ReadDb, id: string) =>
   db.select().from(submissions).where(eq(submissions.akteId, id)).orderBy(desc(sql`rowid`)).get() ??
@@ -151,59 +117,7 @@ const addFile = (
   return draft.content;
 };
 
-const textEdits = (write: WriteDraft) => ({
-  writeText: (
-    actor: string,
-    id: string,
-    edit: z.infer<typeof input.writeText>,
-    accessName?: string,
-  ) =>
-    write(
-      actor,
-      id,
-      edit.version,
-      ({ content }) => {
-        const { version: _version, position, textId, ...text } = edit;
-        const texts = [...content.texts];
-        const index = textId ? texts.findIndex((entry) => entry.id === textId) : -1;
-        if (textId && index < 0) return { error: "not_found" };
-        if (index >= 0) texts.splice(index, 1);
-        if (texts.length >= 100 || (position !== undefined && position > texts.length))
-          return { error: "invalid_input" };
-        texts.splice(position ?? (index < 0 ? texts.length : index), 0, {
-          id: textId ?? randomUUID(),
-          ...text,
-        });
-        return { ...content, texts };
-      },
-      accessName,
-    ),
-  removeText: (actor: string, id: string, version: number, textId: string) =>
-    write(actor, id, version, ({ content }) => {
-      const texts = content.texts.filter((entry) => entry.id !== textId);
-      return texts.length === content.texts.length ? { error: "not_found" } : { ...content, texts };
-    }),
-});
-
-const contentEdits = (write: WriteDraft) => ({
-  setWay: (actor: string, id: string, { version, way }: z.infer<typeof input.setWay>) =>
-    write(actor, id, version, ({ content }) => ({ ...content, way })),
-  writeCover: (
-    actor: string,
-    id: string,
-    { version, ...mail }: z.infer<typeof input.writeCover>,
-    accessName?: string,
-  ) =>
-    write(
-      actor,
-      id,
-      version,
-      ({ content }) =>
-        content.way?.kind === "email"
-          ? { ...content, way: { ...content.way, ...mail } }
-          : { error: "invalid_input" },
-      accessName,
-    ),
+const costEdits = (write: WriteDraft) => ({
   writeCosts: (
     actor: string,
     id: string,
@@ -225,44 +139,6 @@ const contentEdits = (write: WriteDraft) => ({
       waived && content.cost.items.length
         ? { error: "invalid_input" }
         : { ...content, cost: { ...content.cost, waived } },
-    ),
-  askQuestion: (
-    actor: string,
-    id: string,
-    { version, question }: z.infer<typeof input.askQuestion>,
-    accessName?: string,
-  ) =>
-    write(
-      actor,
-      id,
-      version,
-      ({ content }) =>
-        content.questions.length >= 200
-          ? { error: "invalid_input" }
-          : {
-              ...content,
-              questions: [
-                ...content.questions,
-                { id: randomUUID(), question, status: "offen", answer: "" },
-              ],
-            },
-      accessName,
-    ),
-  resolveQuestion: (
-    actor: string,
-    id: string,
-    questionId: string,
-    { version, ...resolution }: z.infer<typeof input.resolveQuestion>,
-  ) =>
-    write(actor, id, version, ({ content }) =>
-      content.questions.some((entry) => entry.id === questionId)
-        ? {
-            ...content,
-            questions: content.questions.map((entry) =>
-              entry.id === questionId ? { ...entry, ...resolution } : entry,
-            ),
-          }
-        : { error: "not_found" },
     ),
 });
 
@@ -302,7 +178,10 @@ const attachmentEdits = (write: WriteDraft) => ({
 
 export const draftService = (db: Db, now: () => number) => {
   const write = writeDraft(db, now);
-  return { ...textEdits(write), ...contentEdits(write), ...attachmentEdits(write) };
+  const edits = contentEdits((actor, id, version, edit, accessName) =>
+    write(actor, id, version, ({ content }) => edit(content), accessName),
+  );
+  return { ...edits, ...costEdits(write), ...attachmentEdits(write) };
 };
 
 export const documents = (db: Db) => ({

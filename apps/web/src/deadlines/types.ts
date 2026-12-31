@@ -1,4 +1,5 @@
 import type { Case, History } from "../funding.ts";
+import type { Granted } from "../granted/types.ts";
 
 export type Person = { id: string; name: string };
 export type EntryKind = "frist" | "aufgabe";
@@ -13,6 +14,8 @@ export type Entry = {
   doneAt: number | null;
   doneBy: string | null;
   version: number;
+  /** Set if an obligation leads this deadline. */
+  obligationId?: string;
 };
 export type Notice = {
   version: number;
@@ -32,6 +35,7 @@ export type CaseData = {
   people: Person[];
   /** Only set for approved and closed cases. */
   notice: Notice | null;
+  granted: Granted | null;
 };
 
 export type Row = {

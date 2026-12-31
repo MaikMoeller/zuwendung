@@ -205,8 +205,8 @@ const NewText = (props: { app: App }) => {
   );
 };
 
-export const TextsSection = (props: { app: App; draft: Draft }) => (
-  <Section id="texte" title={m.texts_title()}>
+export const TextsSection = (props: { app: App; draft: Pick<Draft, "texts"> }) => (
+  <Section id="texte" title={props.app.words.texts()}>
     <Show when={props.draft.texts.length}>
       <ol class="entry-list">
         <For each={props.draft.texts} keyed={(text) => text.id}>

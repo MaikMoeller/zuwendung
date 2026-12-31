@@ -7,6 +7,8 @@ export default defineConfig({
     "./src/db/auth-schema.ts",
     "./src/db/application-schema.ts",
     "./src/db/deadline-schema.ts",
+    "./src/db/payment-schema.ts",
+    "./src/db/report-schema.ts",
   ],
   out: "./drizzle",
 });

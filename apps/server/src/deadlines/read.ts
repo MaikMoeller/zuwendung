@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import { user } from "../db/auth-schema.ts";
 import { caseAssignee, deadlineEntry } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
+import { obligation } from "../db/report-schema.ts";
 import { akte } from "../db/schema.ts";
 
 type ReadDb = Pick<Db, "select">;
@@ -22,15 +23,23 @@ export const assignmentFor = (db: ReadDb, akteId: string) =>
 export const publicEntry = (
   { assigneeId, ...entry }: typeof deadlineEntry.$inferSelect,
   people: Person[],
+  obligationId?: string | null,
 ) => ({
   ...entry,
   assignee: people.find(({ id }) => id === assigneeId) ?? null,
+  ...(obligationId && { obligationId }),
 });
+
+/** Title, date and completion of such an entry belong to its obligation. */
+export const obligationOf = (db: ReadDb, entryId: string) =>
+  db.select({ id: obligation.id }).from(obligation).where(eq(obligation.entryId, entryId)).get()
+    ?.id ?? null;
 
 export const entriesFor = (db: ReadDb, people: Person[], akteId?: string) =>
   db
-    .select()
+    .select({ entry: deadlineEntry, obligationId: obligation.id })
     .from(deadlineEntry)
+    .leftJoin(obligation, eq(obligation.entryId, deadlineEntry.id))
     .where(akteId === undefined ? undefined : eq(deadlineEntry.akteId, akteId))
     .orderBy(
       sql`${deadlineEntry.doneAt} IS NOT NULL`,
@@ -40,7 +49,7 @@ export const entriesFor = (db: ReadDb, people: Person[], akteId?: string) =>
       asc(deadlineEntry.id),
     )
     .all()
-    .map((entry) => publicEntry(entry, people));
+    .map(({ entry, obligationId }) => publicEntry(entry, people, obligationId));
 
 export const applicationKey = (id: string) => `application:${id}`;
 

@@ -93,6 +93,24 @@ mit Kalenderrechten und prüfe den Abgleich vor dem Betrieb an deinem Kalender. 
 Kalenderadresse legt die offenen Termine im neuen Kalender an. Zugangsdaten gehören nur in die
 Laufzeitumgebung.
 
+## Zahlungen, Belege und Berichte
+
+Unter **Zahlungen** importierst du die Buchungsliste und auf Wunsch die Belegliste als CSV, jede bis 2 MB.
+Zuerst kommt eine Vorschau. Gespeichert wird erst beim Bestätigen, und nur dann, wenn sich seit der Vorschau
+nichts geändert hat. Jede Einnahme ordnest du einzeln als Förderzahlung einer bewilligten oder abgeschlossenen
+Akte oder als Erstattung einer Ausgabe zu. Änderungen an bereits zugeordneten Buchungen bestätigst du einzeln.
+Belege sind PDF, JPG oder PNG bis 10 MB. Größere Auswahlen teilt die App in Anfragen bis 20 MB auf. Eine
+unbekannte Datei wird erst gespeichert, wenn sie einer Ausgabe zugeordnet ist.
+
+In bewilligten und abgeschlossenen Akten stehen **Pflichten**, **Kostenplan mit Plan und Ist** und
+**Zuordnungen**. Eine Zuordnung ist zunächst ein Vorschlag, bestätigen kann ihn nur ein Mensch in der App.
+Eine Pflicht mit Datum erzeugt eine Frist, an der sich nur Zuständigkeit und Notiz ändern lassen. Der Bericht
+zu einer Pflicht hat eine eigene Seite und wird wie ein Antrag freigegeben, gesendet oder eingereicht.
+Erledigen, Freigeben und Senden gibt es weder mit einem Token noch als Hintergrundaufgabe.
+
+Die Oberfläche liegt in `apps/web/src/payments`, `granted` und `report`. Der Ablauf vom Import bis zur
+Freigabe ist in `e2e/reports.spec.ts` abgedeckt.
+
 ## MCP-Zugänge
 
 Öffne in der App **Zugänge**, gib dem Zugang einen Namen und wähle das passende Recht.

@@ -1,3 +1,4 @@
+import { inflateSync } from "node:zlib";
 import type { Way } from "@zuwendung/foerderung";
 import { expect, onTestFinished, vi } from "vitest";
 import { fixture } from "../app-test-fixture.ts";
@@ -103,4 +104,24 @@ export const mockUptime = () => {
   const spy = vi.spyOn(performance, "now").mockImplementation(() => uptime.ms);
   onTestFinished(() => spy.mockRestore());
   return uptime;
+};
+
+// pdf-lib writes each drawn line as one WinAnsi hex string.
+export const drawnLines = (pdf: Buffer) => {
+  const lines: string[] = [];
+  // let: advance through the compressed page streams.
+  let offset = pdf.indexOf("stream\n");
+  while (offset >= 0) {
+    const start = offset + "stream\n".length;
+    const end = pdf.indexOf("endstream", start);
+    try {
+      const content = inflateSync(pdf.subarray(start, end)).toString("latin1");
+      for (const [, hex] of content.matchAll(/<([0-9A-F]*)> Tj/g))
+        lines.push(Buffer.from(hex ?? "", "hex").toString("latin1"));
+    } catch {
+      // Object streams have no drawn text.
+    }
+    offset = pdf.indexOf("stream\n", end + "endstream".length);
+  }
+  return lines;
 };

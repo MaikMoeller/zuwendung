@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { api } from "../api.ts";
 import { m } from "../paraglide/messages.js";
 import type { Inputs } from "./field.ts";
+import type { Words } from "./words.ts";
 
 const errors: Record<string, () => string> = {
   stale_version: m.application_stale,
@@ -50,6 +51,7 @@ export type Action = ReturnType<typeof createAction>;
 
 export type App = {
   akteId: string;
+  words: Words;
   /** Path below /api */
   base: string;
   version: () => number;
@@ -75,7 +77,10 @@ export const rejected = async (
   app: App,
   result: { error: string; status: number },
   message = applicationError,
-) => (result.status === 409 && !(await app.reload()) ? m.outdated_block() : message(result.error));
+) => {
+  if (result.status === 409 && !(await app.reload())) return m.outdated_block();
+  return result.error === "stale_version" ? app.words.stale() : message(result.error);
+};
 
 /** A change to the draft: sends the version, reloads and reports a lost approval. */
 export const createChange = (app: App) => {
@@ -105,7 +110,7 @@ export const createChange = (app: App) => {
       return false;
     }
     action.setNotice(
-      result.data.approvalRevoked ? `${m.saved()} ${m.approval_revoked_notice()}` : m.saved(),
+      result.data.approvalRevoked ? `${m.saved()} ${app.words.revoked()}` : m.saved(),
     );
     return true;
   };

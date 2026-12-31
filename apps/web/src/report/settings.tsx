@@ -1,0 +1,136 @@
+import { For, Show, untrack } from "solid-js";
+import { type App, createChange } from "../antrag/action.ts";
+import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
+import { FormState } from "../antrag/form-state.tsx";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { dateLabel } from "../funding.ts";
+import { m } from "../paraglide/messages.js";
+import { deviationName } from "./describe.ts";
+import { FiguresList } from "./figures.tsx";
+import type { Deviation, ReportData } from "./types.ts";
+
+export const PeriodSection = (props: { app: App; report: ReportData }) => {
+  const action = createChange(props.app);
+  const stored = {
+    from: () => props.report.period.from ?? "",
+    to: () => props.report.period.to ?? "",
+  };
+  const { track } = props.app.inputs;
+  const from = track(m.period_from(), createField(stored.from));
+  const to = track(m.period_to(), createField(stored.to));
+  const form = createForm({ from, to });
+  const label = (value: string) => (value ? dateLabel(value) : "");
+  const save = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = form.values();
+    if (sent.from && sent.to && sent.from > sent.to) {
+      action.setNotice("");
+      return void action.setError(m.notice_period_error());
+    }
+    await action.change(
+      "/zeitraum",
+      "PUT",
+      { from: sent.from || null, to: sent.to || null },
+      { conflict: form.conflict, settle: () => form.settle(sent) },
+    );
+  };
+  return (
+    <Section id="zeitraum" title={m.report_period()}>
+      <p class="hint">{m.report_period_hint()}</p>
+      <form onSubmit={save}>
+        <div class="field-grid">
+          <label>
+            {m.period_from()}
+            <input
+              type="date"
+              value={from.value()}
+              onInput={(event) => from.set(event.currentTarget.value)}
+            />
+          </label>
+          <label>
+            {m.period_to()}
+            <input
+              type="date"
+              value={to.value()}
+              onInput={(event) => to.set(event.currentTarget.value)}
+            />
+          </label>
+        </div>
+        <FormState
+          focusId="zeitraum"
+          entries={[
+            { label: m.period_from(), field: from, stored: () => label(stored.from()) },
+            { label: m.period_to(), field: to, stored: () => label(stored.to()) },
+          ]}
+        />
+        <button type="submit" aria-disabled={busyState(action)}>
+          {m.period_save()}
+        </button>
+        <Messages action={action} />
+      </form>
+    </Section>
+  );
+};
+
+const Explanation = (props: { app: App; report: ReportData; deviation: Deviation }) => {
+  const action = createChange(props.app);
+  const stored = () =>
+    props.report.explanations.find((entry) => entry.key === props.deviation.key)?.text ?? "";
+  const name = () => deviationName(props.deviation.key, props.report);
+  const id = () => `deviation-${props.deviation.key}`;
+  const field = props.app.inputs.track(untrack(name), createField(stored, sameTrimmed));
+  const save = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = field.value();
+    await action.change(
+      "/erklaerungen",
+      "PUT",
+      { key: props.deviation.key, text: sent.trim() },
+      { conflict: field.conflict, settle: () => field.settle(sent) },
+    );
+  };
+  return (
+    <li class="entry">
+      <h3 id={id()} tabindex={-1} class="record-text">
+        {name()}
+      </h3>
+      <form onSubmit={save} aria-labelledby={id()}>
+        <label>
+          {m.explanation()}
+          <textarea
+            rows={3}
+            maxlength={2000}
+            value={field.value()}
+            onInput={(event) => field.set(event.currentTarget.value)}
+          />
+        </label>
+        <FormState focusId={id()} entries={[{ label: m.explanation(), field, stored }]} />
+        <button type="submit" aria-disabled={busyState(action)}>
+          {m.explanation_save()}
+        </button>
+        <Messages action={action} />
+      </form>
+    </li>
+  );
+};
+
+export const FiguresSection = (props: { app: App; report: ReportData }) => (
+  <>
+    <Section id="zahlen" title={m.report_figures()}>
+      <p class="hint">{m.report_figures_hint()}</p>
+      <FiguresList figures={props.report.figures} />
+    </Section>
+    <Section id="erklaerungen" title={m.report_explanations()}>
+      <Show when={props.report.deviations.length} fallback={<p>{m.deviations_none()}</p>}>
+        <p class="hint">{m.explanations_hint()}</p>
+        <ul class="entry-list">
+          <For each={props.report.deviations} keyed={(deviation) => deviation.key}>
+            {(deviation) => (
+              <Explanation app={props.app} report={props.report} deviation={deviation()} />
+            )}
+          </For>
+        </ul>
+      </Show>
+    </Section>
+  </>
+);

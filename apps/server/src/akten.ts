@@ -16,6 +16,8 @@ import {
   type updateAkte,
 } from "./funding-input.ts";
 import { findActor, historyFor, log } from "./protocol.ts";
+import { openObligations } from "./reports/read.ts";
+import { dropStaleApprovals } from "./reports/stale.ts";
 
 export type AkteStatus = (typeof akteStatuses)[number];
 const active = ["entwurf", "eingereicht", "bewilligt"] as const;
@@ -196,7 +198,8 @@ const writeAkte = (
           .from(application)
           .where(eq(application.akteId, id))
           .get()?.approvalId;
-      return { row, ...(approvalRevoked && { approvalRevoked }) };
+      const reportRevoked = dropStaleApprovals(tx);
+      return { row, ...((approvalRevoked || reportRevoked) && { approvalRevoked: true }) };
     },
     { behavior: "immediate" },
   );
@@ -234,7 +237,11 @@ const changeStatus =
           status,
           ...(previousReason && { reason: previousReason }),
         });
-        return { row };
+        // Only a hint, closing a case with open obligations is allowed.
+        return {
+          row,
+          ...(status === "abgeschlossen" && { openObligations: openObligations(tx, id) }),
+        };
       },
       { behavior: "immediate" },
     );

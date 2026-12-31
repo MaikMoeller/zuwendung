@@ -88,27 +88,46 @@ export const costTotals = (items: CostItem[]) => {
   };
 };
 
-export const openPoints = (
-  application: Application,
-  { bytes, unsupported }: { bytes: number; unsupported: string[] },
-) => {
-  const { way, texts, cost, questions } = application;
-  const points: OpenPoint[] = [];
-  if (!way) points.push({ code: "way_missing" });
-  else if (!complete(way)) points.push({ code: "way_incomplete" });
-  if (!texts.length) points.push({ code: "text_missing" });
-  for (const { id, text, limit } of texts) {
-    if (!text.trim()) points.push({ code: "text_empty", id });
-    if (limit !== null && characterCount(text) > limit) points.push({ code: "text_too_long", id });
-  }
-  for (const { id, status, answer } of questions)
-    if (status === "offen" || !answer.trim()) points.push({ code: "question_open", id });
-  if (!cost.items.length && !cost.waived) points.push({ code: "cost_missing" });
-  if (cost.items.length && !costTotals(cost.items).balanced)
-    points.push({ code: "cost_unbalanced" });
-  if (bytes > maxApplicationBytes) points.push({ code: "attachments_too_large" });
-  for (const character of unsupported) points.push({ code: "pdf_unsupported", character });
-  return points;
+type Content = Pick<Application, "way" | "texts" | "questions">;
+
+/** What an application and a report have in common before anything may be approved. */
+export const contentPoints = ({ way, texts, questions }: Content) => {
+  const wayPoints: OpenPoint[] = way
+    ? complete(way)
+      ? []
+      : [{ code: "way_incomplete" }]
+    : [{ code: "way_missing" }];
+  const textPoints = texts.flatMap(({ id, text, limit }): OpenPoint[] => [
+    ...(text.trim() ? [] : [{ code: "text_empty" as const, id }]),
+    ...(limit !== null && characterCount(text) > limit
+      ? [{ code: "text_too_long" as const, id }]
+      : []),
+  ]);
+  const questionPoints = questions
+    .filter(({ status, answer }) => status === "offen" || !answer.trim())
+    .map(({ id }): OpenPoint => ({ code: "question_open", id }));
+  return [
+    ...wayPoints,
+    ...(texts.length ? [] : [{ code: "text_missing" as const }]),
+    ...textPoints,
+    ...questionPoints,
+  ];
+};
+
+export type DocumentState = { bytes: number; unsupported: string[] };
+export const documentPoints = ({ bytes, unsupported }: DocumentState): OpenPoint[] => [
+  ...(bytes > maxApplicationBytes ? [{ code: "attachments_too_large" as const }] : []),
+  ...unsupported.map((character) => ({ code: "pdf_unsupported" as const, character })),
+];
+
+export const openPoints = (application: Application, document: DocumentState): OpenPoint[] => {
+  const { items, waived } = application.cost;
+  return [
+    ...contentPoints(application),
+    ...(items.length || waived ? [] : [{ code: "cost_missing" as const }]),
+    ...(items.length && !costTotals(items).balanced ? [{ code: "cost_unbalanced" as const }] : []),
+    ...documentPoints(document),
+  ];
 };
 
 export const applicationHints = (

@@ -67,7 +67,7 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
   );
 };
 
-export const QuestionsSection = (props: { app: App; draft: Draft }) => {
+export const QuestionsSection = (props: { app: App; draft: Pick<Draft, "questions"> }) => {
   const action = createChange(props.app);
   const question = props.app.inputs.track(
     m.question_new(),

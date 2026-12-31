@@ -5,7 +5,8 @@ import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, applicationError, blocked, blockedText, createAction } from "./action.ts";
 import { busyState, Section } from "./parts.tsx";
-import type { Draft, Packet, Submission } from "./types.ts";
+import type { Approval, Delivery, Submission } from "./types.ts";
+import type { Words } from "./words.ts";
 
 const Sent = (props: { submission: Submission; recipient: string }) => (
   <>
@@ -34,29 +35,29 @@ const Sent = (props: { submission: Submission; recipient: string }) => (
   </>
 );
 
-const outcomes = ({ status, resolvedBy }: Submission) =>
+const outcomes = (words: Words, { status, resolvedBy }: Submission) =>
   ({
-    sent: m.delivery_sent,
-    sending: m.delivery_sending,
+    sent: words.sent,
+    sending: words.sending,
     uncertain: m.delivery_uncertain,
     // A person settled this one, so the app cannot claim that nothing went out.
     failed: resolvedBy ? m.delivery_not_arrived : m.delivery_failed,
   })[status]();
 type Outcome = { text: string; bad: boolean };
-const outcome = (submission: Submission): Outcome => ({
-  text: outcomes(submission),
+const outcome = (words: Words, submission: Submission): Outcome => ({
+  text: outcomes(words, submission),
   bad: submission.status === "uncertain" || submission.status === "failed",
 });
 /** An older failure says nothing about a version that was approved later. */
-const storedOutcome = ({ submission, approval }: Draft) =>
+const storedOutcome = (words: Words, { submission, approval }: Delivery) =>
   submission && (submission.status !== "failed" || submission.snapshotId === approval?.id)
-    ? outcome(submission)
+    ? outcome(words, submission)
     : null;
 /** Messages about a delivery only hold for the state they were written for. */
-const stateOf = ({ submission, approval }: Draft) =>
+const stateOf = ({ submission, approval }: Delivery) =>
   `${submission?.id} ${submission?.status} ${approval?.id}`;
 
-const createDispatch = (app: App, draft: () => Draft) => {
+const createDispatch = (app: App, draft: () => Delivery) => {
   const action = createAction();
   const [about, setAbout] = createSignal("");
   // What is known about the delivery before the page could load it.
@@ -72,13 +73,13 @@ const createDispatch = (app: App, draft: () => Draft) => {
   const post = (path: string, body: object, pending: Outcome | null) =>
     action.run(async () => {
       say("", pending);
-      const attemptOf = ({ submission }: Draft) => `${submission?.id} ${submission?.status}`;
+      const attemptOf = ({ submission }: Delivery) => `${submission?.id} ${submission?.status}`;
       const before = attemptOf(untrack(draft));
       const result = await api<{ submission: Submission }>(`${app.base}${path}`, "POST", body);
       const loaded = await app.reload();
       // A lost connection leaves the outcome open, so the stored state decides whenever it is known.
       const settled = result.ok || attemptOf(untrack(draft)) !== before;
-      if (result.ok) say("", loaded ? null : outcome(result.data.submission));
+      if (result.ok) say("", loaded ? null : outcome(app.words, result.data.submission));
       else if (loaded) say(settled ? "" : applicationError(result.error), null);
       // Nobody knows what happened, so an older outcome must not look like the answer.
       else say(m.outdated_block(), { text: "", bad: false });
@@ -86,11 +87,17 @@ const createDispatch = (app: App, draft: () => Draft) => {
       return settled;
     });
   const error = () => (current() ? action.error() : "");
-  const known = () => early() ?? storedOutcome(draft());
+  const known = () => early() ?? storedOutcome(app.words, draft());
   return { action, error, known, post, say };
 };
 
-export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet | null }) => {
+export const DispatchSection = (props: {
+  app: App;
+  draft: Delivery;
+  /** False once the thing can no longer be sent. */
+  open: boolean;
+  packet: { way: Delivery["way"]; approval: Approval } | null;
+}) => {
   const { action, error, known, post, say } = createDispatch(props.app, () => props.draft);
   const submission = () => props.draft.submission;
   const status = () => submission()?.status;
@@ -99,26 +106,29 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
     return current?.kind === "email" ? current : undefined;
   };
   const sendable = () =>
-    props.draft.status === "entwurf" &&
-    props.draft.mailEnabled &&
-    (!status() || status() === "failed");
+    props.open && props.draft.mailEnabled && (!status() || status() === "failed");
   const send = () => {
     if (blocked(props.app)) return say(blockedText(props.app));
     const packet = props.packet;
     const mail = packet?.way?.kind === "email" ? packet.way : undefined;
     if (!packet || !mail) return say(m.approval_required_error());
-    if (!window.confirm(m.send_confirm({ recipient: mail.recipient, subject: mail.subject })))
+    if (
+      !window.confirm(
+        props.app.words.sendConfirm({ recipient: mail.recipient, subject: mail.subject }),
+      )
+    )
       return;
     void post(
       "/versand",
       { checksum: packet.approval.checksum, confirmed: true },
-      { text: m.delivery_sending(), bad: false },
+      { text: props.app.words.sending(), bad: false },
     );
   };
   const resolve = (arrived: boolean) => {
     const attempt = submission();
     if (!attempt) return;
-    if (!window.confirm(arrived ? m.arrived_confirm() : m.not_arrived_confirm())) return;
+    if (!window.confirm(arrived ? props.app.words.arrivedConfirm() : m.not_arrived_confirm()))
+      return;
     void post("/versand/klaerung", { attemptId: attempt.id, arrived }, null);
   };
   return (
@@ -149,7 +159,7 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
       </Show>
       <Show when={sendable()}>
         <Show when={!props.draft.approval}>
-          <p>{m.send_needs_approval()}</p>
+          <p>{props.app.words.sendNeedsApproval()}</p>
         </Show>
         <Show when={props.draft.approval && props.app.inputs.unsaved()}>
           <p>{m.unsaved_block()}</p>
@@ -162,7 +172,7 @@ export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet 
           }
           onClick={send}
         >
-          {m.send_application()}
+          {props.app.words.send()}
         </button>
       </Show>
       <ErrorMessage text={error()} />

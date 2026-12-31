@@ -6,6 +6,10 @@ import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
 import { FundingDetail } from "../funding-detail.tsx";
+import { AllocationsSection } from "../granted/allocations.tsx";
+import { loadGranted } from "../granted/load.ts";
+import { ObligationsSection } from "../granted/obligations.tsx";
+import { PlanSection } from "../granted/plan.tsx";
 import { m } from "../paraglide/messages.js";
 import { AssigneeSection } from "./assignee.tsx";
 import { EntriesSection } from "./entries.tsx";
@@ -13,9 +17,14 @@ import { NoticeSection } from "./notice.tsx";
 import type { CaseData } from "./types.ts";
 import type { Work } from "./work.ts";
 
-export const loadCase = async (id: string) => {
-  const result = await api<CaseData>(`/akten/${encodeURIComponent(id)}`);
-  if (result.ok) return result.data;
+export const loadCase = async (id: string): Promise<CaseData> => {
+  const base = `/akten/${encodeURIComponent(id)}`;
+  const result = await api<Omit<CaseData, "granted">>(base);
+  if (result.ok) {
+    // Only approved and closed cases have obligations, a plan and allocations.
+    const granted = result.data.notice ? await loadGranted(base) : null;
+    return { ...result.data, granted };
+  }
   if (result.status === 404) throw notFound();
   throw new Error("Case unavailable");
 };
@@ -72,6 +81,19 @@ export const CasePage = (props: { loaded: CaseData }) => {
       <EntriesSection work={work} data={data()} readOnly={data().row.status === "verworfen"} />
       <Show when={data().notice}>
         {(notice) => <NoticeSection work={work} notice={notice()} />}
+      </Show>
+      <Show when={data().granted}>
+        {(granted) => (
+          <>
+            <ObligationsSection
+              work={work}
+              obligations={granted().obligations}
+              today={data().today}
+            />
+            <PlanSection work={work} plan={granted().plan} />
+            <AllocationsSection work={work} granted={granted()} />
+          </>
+        )}
       </Show>
     </FundingDetail>
   );

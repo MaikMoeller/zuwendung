@@ -3,6 +3,7 @@ import { grantNotice } from "../db/deadline-schema.ts";
 import type { Db } from "../db/open.ts";
 import { akte } from "../db/schema.ts";
 import { findActor, log } from "../protocol.ts";
+import { withRevocation } from "../reports/stale.ts";
 
 export const canReadNotice = (status: string) =>
   status === "bewilligt" || status === "abgeschlossen";
@@ -88,7 +89,7 @@ export const writeNotice =
           .onConflictDoUpdate({ target: grantNotice.akteId, set: changes })
           .run();
         log(tx, actor, now(), "bescheid_updated", akteId);
-        return { notice: readNotice(tx, akteId) };
+        return withRevocation(tx, { notice: readNotice(tx, akteId) });
       },
       { behavior: "immediate" },
     );

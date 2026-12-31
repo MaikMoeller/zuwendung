@@ -14,8 +14,12 @@ export const PortalLink = (props: { url: string }) => (
   </Show>
 );
 
-const Head = (props: { view: Preview }) => {
-  const email = () => (props.view.way?.kind === "email" ? props.view.way : undefined);
+type Sending = { way: Preview["way"]; from: string | null };
+const emailOf = ({ way }: Sending) => (way?.kind === "email" ? way : undefined);
+
+/** How the version goes out, as rows of a list of facts. */
+export const WayFacts = (props: { view: Sending }) => {
+  const email = () => emailOf(props.view);
   const portal = () => (props.view.way?.kind === "portal" ? props.view.way : undefined);
   const way = () => {
     const kind = props.view.way?.kind;
@@ -25,67 +29,128 @@ const Head = (props: { view: Preview }) => {
   };
   return (
     <>
-      <dl class="facts">
-        <div>
-          <dt>{m.way_label()}</dt>
-          <dd>{way()}</dd>
-        </div>
-        <Show when={email()}>
-          {(mail) => (
-            <>
-              <div>
-                <dt>{m.sender()}</dt>
-                <dd>{props.view.from ?? m.unknown()}</dd>
-              </div>
-              <div>
-                <dt>{m.recipient()}</dt>
-                <dd>{mail().recipient || m.unknown()}</dd>
-              </div>
-              <div>
-                <dt>{m.subject()}</dt>
-                <dd>{mail().subject || m.unknown()}</dd>
-              </div>
-            </>
-          )}
-        </Show>
-        <Show when={portal()}>
-          {(target) => (
-            <div>
-              <dt>{m.portal_url()}</dt>
-              <dd>
-                <PortalLink url={target().url} />
-              </dd>
-            </div>
-          )}
-        </Show>
-        <div>
-          <dt>{m.club_name()}</dt>
-          <dd>{props.view.club ?? m.unknown()}</dd>
-        </div>
-        <div>
-          <dt>{m.field_name()}</dt>
-          <dd>{props.view.name}</dd>
-        </div>
-        <div>
-          <dt>{m.giver()}</dt>
-          <dd>{props.view.giver ?? m.unknown()}</dd>
-        </div>
-        <div>
-          <dt>{m.deadline()}</dt>
-          <dd>{props.view.deadline ? dateLabel(props.view.deadline) : m.unknown()}</dd>
-        </div>
-      </dl>
+      <div>
+        <dt>{m.way_label()}</dt>
+        <dd>{way()}</dd>
+      </div>
       <Show when={email()}>
         {(mail) => (
           <>
-            <h3>{m.cover_title()}</h3>
-            <p class="record-text">{mail().body}</p>
+            <div>
+              <dt>{m.sender()}</dt>
+              <dd>{props.view.from ?? m.unknown()}</dd>
+            </div>
+            <div>
+              <dt>{m.recipient()}</dt>
+              <dd>{mail().recipient || m.unknown()}</dd>
+            </div>
+            <div>
+              <dt>{m.subject()}</dt>
+              <dd>{mail().subject || m.unknown()}</dd>
+            </div>
           </>
+        )}
+      </Show>
+      <Show when={portal()}>
+        {(target) => (
+          <div>
+            <dt>{m.portal_url()}</dt>
+            <dd>
+              <PortalLink url={target().url} />
+            </dd>
+          </div>
         )}
       </Show>
     </>
   );
 };
+
+export const CoverText = (props: { view: Sending }) => (
+  <Show when={emailOf(props.view)}>
+    {(mail) => (
+      <>
+        <h3>{m.cover_title()}</h3>
+        <p class="record-text">{mail().body}</p>
+      </>
+    )}
+  </Show>
+);
+
+export const TextList = (props: { texts: Preview["texts"] }) => (
+  <For each={props.texts} keyed={(text) => text.id}>
+    {(text) => (
+      <div class="entry">
+        <h4>{text().heading}</h4>
+        <Show when={text().instruction}>
+          <p class="hint record-text">{text().instruction}</p>
+        </Show>
+        <p class="record-text">{text().text}</p>
+        <p class="hint">{m.characters({ count: text().characters })}</p>
+      </div>
+    )}
+  </For>
+);
+
+export const FileList = (props: {
+  pdf: { name: string; size: number } | null;
+  files: Preview["files"];
+  pdfHref: string;
+  fileHref: (id: string) => string;
+}) => (
+  <>
+    <h3>{m.files_title()}</h3>
+    <ul class="entries">
+      <Show when={props.pdf}>
+        {(pdf) => (
+          <li>
+            <a href={props.pdfHref} download>
+              {pdf().name}
+            </a>
+            <span class="hint">{sizeLabel(pdf().size)}</span>
+          </li>
+        )}
+      </Show>
+      <For each={props.files} keyed={(file) => file.id}>
+        {(file) => (
+          <li>
+            <a href={props.fileHref(file().id)} download>
+              {file().name}
+            </a>
+            <span class="hint">{sizeLabel(file().size)}</span>
+          </li>
+        )}
+      </For>
+    </ul>
+    <Show when={!props.pdf && !props.files.length}>
+      <p>{m.files_empty()}</p>
+    </Show>
+  </>
+);
+
+const Head = (props: { view: Preview }) => (
+  <>
+    <dl class="facts">
+      <WayFacts view={props.view} />
+      <div>
+        <dt>{m.club_name()}</dt>
+        <dd>{props.view.club ?? m.unknown()}</dd>
+      </div>
+      <div>
+        <dt>{m.field_name()}</dt>
+        <dd>{props.view.name}</dd>
+      </div>
+      <div>
+        <dt>{m.giver()}</dt>
+        <dd>{props.view.giver ?? m.unknown()}</dd>
+      </div>
+      <div>
+        <dt>{m.deadline()}</dt>
+        <dd>{props.view.deadline ? dateLabel(props.view.deadline) : m.unknown()}</dd>
+      </div>
+    </dl>
+    <CoverText view={props.view} />
+  </>
+);
 
 /** Everything that leaves the app with this version. */
 export const Contents = (props: {
@@ -96,18 +161,7 @@ export const Contents = (props: {
   <>
     <Head view={props.view} />
     <h3>{m.texts_title()}</h3>
-    <For each={props.view.texts} keyed={(text) => text.id}>
-      {(text) => (
-        <div class="entry">
-          <h4>{text().heading}</h4>
-          <Show when={text().instruction}>
-            <p class="hint record-text">{text().instruction}</p>
-          </Show>
-          <p class="record-text">{text().text}</p>
-          <p class="hint">{m.characters({ count: text().characters })}</p>
-        </div>
-      )}
-    </For>
+    <TextList texts={props.view.texts} />
     <h3>{m.cost_title()}</h3>
     <Show
       when={props.view.cost.items.length}
@@ -124,31 +178,11 @@ export const Contents = (props: {
       </ul>
       <TotalsText totals={props.view.totals} />
     </Show>
-    <h3>{m.files_title()}</h3>
-    <ul class="entries">
-      <Show when={props.view.pdf}>
-        {(pdf) => (
-          <li>
-            <a href={props.pdfHref} download>
-              {pdf().name}
-            </a>
-            <span class="hint">{sizeLabel(pdf().size)}</span>
-          </li>
-        )}
-      </Show>
-      <For each={props.view.files} keyed={(file) => file.id}>
-        {(file) => (
-          <li>
-            <a href={props.fileHref(file().id)} download>
-              {file().name}
-            </a>
-            <span class="hint">{sizeLabel(file().size)}</span>
-          </li>
-        )}
-      </For>
-    </ul>
-    <Show when={!props.view.pdf && !props.view.files.length}>
-      <p>{m.files_empty()}</p>
-    </Show>
+    <FileList
+      pdf={props.view.pdf}
+      files={props.view.files}
+      pdfHref={props.pdfHref}
+      fileHref={props.fileHref}
+    />
   </>
 );

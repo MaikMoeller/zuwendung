@@ -17,7 +17,7 @@
 3. MCP mit getrennten Rechten für Suche und Schreiben ([Auftrag](pakete/03-mcp.md))
 4. Antrag, Freigabe, Versand, Portalpaket ([Auftrag](pakete/04-antrag-versand.md))
 5. Fristen, Aufgaben, E-Mails ([Auftrag](pakete/05-fristen-aufgaben-emails.md))
-6. CSV-Import, Belege, Bericht als PDF
+6. CSV-Import, Belege, Bericht als PDF ([Auftrag](pakete/06-belege-berichte.md))
 7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung
 8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht
 9. Betrieb mit Backup

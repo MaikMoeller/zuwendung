@@ -4,13 +4,14 @@ import { id } from "../application/input.ts";
 import { version } from "../funding-input.ts";
 
 export const assignment = z.strictObject({ version, assigneeId: id.nullable() });
+export const title = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u)
+  .refine((value) => Boolean(value.trim()));
 const fields = {
-  title: z
-    .string()
-    .min(1)
-    .max(200)
-    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u)
-    .refine((value) => Boolean(value.trim())),
+  title,
   due: z.iso.date().nullable(),
   note: z.string().max(1000),
   assigneeId: id.nullable(),

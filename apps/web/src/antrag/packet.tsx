@@ -1,15 +1,15 @@
-import { createSignal, For, Show, untrack } from "solid-js";
+import { type Component, createSignal, For, Show, untrack } from "solid-js";
 import { berlinDay, dayTimestamp } from "../../../../packages/foerderung/src/fields.ts";
 import { api } from "../api.ts";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
-import { Contents, PortalLink } from "./contents.tsx";
+import { PortalLink } from "./contents.tsx";
 import { createField } from "./field.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
-import type { Draft, Packet, Submission } from "./types.ts";
+import type { Approval, ContentsProps, CopyText, Delivery, Submission } from "./types.ts";
 
-const CopyFields = (props: { texts: Packet["texts"] }) => {
+const CopyFields = (props: { texts: CopyText[] }) => {
   const [notice, setNotice] = createSignal("");
   const [error, setError] = createSignal("");
   const copy = async (heading: string, text: string) => {
@@ -131,18 +131,31 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
         />
       </label>
       <button class="primary" type="submit" aria-disabled={busyState(action)}>
-        {m.submit_application()}
+        {props.app.words.submit()}
       </button>
       <Messages action={action} />
     </form>
   );
 };
 
+type Packet = {
+  checksum: string;
+  way: Delivery["way"];
+  texts: CopyText[];
+  approval: Approval;
+};
+
 /** The approved or submitted version for a portal or the post. */
-export const PacketSection = (props: { app: App; draft: Draft; packet: Packet }) => {
+export const PacketSection = <V extends Packet>(props: {
+  app: App;
+  submission: Submission | null;
+  /** False once nothing can be submitted any more. */
+  open: boolean;
+  packet: V;
+  Contents: Component<ContentsProps<V>>;
+}) => {
   const [notice, setNotice] = createSignal("");
-  const submitted = () =>
-    props.draft.submission?.status === "sent" ? props.draft.submission : undefined;
+  const submitted = () => (props.submission?.status === "sent" ? props.submission : undefined);
   const href = (path: string) =>
     `/api${props.app.base}/paket${path}?checksum=${encodeURIComponent(props.packet.checksum)}`;
   const done = () => {
@@ -161,12 +174,12 @@ export const PacketSection = (props: { app: App; draft: Draft; packet: Packet })
         )}
       </Show>
       <CopyFields texts={props.packet.texts} />
-      <Contents
+      <props.Contents
         view={props.packet}
         pdfHref={href("/pdf")}
         fileHref={(id) => href(`/dateien/${encodeURIComponent(id)}`)}
       />
-      <Show when={!submitted() && props.draft.status === "entwurf"}>
+      <Show when={!submitted() && props.open}>
         <SubmitForm app={props.app} checksum={props.packet.approval.checksum} done={done} />
       </Show>
     </Section>

@@ -24,3 +24,7 @@ apps/web/src/zugaenge/neuesToken.tsx.
 
 SMTP transport settings follow Soll\'s apps/server/src/modules/mail/index.ts.
 Deterministic PDF metadata and page layout follow Soll\'s packages/export/src/pdf/schreiber.ts.
+
+The preview before a payment import and the database check against allocating more than was paid
+follow ideas from OpenVerwendungsnachweis (https://github.com/krautdawg/openverwendungsnachweis,
+AGPL-3.0). No code was copied.

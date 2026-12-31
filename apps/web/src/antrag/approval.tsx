@@ -1,20 +1,22 @@
-import { Show } from "solid-js";
+import { type Component, Show } from "solid-js";
 import { api } from "../api.ts";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
-import { Contents } from "./contents.tsx";
 import { UnsavedNotice } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
-import type { Draft, Packet, Preview } from "./types.ts";
+import type { Approval, ContentsProps, Sealed } from "./types.ts";
 
-export const ApprovalSection = (props: {
+export const ApprovalSection = <V extends Sealed>(props: {
   app: App;
-  draft: Draft;
-  preview: Preview;
-  packet: Packet | null;
+  approval: Approval | null;
+  preview: V;
+  packet: (V & { approval: Approval }) | null;
   lost: boolean;
   approved: () => void;
+  Contents: Component<ContentsProps<V>>;
+  /** Where an attachment can be read before anything is approved. */
+  draftFile?: (id: string) => string;
 }) => {
   const action = createAction();
   const send = (method: "POST" | "DELETE", checksum: string, done: string) =>
@@ -45,25 +47,25 @@ export const ApprovalSection = (props: {
     void send("POST", props.preview.checksum, m.approval_saved());
   };
   // Once approved, show exactly the stored version that will be sent.
-  const approved = () => (props.draft.approval ? props.packet : null);
+  const approved = () => (props.approval ? props.packet : null);
   const view = () => approved() ?? props.preview;
   const checksum = () => `?checksum=${encodeURIComponent(view().checksum)}`;
   const path = () => `/api${props.app.base}${approved() ? "/paket" : "/vorschau"}/pdf`;
   const filePath = (id: string) =>
     approved()
       ? `/api${props.app.base}/paket/dateien/${encodeURIComponent(id)}${checksum()}`
-      : `/api${props.app.base}/dateien/${encodeURIComponent(id)}`;
+      : (props.draftFile?.(id) ?? `/api${props.app.base}/dateien/${encodeURIComponent(id)}`);
   return (
     <Section id="vorschau" title={m.preview_title()}>
       <p class="hint">{m.preview_hint()}</p>
-      <Contents view={view()} pdfHref={path() + checksum()} fileHref={filePath} />
+      <props.Contents view={view()} pdfHref={path() + checksum()} fileHref={filePath} />
       <UnsavedNotice app={props.app} focusId="vorschau" />
       <Show
-        when={props.draft.approval}
+        when={props.approval}
         fallback={
           <>
             <Show when={props.lost}>
-              <p class="error">{m.approval_revoked_notice()}</p>
+              <p class="error">{props.app.words.revoked()}</p>
             </Show>
             <p>{m.approval_none()}</p>
             <button

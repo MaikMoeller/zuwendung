@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import type { ApiEnv } from "../api-input.ts";
-import { download, upload } from "../application/api.ts";
+import { upload } from "../application/api.ts";
 import type { Db } from "../db/open.ts";
 import { actor, caseId, handle, invalid, respond } from "../deadlines/api.ts";
+import { download } from "../dispatch/routes.ts";
 import { noticeFields, noticeFileVersion, uploadVersion } from "./input.ts";
 import { noticeFile, writeNotice } from "./service.ts";
 

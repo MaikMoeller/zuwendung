@@ -62,6 +62,13 @@ export type Preview = Content & {
 };
 export type Packet = Preview & { approval: Approval };
 
+/** What an approval refers to. */
+export type Sealed = { checksum: string; openPoints: unknown[] };
+export type ContentsProps<V> = { view: V; pdfHref: string; fileHref: (id: string) => string };
+/** What sending needs to know about the thing that goes out. */
+export type Delivery = Pick<Draft, "mailEnabled" | "way" | "approval" | "submission">;
+export type CopyText = { id: string; heading: string; text: string; characters: number };
+
 export type ApplicationData = {
   name: string;
   draft: Draft;
