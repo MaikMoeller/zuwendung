@@ -82,12 +82,16 @@ export const ConditionForm = (props: Props) => {
   );
 };
 
+type Subjects = { club: number; idea: number };
+
 type ItemProps = {
   work: Work;
   path: string;
   condition: Condition;
   /** The idea shown for project conditions, null without a linked idea. */
   ideaId: string | null;
+  /** Versions of the profile and of the shown idea. */
+  subjects: Subjects;
   action: WorkAction;
 };
 
@@ -144,6 +148,9 @@ const ConditionItem = (props: ItemProps) => {
               path={one()}
               condition={props.condition}
               ideaId={props.condition.kind === "verein" ? null : props.ideaId}
+              subjectVersion={
+                props.condition.kind === "verein" ? props.subjects.club : props.subjects.idea
+              }
               action={props.action}
             />
           )}
@@ -185,6 +192,7 @@ export const ConditionList = (props: {
   path: string;
   conditions: Condition[];
   ideaId: string | null;
+  subjects: Subjects;
 }) => {
   // Lives here, because entries vanish with their own buttons.
   const action = createWorkAction(props.work);
@@ -199,6 +207,7 @@ export const ConditionList = (props: {
                 path={props.path}
                 condition={entry()}
                 ideaId={props.ideaId}
+                subjects={props.subjects}
                 action={action}
               />
             )}

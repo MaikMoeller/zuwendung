@@ -148,7 +148,7 @@ const conditionRoutes = (api: Hono<ApiEnv>, db: Db, now: () => number) => {
   );
   api.post(
     `${program}/prioritaet/bestaetigen`,
-    handle(withVersion, (c, { version }) => priorities.confirm(actor(c), trefferId(c), version)),
+    handle(input.confirmPriority, (c, value) => priorities.confirm(actor(c), trefferId(c), value)),
   );
 };
 

@@ -149,6 +149,11 @@ const storeAssessment = (
         .returning()
         .get();
 
+type Assess = z.infer<typeof input.assess>;
+/** Assistants do not receive content versions, a person confirms their proposal instead. */
+type Rating = Omit<Assess, "conditionVersion" | "subjectVersion"> &
+  Partial<Pick<Assess, "conditionVersion" | "subjectVersion">>;
+
 /**
  * A person sets the confirmed rating, which settles an open proposal. With an access name it is
  * only ever a proposal beside the confirmed one.
@@ -159,7 +164,7 @@ export const storeRating = (
   timestamp: number,
   trefferId: string,
   conditionId: string,
-  { version, ideaId, ...fields }: z.infer<typeof input.assess>,
+  { version, ideaId, conditionVersion, subjectVersion, ...fields }: Rating,
   accessName?: string,
 ) => {
   const subject = subjectOf(db, trefferId, conditionId, ideaId);
@@ -171,6 +176,12 @@ export const storeRating = (
     .where(slot(conditionId, ideaId, state))
     .get();
   if (!accessName && (current?.version ?? null) !== version)
+    return { error: "stale_version" as const };
+  // Read before somebody changed the contents, so it would rate what nobody has seen.
+  if (
+    (conditionVersion !== undefined && conditionVersion !== subject.row.contentVersion) ||
+    (subjectVersion !== undefined && subjectVersion !== subject.subjectVersion)
+  )
     return { error: "stale_version" as const };
   const row = storeAssessment(db, current, {
     ...fields,
@@ -197,7 +208,7 @@ const assessmentService = (db: Db, now: () => number) => ({
     actorId: string,
     trefferId: string,
     conditionId: string,
-    fields: z.infer<typeof input.assess>,
+    fields: Rating,
     accessName?: string,
   ) =>
     inProgram(db, actorId, trefferId, (tx, actor) =>
@@ -208,7 +219,7 @@ const assessmentService = (db: Db, now: () => number) => ({
     actorId: string,
     trefferId: string,
     conditionId: string,
-    { ideaId, version }: z.infer<typeof input.confirmAssessment>,
+    { ideaId, id, version }: z.infer<typeof input.confirmAssessment>,
   ) =>
     inProgram(db, actorId, trefferId, (tx, actor) => {
       const subject = subjectOf(tx, trefferId, conditionId, ideaId);
@@ -219,7 +230,8 @@ const assessmentService = (db: Db, now: () => number) => ({
         .where(slot(conditionId, ideaId, "vorschlag"))
         .get();
       if (!proposal) return { error: "not_found" as const };
-      if (proposal.version !== version) return { error: "stale_version" as const };
+      if (proposal.id !== id || proposal.version !== version)
+        return { error: "stale_version" as const };
       const current = tx
         .select()
         .from(assessment)
@@ -266,6 +278,7 @@ const priorityService = (db: Db, now: () => number) => ({
         ...fields,
         trefferId,
         state,
+        id: current?.id ?? randomUUID(),
         authorName: actor.name,
         accessName: accessName ?? null,
         setAt: now(),
@@ -275,19 +288,26 @@ const priorityService = (db: Db, now: () => number) => ({
       log(tx, actor, now(), "prioritaet_set", trefferId, details(accessName));
       return { priority: row };
     }),
-  confirm: (actorId: string, trefferId: string, version: number) =>
+  confirm: (
+    actorId: string,
+    trefferId: string,
+    { id, version }: z.infer<typeof input.confirmPriority>,
+  ) =>
     inProgram(db, actorId, trefferId, (tx, actor) => {
       const read = (state: State) =>
         tx.select().from(trefferPriority).where(prioritySlot(trefferId, state)).get();
       const proposal = read("vorschlag");
       if (!proposal) return { error: "not_found" as const };
-      if (proposal.version !== version) return { error: "stale_version" as const };
+      if (proposal.id !== id || proposal.version !== version)
+        return { error: "stale_version" as const };
+      const current = read("bestaetigt");
       const row = storePriority(tx, {
         ...proposal,
+        id: current?.id ?? randomUUID(),
         state: "bestaetigt",
         authorName: actor.name,
         setAt: now(),
-        version: (read("bestaetigt")?.version ?? 0) + 1,
+        version: (current?.version ?? 0) + 1,
       });
       tx.delete(trefferPriority).where(prioritySlot(trefferId, "vorschlag")).run();
       log(tx, actor, now(), "prioritaet_confirmed", trefferId);

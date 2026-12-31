@@ -18,6 +18,8 @@ type Props = {
   condition: Condition;
   /** Null for a condition on the club. */
   ideaId: string | null;
+  /** Version of the profile or idea as shown, so a rating never counts for unseen contents. */
+  subjectVersion: number;
   action: WorkAction;
 };
 
@@ -73,7 +75,13 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
     const saved = await action.send(
       `${props.path}/bewertung`,
       "PUT",
-      { ...sent, ideaId: props.ideaId, version: current()?.version ?? null },
+      {
+        ...sent,
+        ideaId: props.ideaId,
+        version: current()?.version ?? null,
+        conditionVersion: props.condition.contentVersion,
+        subjectVersion: props.subjectVersion,
+      },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
     if (saved && !form.dirty()) close();
@@ -127,9 +135,9 @@ export const Rating = (props: Props) => {
     setEditing(start ? { start } : {});
     focus(`rating-${props.condition.id}`);
   };
-  const confirm = async (version: number) => {
+  const confirm = async ({ id, version }: Assessment) => {
     const target = `bedingung-${props.condition.id}`;
-    const body = { ideaId: props.ideaId, version };
+    const body = { ideaId: props.ideaId, id, version };
     if (await props.action.send(`${props.path}/bewertung/bestaetigen`, "POST", body)) focus(target);
   };
   return (
@@ -156,7 +164,7 @@ export const Rating = (props: Props) => {
               <button
                 type="button"
                 aria-disabled={busyState(props.action)}
-                onClick={() => void confirm(entry().version)}
+                onClick={() => void confirm(entry())}
               >
                 {m.rating_confirm()}
               </button>
@@ -181,6 +189,7 @@ export const Rating = (props: Props) => {
             path={props.path}
             condition={props.condition}
             ideaId={props.ideaId}
+            subjectVersion={props.subjectVersion}
             action={props.action}
             start={state().start}
             close={() => setEditing(undefined)}

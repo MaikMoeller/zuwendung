@@ -58,6 +58,8 @@ const excludedIdea = async (page: Page, lead: string) => {
     rating: "nicht_erfuellt",
     reason: "Noch kein Raum.",
     version: null,
+    conditionVersion: 1,
+    subjectVersion: 1,
   });
 };
 

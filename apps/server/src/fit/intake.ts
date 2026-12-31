@@ -92,6 +92,7 @@ export const intake =
       effort,
       deadlineRule,
       deadlineFrom,
+      deadlineFixed,
       ...lead
     } = fields;
     const keyData = {
@@ -104,6 +105,7 @@ export const intake =
       effort,
       deadlineRule,
       deadlineFrom,
+      deadlineFixed: deadlineFixed || undefined,
     };
     try {
       return db.transaction(

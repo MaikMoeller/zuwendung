@@ -117,9 +117,11 @@ const purposeEdits = (db: Db, now: () => number) => ({
   register: (actorId: string, data: z.infer<typeof input.registered>) =>
     write(db, actorId, (tx, actor) => {
       const state = profileStateOf(tx);
-      if (state.pendingVersion !== data.version) return { error: "stale_version" as const };
+      const purposes = fieldOf(tx, "satzungszwecke");
+      if (state.pendingVersion !== data.version || purposes.version !== data.purposesVersion)
+        return { error: "stale_version" as const };
       if (!state.pendingPurposes) return { error: "invalid_input" as const };
-      replaceText(tx, fieldOf(tx, "satzungszwecke"), state.pendingPurposes);
+      replaceText(tx, purposes, state.pendingPurposes);
       setState(tx, {
         pendingPurposes: "",
         pendingVersion: state.pendingVersion + 1,

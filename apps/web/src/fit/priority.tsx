@@ -51,8 +51,8 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
   };
-  const confirm = async (version: number) => {
-    if (await action.send(`${path()}/bestaetigen`, "POST", { version })) focus("prioritaet");
+  const confirm = async ({ id, version }: PriorityEntry) => {
+    if (await action.send(`${path()}/bestaetigen`, "POST", { id, version })) focus("prioritaet");
   };
   /** Puts the proposal into the form, where a person can adjust and save it. */
   const adopt = (proposal: PriorityEntry) => {
@@ -74,7 +74,7 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
               <button
                 type="button"
                 aria-disabled={busyState(action)}
-                onClick={() => void confirm(proposal().version)}
+                onClick={() => void confirm(proposal())}
               >
                 {m.priority_confirm()}
               </button>

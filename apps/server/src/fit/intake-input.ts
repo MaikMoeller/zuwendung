@@ -6,6 +6,7 @@ import {
   createCondition,
   createDocument,
   createDuty,
+  fixedFits,
   keyDataShape,
   limits,
   ruleFits,
@@ -38,4 +39,5 @@ export const createLead = trefferFields
   })
   .refine(consistent)
   .refine(ruleFits)
-  .refine(windowFits);
+  .refine(windowFits)
+  .refine(fixedFits);

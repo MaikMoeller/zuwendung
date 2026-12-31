@@ -12,6 +12,8 @@ import type { Profile } from "./types.ts";
 export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
   const action = createWorkAction(props.work);
   const pending = () => props.profile.pendingPurposes;
+  // Registering replaces this field, so it must still be the one that is shown.
+  const purposes = () => props.profile.fields.find(({ field }) => field === "satzungszwecke");
   const form = createTracked(props.work, m.pending_title(), {
     text: { label: m.profile_text(), stored: () => pending().text },
   });
@@ -39,7 +41,7 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
     const done = await action.send(
       "/profil/satzung-beschlossen/eingetragen",
       "POST",
-      { date: sent.date, version: pending().version },
+      { date: sent.date, version: pending().version, purposesVersion: purposes()?.version ?? 1 },
       { settle: () => day.settle(sent) },
     );
     if (done) focus("profil-satzungszwecke");

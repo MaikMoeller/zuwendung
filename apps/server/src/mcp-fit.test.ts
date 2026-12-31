@@ -41,6 +41,7 @@ const prepare = async () => {
   const condition = await f.condition(lead, "verein", "Gemeinnützig");
   await read(
     f.api(`/treffer/${lead}/bedingungen/${condition.id}/bewertung`, "PUT", {
+      ...(await f.seen(lead, condition.id, null)),
       version: null,
       ideaId: null,
       rating: "erfuellt",

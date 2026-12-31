@@ -3,7 +3,7 @@ import { fitFixture, read } from "./test-fixture.ts";
 
 const pursuit = { version: 1, ideaId: null, deadlineState: "bekannt", deadline: "2027-03-31" };
 
-const rate = (
+const rate = async (
   f: Awaited<ReturnType<typeof fitFixture>>,
   lead: string,
   conditionId: string,
@@ -12,6 +12,7 @@ const rate = (
 ) =>
   read(
     f.api(`/treffer/${lead}/bedingungen/${conditionId}/bewertung`, "PUT", {
+      ...(await f.seen(lead, conditionId, ideaId)),
       version: null,
       ideaId,
       rating,

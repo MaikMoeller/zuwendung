@@ -36,7 +36,7 @@ const slot = version.nullable();
 
 export const profileText = z.strictObject({ version, text: text(5000) });
 export const release = z.strictObject({ version, released: z.boolean() });
-export const registered = z.strictObject({ version, date });
+export const registered = z.strictObject({ version, purposesVersion: version, date });
 
 export const ideaShape = {
   title: required(200),
@@ -82,10 +82,13 @@ type Rule = {
   deadline: string | null;
   deadlineRule?: (typeof deadlineRules)[number] | null | undefined;
   deadlineFrom?: string | null | undefined;
+  deadlineFixed?: boolean | null | undefined;
 };
 /** A rule fits only the kind of deadline it describes. */
 export const ruleFits = ({ deadlineRule, deadlineState }: Rule) =>
   !deadlineRule || deadlineState === (deadlineRule === "pausiert" ? "unklar" : "bekannt");
+export const fixedFits = ({ deadlineFixed, deadlineState, deadlineRule }: Rule) =>
+  !deadlineFixed || (deadlineState === "bekannt" && !deadlineRule);
 export const windowFits = ({ deadlineRule, deadlineFrom, deadline }: Rule) =>
   !deadlineFrom || (deadlineRule === "fenster" && deadline !== null && deadlineFrom <= deadline);
 
@@ -99,6 +102,8 @@ export const keyDataShape = {
   effort: z.int().min(1).max(5).nullable(),
   deadlineRule: z.enum(deadlineRules).nullable(),
   deadlineFrom: date.nullable(),
+  /** True once somebody has named the date as a fixed one, otherwise its kind is unclear. */
+  deadlineFixed: z.boolean().nullable().optional(),
 };
 export const keyData = z
   .strictObject({
@@ -109,7 +114,8 @@ export const keyData = z
   })
   .refine((value) => (value.deadlineState === "bekannt") === (value.deadline !== null))
   .refine(ruleFits)
-  .refine(windowFits);
+  .refine(windowFits)
+  .refine(fixedFits);
 
 export const conditionShape = {
   text: required(1000),
@@ -122,8 +128,12 @@ export const assess = z.strictObject({
   rating: z.enum(ratings),
   reason,
   version: slot,
+  /** What was read while rating: the contents of the condition and of the profile or idea. */
+  conditionVersion: version,
+  subjectVersion: version,
 });
-export const confirmAssessment = z.strictObject({ ideaId: id.nullable(), version });
+export const confirmAssessment = z.strictObject({ ideaId: id.nullable(), id, version });
+export const confirmPriority = z.strictObject({ id, version });
 export const pursue = z
   .strictObject({
     version,

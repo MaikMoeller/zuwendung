@@ -150,6 +150,8 @@ export const treffer = sqliteTable(
     /** What kind of deadline it is, on top of its state. */
     deadlineRule: text("deadline_rule", { enum: deadlineRules }),
     deadlineFrom: text("deadline_from"),
+    /** A fixed date that somebody has named as such, empty while the kind is unclear. */
+    deadlineFixed: integer("deadline_fixed", { mode: "boolean" }),
   },
   (t) => [
     ...fundingChecks("treffer", t),
@@ -173,6 +175,11 @@ export const treffer = sqliteTable(
       sql`${t.deadlineRule} IS NULL
       OR (${t.deadlineRule} IN ('jaehrlich', 'fenster') AND ${t.deadlineState} = 'bekannt')
       OR (${t.deadlineRule} = 'pausiert' AND ${t.deadlineState} = 'unklar')`,
+    ),
+    check(
+      "treffer_deadline_fixed",
+      sql`${t.deadlineFixed} IS NULL
+      OR (${t.deadlineFixed} = 1 AND ${t.deadlineState} = 'bekannt' AND ${t.deadlineRule} IS NULL)`,
     ),
     check(
       "treffer_deadline_from",

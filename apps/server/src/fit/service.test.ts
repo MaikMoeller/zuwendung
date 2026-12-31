@@ -22,7 +22,8 @@ it("stores everything written with an access name as a proposal beside the confi
   const priority = { priority: "hoch" as const, reason: "Passt", version: null };
   service.priorities.set(f.userId, lead, priority, "Testzugang");
   expect((await f.passung(lead)).priority).toBeNull();
-  await read(f.api(`/treffer/${lead}/prioritaet/bestaetigen`, "POST", { version: 1 }));
+  const { id } = (await f.passung(lead)).priorityProposal;
+  await read(f.api(`/treffer/${lead}/prioritaet/bestaetigen`, "POST", { id, version: 1 }));
   expect(await f.passung(lead)).toMatchObject({
     priority: { priority: "hoch" },
     priorityProposal: null,

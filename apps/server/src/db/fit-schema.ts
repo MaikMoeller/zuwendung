@@ -142,6 +142,8 @@ export const trefferPriority = sqliteTable(
     accessName: text("access_name"),
     setAt: integer("set_at").notNull(),
     version: integer().notNull().default(1),
+    /** A new proposal starts at version 1 again, so confirming names the row as well. */
+    id: text().notNull().default(""),
   },
   (t) => [
     primaryKey({ columns: [t.trefferId, t.state] }),
@@ -209,6 +211,8 @@ export const obligationMatch = sqliteTable(
     obligationId: text("obligation_id").references(() => obligation.id, { onDelete: "cascade" }),
     decidedBy: text("decided_by").notNull(),
     decidedAt: integer("decided_at").notNull(),
+    /** Version of the expected duty the decision rests on, empty for older decisions. */
+    dutyVersion: integer("duty_version"),
   },
   (t) => [
     primaryKey({ columns: [t.akteId, t.programObligationId] }),

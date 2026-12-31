@@ -23,9 +23,14 @@ const keyDataService =
   (actorId: string, trefferId: string, { version, ...fields }: z.infer<typeof input.keyData>) =>
     inProgram(db, actorId, trefferId, (tx, actor, program) => {
       if (program.version !== version) return { error: "stale_version" as const };
+      const fixed = fields.deadlineFixed ?? false;
       const row = tx
         .update(treffer)
-        .set({ ...fields, ...fittingRule(fields), version: version + 1 })
+        .set({
+          ...fields,
+          ...fittingRule({ ...fields, deadlineFixed: fixed }),
+          version: version + 1,
+        })
         .where(eq(treffer.id, trefferId))
         .returning()
         .get();

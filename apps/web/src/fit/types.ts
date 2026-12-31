@@ -13,6 +13,7 @@ import type { ObligationKind } from "../granted/types.ts";
 export type Priority = "hoch" | "mittel" | "niedrig";
 export type Counts = { erfuellt: number; unklar: number; ausschluss: number; vorschlaege: number };
 export type PriorityEntry = {
+  id: string;
   priority: Priority;
   reason: string;
   authorName: string;
@@ -46,6 +47,7 @@ export type Condition = {
   state: ProposalState;
   accessName: string | null;
   version: number;
+  contentVersion: number;
   assessments: Assessment[];
 };
 export type RequiredDocument = {
@@ -70,7 +72,9 @@ export type Duty = {
   accessName: string | null;
   version: number;
 };
-export type Fit = Summary & {
+export type Fit = Omit<Summary, "ideas"> & {
+  profileVersion: number;
+  ideas: (Summary["ideas"][number] & { subjectVersion: number })[];
   today: string;
   nextDeadlineUnconfirmed: boolean;
   conditions: Condition[];

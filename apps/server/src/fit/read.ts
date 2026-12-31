@@ -115,8 +115,12 @@ export const readFit = (db: ReadDb, trefferId: string, timestamp: number) => {
   const profileVersion = profileStateOf(db).version;
   const current = (ideaId: string | null) =>
     ideaId === null ? profileVersion : ideas.find((entry) => entry.id === ideaId)?.contentVersion;
+  const summary = fitSummary(db, trefferId);
   return {
-    ...fitSummary(db, trefferId),
+    ...summary,
+    // What a rating has to name, so that it never counts for contents nobody has read.
+    profileVersion,
+    ideas: summary.ideas.map((entry) => ({ ...entry, subjectVersion: current(entry.id) ?? 1 })),
     today,
     nextDeadlineUnconfirmed: nextDeadlineUnconfirmed(today, program),
     conditions: conditions.map((row) => ({

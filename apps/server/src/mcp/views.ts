@@ -22,6 +22,7 @@ export const leadView = (db: Db, row: typeof treffer.$inferSelect) => ({
   deadline: row.deadline,
   deadlineRule: row.deadlineRule,
   deadlineFrom: row.deadlineFrom,
+  deadlineFixed: row.deadlineFixed,
   amountState: row.amountState,
   amountFromCents: row.amountFromCents,
   amountToCents: row.amountToCents,

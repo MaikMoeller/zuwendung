@@ -42,5 +42,15 @@ export const fitFixture = async () => {
     return (await read(f.api(`/treffer/${trefferId}/bedingungen`, "POST", body), 201)).condition;
   };
   const passung = (trefferId: string) => read(f.api(`/treffer/${trefferId}/passung`));
-  return { ...f, userId: user.id, lead, idea, linked, condition, passung };
+  /** The content versions a person reads while rating. */
+  const seen = async (trefferId: string, conditionId: string, ideaId: string | null) => {
+    const view = await passung(trefferId);
+    const row = view.conditions.find(({ id }: { id: string }) => id === conditionId);
+    const entry = view.ideas.find(({ id }: { id: string }) => id === ideaId);
+    return {
+      conditionVersion: row.contentVersion as number,
+      subjectVersion: (entry?.subjectVersion ?? view.profileVersion) as number,
+    };
+  };
+  return { ...f, seen, userId: user.id, lead, idea, linked, condition, passung };
 };

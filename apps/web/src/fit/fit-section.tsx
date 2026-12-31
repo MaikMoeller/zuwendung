@@ -119,6 +119,7 @@ export const FitSection = (props: Props) => {
         path={path()}
         conditions={props.data.fit.conditions}
         ideaId={idea()?.id ?? null}
+        subjects={{ club: props.data.fit.profileVersion, idea: idea()?.subjectVersion ?? 0 }}
       />
       <h3>{m.condition_new()}</h3>
       <ConditionForm work={props.work} path={path()} />

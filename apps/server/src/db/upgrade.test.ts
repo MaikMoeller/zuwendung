@@ -125,6 +125,7 @@ it("upgrades populated package 2 data and cascades access deletion only for the 
       "effort",
       "deadline_rule",
       "deadline_from",
+      "deadline_fixed",
     ];
     const empty = (names: string[]) => Object.fromEntries(names.map((name) => [name, null]));
     const gained = [

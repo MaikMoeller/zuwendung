@@ -96,10 +96,12 @@ type Deadline = {
   deadline: string | null;
   deadlineRule: DeadlineRule | null;
   deadlineFrom: string | null;
+  deadlineFixed?: boolean | null | undefined;
 };
 
 /** Drops a rule or a window start that no longer fits the deadline, instead of guessing one. */
-export const fittingRule = ({ deadlineState, deadline, deadlineRule, deadlineFrom }: Deadline) => {
+export const fittingRule = (value: Deadline) => {
+  const { deadlineState, deadline, deadlineRule, deadlineFrom, deadlineFixed } = value;
   const fits =
     deadlineRule === "pausiert" ? deadlineState === "unklar" : deadlineState === "bekannt";
   const rule = deadlineRule !== null && fits ? deadlineRule : null;
@@ -107,7 +109,12 @@ export const fittingRule = ({ deadlineState, deadline, deadlineRule, deadlineFro
     rule === "fenster" && deadline !== null && deadlineFrom !== null && deadlineFrom <= deadline
       ? deadlineFrom
       : null;
-  return { deadlineRule: rule, deadlineFrom: from };
+  const fixed = deadlineFixed === true && rule === null && deadlineState === "bekannt";
+  return {
+    deadlineRule: rule,
+    deadlineFrom: from,
+    ...(deadlineFixed !== undefined && { deadlineFixed: fixed ? true : null }),
+  };
 };
 
 /** A passed yearly date or window is never carried into the next year, the next one is open. */

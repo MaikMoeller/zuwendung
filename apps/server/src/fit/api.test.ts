@@ -43,7 +43,7 @@ it("lets a release lapse with its text and keeps the other purposes apart", asyn
   expect(short(changed)).toMatchObject({ released: false });
   expect(changed.version).toBe(released.version + 1);
   await put("/satzung-beschlossen", { version: 1, text: "Förderung der Bildung" });
-  const registered = { version: 2, date: "2026-12-30" };
+  const registered = { version: 2, purposesVersion: 1, date: "2026-12-30" };
   await read(f.api("/profil/satzung-beschlossen/eingetragen", "POST", registered));
   const after = await read(f.api("/profil"));
   expect(after.purposesRegisteredOn).toBe("2026-12-30");
@@ -61,8 +61,14 @@ it("counts unrated conditions as unclear, rates per idea and shows what changed"
   const second = await f.linked(lead, "Idee B");
   const club = await f.condition(lead, "verein");
   const project = await f.condition(lead, "projekt");
-  const rate = (condition: string, body: object, status = 200) =>
-    read(f.api(`/treffer/${lead}/bedingungen/${condition}/bewertung`, "PUT", body), status);
+  const rate = async (
+    condition: string,
+    body: { ideaId: string | null; [key: string]: unknown },
+    status = 200,
+  ) => {
+    const full = { ...(await f.seen(lead, condition, body.ideaId)), ...body };
+    return read(f.api(`/treffer/${lead}/bedingungen/${condition}/bewertung`, "PUT", full), status);
+  };
   const rating = { reason: "Geprüft", version: null };
   expect((await f.passung(lead)).ideas[0].counts).toMatchObject({ unklar: 2, erfuellt: 0 });
   await rate(club.id, { ...rating, ideaId: first.id, rating: "erfuellt" }, 400);
@@ -138,7 +144,7 @@ it("tells the history of the profile with its statute entries", async () => {
   expect((await read(f.api("/profil"))).history).toEqual([]);
   await put("/felder/sitz", { version: 1, text: "Testsee" });
   await put("/satzung-beschlossen", { version: 1, text: "Förderung der Bildung" });
-  const registered = { version: 2, date: "2026-12-30" };
+  const registered = { version: 2, purposesVersion: 1, date: "2026-12-30" };
   await read(f.api("/profil/satzung-beschlossen/eingetragen", "POST", registered));
   const { history } = await read(f.api("/profil"));
   expect(history.map(({ action }: { action: string }) => action)).toEqual([
