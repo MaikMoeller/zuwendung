@@ -1,0 +1,191 @@
+import { createSignal, For, Show, untrack } from "solid-js";
+import { obligationKinds } from "../../../../packages/foerderung/src/report.ts";
+import { FormState } from "../antrag/form-state.tsx";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { focus } from "../forms.tsx";
+import { kindLabels } from "../granted/labels.ts";
+import type { ObligationKind } from "../granted/types.ts";
+import { m } from "../paraglide/messages.js";
+import { Area, Input, Select } from "./fields.tsx";
+import type { ProgramData } from "./load.ts";
+import { createTracked } from "./tracked.ts";
+import type { Duty } from "./types.ts";
+
+type FormProps = { work: Work; path: string; duty?: Duty; close?: () => void };
+
+const createDutyForm = (props: FormProps) => {
+  const current = () => props.duty;
+  return createTracked(props.work, untrack(() => current()?.title) ?? m.duty_new(), {
+    kind: {
+      label: m.obligation_kind(),
+      stored: () => current()?.kind ?? "zwischenbericht",
+      show: (value) => kindLabels[value as ObligationKind](),
+    },
+    title: { label: m.entry_title(), stored: () => current()?.title ?? "" },
+    timing: { label: m.duty_timing(), stored: () => current()?.timing ?? "" },
+    source: { label: m.condition_source(), stored: () => current()?.source ?? "" },
+    requirements: {
+      label: m.obligation_requirements(),
+      stored: () => current()?.requirements ?? "",
+    },
+    receipts: {
+      label: m.obligation_receipts(),
+      stored: () => (current()?.includeReceipts ? "ja" : ""),
+      show: (value) => (value ? m.answer_yes() : m.answer_no()),
+    },
+  });
+};
+
+const DutyForm = (props: FormProps) => {
+  const action = createWorkAction(props.work);
+  const form = createDutyForm(props);
+  const f = form.fields;
+  const submit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = form.values();
+    const { receipts, ...fields } = sent;
+    const body = { ...fields, includeReceipts: receipts === "ja" };
+    const options = { conflict: form.conflict, settle: () => form.settle(sent) };
+    const entry = props.duty;
+    const saved = entry
+      ? await action.send(
+          `${props.path}/${encodeURIComponent(entry.id)}`,
+          "PUT",
+          { ...body, version: entry.version },
+          options,
+        )
+      : await action.send(props.path, "POST", body, { ...options, creating: true });
+    if (saved && props.close && !form.dirty()) props.close();
+  };
+  return (
+    <form onSubmit={submit} aria-label={props.duty ? m.duty_edit() : m.duty_new()}>
+      <Select
+        label={m.obligation_kind()}
+        field={f.kind}
+        options={obligationKinds.map((kind) => [kind, kindLabels[kind]()] as const)}
+      />
+      <Input label={m.entry_title()} field={f.title} required maxlength={200} />
+      <Input label={m.duty_timing()} field={f.timing} required maxlength={500} />
+      <Input label={m.condition_source()} field={f.source} required maxlength={500} />
+      <Area label={m.obligation_requirements()} field={f.requirements} maxlength={5000} />
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={f.receipts.value() === "ja"}
+          onChange={(event) => f.receipts.set(event.currentTarget.checked ? "ja" : "")}
+        />
+        {m.obligation_receipts()}
+      </label>
+      <FormState focusId="erwartete-pflichten" entries={form.states()} />
+      <div class="record-actions">
+        <button type="submit" aria-disabled={busyState(action)}>
+          {props.duty ? m.duty_save() : m.duty_add()}
+        </button>
+        <Show when={props.close}>
+          <button
+            type="button"
+            onClick={() => {
+              form.discard();
+              props.close?.();
+            }}
+          >
+            {m.cancel()}
+          </button>
+        </Show>
+      </div>
+      <Messages action={action} />
+    </form>
+  );
+};
+
+const Item = (props: { work: Work; path: string; duty: Duty; action: WorkAction }) => {
+  const [editing, setEditing] = createSignal(false);
+  const heading = () => `programmpflicht-${props.duty.id}`;
+  const one = () => `${props.path}/${encodeURIComponent(props.duty.id)}`;
+  const send = async (suffix: string, method: string, target: string) => {
+    const body = { version: props.duty.version };
+    if (await props.action.send(`${one()}${suffix}`, method, body)) focus(target);
+  };
+  const remove = () => {
+    if (!window.confirm(m.duty_remove_confirm({ name: props.duty.title }))) return;
+    void send("", "DELETE", "erwartete-pflichten");
+  };
+  return (
+    <li class="entry">
+      <h3 id={heading()} tabindex={-1} class="record-text">
+        {props.duty.title}
+      </h3>
+      <p class="hint record-text">
+        {kindLabels[props.duty.kind]()} · {m.duty_timing()}: {props.duty.timing}
+      </p>
+      <p class="record-text">
+        {m.condition_source()}: {props.duty.source}
+      </p>
+      <p class="record-text">
+        {m.obligation_requirements()}: {props.duty.requirements || m.unknown()}
+      </p>
+      <Show when={props.duty.includeReceipts}>
+        <p>{m.obligation_with_receipts()}</p>
+      </Show>
+      <Show when={props.duty.state === "vorschlag"}>
+        <p>
+          <strong>{m.proposal()}</strong>
+          <Show when={props.duty.accessName}>
+            {(access) => <> · {m.via_access({ access: access() })}</>}
+          </Show>
+        </p>
+        <button
+          type="button"
+          aria-disabled={busyState(props.action)}
+          onClick={() => void send("/bestaetigen", "POST", heading())}
+        >
+          {m.duty_confirm({ name: props.duty.title })}
+        </button>
+      </Show>
+      <Show
+        when={editing()}
+        fallback={
+          <div class="record-actions">
+            <button type="button" onClick={() => setEditing(true)}>
+              {m.entry_edit_name({ name: props.duty.title })}
+            </button>
+            <button type="button" aria-disabled={busyState(props.action)} onClick={remove}>
+              {m.entry_remove({ name: props.duty.title })}
+            </button>
+          </div>
+        }
+      >
+        <DutyForm
+          work={props.work}
+          path={props.path}
+          duty={props.duty}
+          close={() => {
+            setEditing(false);
+            focus(heading());
+          }}
+        />
+      </Show>
+    </li>
+  );
+};
+
+export const DutiesSection = (props: { work: Work; data: ProgramData }) => {
+  const action = createWorkAction(props.work);
+  const path = () => `/treffer/${encodeURIComponent(props.data.row.id)}/programmpflichten`;
+  return (
+    <Section id="erwartete-pflichten" title={m.duties_title()}>
+      <p class="hint">{m.duties_hint()}</p>
+      <Show when={props.data.fit.obligations.length} fallback={<p>{m.duties_empty()}</p>}>
+        <ul class="entry-list">
+          <For each={props.data.fit.obligations} keyed={(entry) => entry.id}>
+            {(entry) => <Item work={props.work} path={path()} duty={entry()} action={action} />}
+          </For>
+        </ul>
+      </Show>
+      <Messages action={action} />
+      <h3>{m.duty_new()}</h3>
+      <DutyForm work={props.work} path={path()} />
+    </Section>
+  );
+};

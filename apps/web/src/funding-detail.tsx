@@ -2,6 +2,7 @@ import { Link, useRouter } from "@tanstack/solid-router";
 import type { Element } from "solid-js";
 import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "./api.ts";
+import { fitHistoryLabels } from "./fit/history.ts";
 
 import {
   type Case,
@@ -53,6 +54,7 @@ const historyLabels: Record<string, () => string> = {
   allocation_confirmed: m.history_allocation_confirmed,
   allocation_updated: m.history_allocation_updated,
   allocation_removed: m.history_allocation_removed,
+  ...fitHistoryLabels,
 };
 
 /** Delivery entries carry the state of a mail, not of the case. */
@@ -231,7 +233,7 @@ const caseStatus = (entry: History) => {
     : undefined;
 };
 
-const HistoryEntries = (props: { entries: History[] }) => (
+export const HistoryEntries = (props: { entries: History[] }) => (
   <section class="panel" aria-labelledby="history">
     <h2 id="history">{m.history()}</h2>
     <Show when={props.entries.length} fallback={<p>{m.history_empty()}</p>}>
