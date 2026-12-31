@@ -13,6 +13,8 @@ const api = createApp({
   secret: randomBytes(32).toString("base64"),
   setupCode,
   webDir: "",
+  // Several sign-ins within seconds exceed the limit; apps/server/src/serve.test.ts covers it.
+  rateLimit: false,
   now: () => Date.now() + clock.advance,
 });
 
