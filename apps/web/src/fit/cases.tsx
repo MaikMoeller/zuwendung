@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, flush, Show } from "solid-js";
 import { deadlineStates } from "../../../../packages/foerderung/src/fields.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { Section } from "../antrag/parts.tsx";
@@ -124,6 +124,8 @@ const createFollow = (props: Props) => {
     );
     if (result.ok) {
       form.discard();
+      // The leave guard must see that nothing is unsaved any more.
+      flush();
       await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
     } else await refuse(result);
     setBusy(false);

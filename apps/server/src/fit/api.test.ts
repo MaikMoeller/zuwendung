@@ -132,7 +132,7 @@ it("keeps a linked idea that a case rests on and accepts a fitting deadline rule
   expect((await f.passung(lead)).akten).toHaveLength(1);
 });
 
-it("tells the history of the profile with purposes and proofs", async () => {
+it("tells the history of the profile with its statute entries", async () => {
   const f = await fitFixture();
   const put = (path: string, body: object) => read(f.api(`/profil${path}`, "PUT", body));
   expect((await read(f.api("/profil"))).history).toEqual([]);

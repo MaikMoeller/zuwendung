@@ -46,7 +46,8 @@ type Start = { rating: string; reason: string };
 const RatingForm = (props: Props & { start: Start | undefined; close: () => void }) => {
   const action = createWorkAction(props.work);
   const current = () => own(props).find((entry) => entry.state === "bestaetigt");
-  const form = createTracked(props.work, `${m.rating_title()} ${props.condition.text}`, {
+  const name = untrack(() => `${m.rating_title()} ${props.condition.text}`);
+  const form = createTracked(props.work, name, {
     rating: {
       label: m.rating_title(),
       stored: () => current()?.rating ?? "unklar",

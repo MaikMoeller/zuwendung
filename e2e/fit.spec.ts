@@ -95,6 +95,7 @@ const fillProfile = async (page: Page) => {
   await button(page, "Freigeben: Satzungszwecke").click();
   await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
   await registerPurposes(page);
+  await expect(section(page, "Verlauf").getByRole("listitem").first()).toBeVisible();
   await check(page);
 };
 
