@@ -17,6 +17,7 @@ import { fundingApi } from "./funding-api.ts";
 import { fundingTools } from "./mcp/funding-tools.ts";
 import { mcpRoutes } from "./mcp/routes.ts";
 import { noticeApi } from "./notice/api.ts";
+import { paymentsApi } from "./payments/api.ts";
 import { serveWeb } from "./web.ts";
 
 const publicRoutes = new Set([
@@ -130,6 +131,7 @@ export const createApp = (options: Options) => {
   api.route("/", accessApi(access));
   api.route("/", deadlinesApi(db, now, Boolean(options.mailer), options.calendarTarget));
   api.route("/", noticeApi(db, now));
+  api.route("/", paymentsApi(db, now));
 
   const app = new Hono();
   app.onError((error, c) => {

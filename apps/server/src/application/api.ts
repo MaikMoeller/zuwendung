@@ -1,4 +1,4 @@
-import { maxFileBytes } from "@zuwendung/foerderung";
+import { maxCsvBytes, maxFileBytes } from "@zuwendung/foerderung";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { type ApiEnv, data } from "../api-input.ts";
@@ -12,7 +12,12 @@ import { previewService, publicDraft, publicPacket, snapshotPayload } from "./pr
 import { submissionService } from "./submit.ts";
 
 export const maxUploadBody = maxFileBytes + 65_536;
+export const maxReceiptUploadBody = maxFileBytes * 2 + 256 * 1024;
 export const applicationBodyLimit = (method: string, path: string) => {
+  if (method === "POST" && /^\/api\/zahlungen\/import(?:\/vorschau)?\/?$/.test(path))
+    return maxCsvBytes * 2 + 256 * 1024;
+  if (method === "POST" && /^\/api\/zahlungen\/belege\/?$/.test(path)) return maxReceiptUploadBody;
+  if (method === "PUT" && /^\/api\/akten\/[^/]+\/kostenplan\/?$/.test(path)) return 256 * 1024;
   if (
     method === "POST" &&
     (/^\/api\/akten\/[^/]+\/(?:antrag\/dateien|bescheid\/datei)\/?$/.test(path) ||
@@ -59,14 +64,20 @@ export const download = (
   });
 };
 
+export const uploadForm = (c: Context<ApiEnv>) =>
+  c.req.header("content-type")?.toLowerCase().startsWith("multipart/form-data;")
+    ? c.req.raw.formData().catch(() => null)
+    : null;
+
+export const uploadedFile = async (file: FormDataEntryValue | null | undefined) => {
+  if (!(file instanceof File) || file.size < 1 || file.size > maxFileBytes) return null;
+  return inspectFile(file.name, Buffer.from(await file.arrayBuffer()));
+};
+
 export const upload = async (c: Context<ApiEnv>) => {
-  if (!c.req.header("content-type")?.toLowerCase().startsWith("multipart/form-data;")) return null;
-  const form = await c.req.raw.formData().catch(() => null);
-  const file = form?.get("file");
-  if (!(file instanceof File)) return null;
-  if (file.size < 1 || file.size > maxFileBytes) return null;
-  const inspected = inspectFile(file.name, Buffer.from(await file.arrayBuffer()));
-  return inspected && form ? { file: inspected, form } : null;
+  const form = await uploadForm(c);
+  const file = await uploadedFile(form?.get("file"));
+  return file && form ? { file, form } : null;
 };
 
 const prefix = "/akten/:id/antrag";

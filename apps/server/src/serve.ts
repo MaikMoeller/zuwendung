@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { accounts } from "./accounts.ts";
 import { createApp } from "./app.ts";
-import { maxUploadBody } from "./application/api.ts";
+import { maxReceiptUploadBody } from "./application/api.ts";
 import { smtpMailer } from "./application/mail.ts";
 import { clientIpResolver, parseProxies, withClientIp } from "./auth/client-ip.ts";
 import { openDatabase } from "./db/open.ts";
@@ -27,7 +27,7 @@ export const serve = (env: ReturnType<typeof readEnv>) => {
     const server = Bun.serve({
       hostname: env.host,
       port: env.port,
-      maxRequestBodySize: maxUploadBody,
+      maxRequestBodySize: maxReceiptUploadBody,
       fetch: (request, server) => {
         if (
           request.method === "POST" &&
