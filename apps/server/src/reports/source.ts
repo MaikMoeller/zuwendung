@@ -125,6 +125,8 @@ const paymentsOf = (db: ReadDb, akteId: string, confirmed: Allocations) =>
           date,
           name,
           purpose,
+          /** The invoice before refunds, the paid amount is what is left of it. */
+          amountCents: row.amountCents,
           paidCents,
           projectCents: total("projectCents"),
           fundedCents: total("fundedCents"),

@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/open.ts";
 import { receipt } from "../db/payment-schema.ts";
 import { obligation, report, reportSnapshot, reportSubmission } from "../db/report-schema.ts";
-import { hash, snapshotInfo, validSnapshot } from "../dispatch/approval.ts";
+import { handedOver, hash, snapshotInfo, validSnapshot } from "../dispatch/approval.ts";
 import { publicAttempt, watchSending } from "../dispatch/attempts.ts";
 import type { ReadDb, Subject } from "../dispatch/subject.ts";
 import { log } from "../protocol.ts";
@@ -132,11 +132,8 @@ export const watchReports = (db: ReadDb) =>
 const stateOf = (db: ReadDb, draft: ReportDraft, from: string | null) => {
   const { id } = draft.obligation;
   const attempt = latestReport(db, id);
-  // Once sent, the sent version stays the approved one, whatever changes later.
   const approved =
-    attempt?.status === "sent"
-      ? readReportSnapshot(db, id, attempt.snapshotId)
-      : validSnapshot(reportSubject, db, id, draft, from);
+    handedOver(reportSubject, db, id) ?? validSnapshot(reportSubject, db, id, draft, from);
   return {
     approval: approved ? snapshotInfo(approved) : null,
     submission:
@@ -159,10 +156,20 @@ const workingCopy = async (draft: ReportDraft, from: string | null) => {
   };
 };
 
+/** What was handed over, even if payments or the notice changed since. */
+const handedOverCopy = (draft: ReportDraft, snapshot: { payload: string }) => {
+  const { view } = JSON.parse(snapshot.payload) as { view: View };
+  const { pdf: _pdf, checksum: _checksum, ...copy } = view;
+  const { fulfilled: _fulfilled, ...duty } = copy.obligation;
+  return { ...copy, obligation: { ...duty, fulfilledAt: draft.obligation.fulfilledAt } };
+};
+
 export const publicReport = async (db: Db, id: string, from: string | null = null) => {
   const draft = readReport(db, id);
   if (!draft) return { error: "not_found" as const };
-  return { ...(await workingCopy(draft, from)), ...stateOf(db, draft, from) };
+  const snapshot = handedOver(reportSubject, db, id);
+  const copy = snapshot ? handedOverCopy(draft, snapshot) : await workingCopy(draft, from);
+  return { ...copy, ...stateOf(db, draft, from) };
 };
 
 /** Obligations of a case with the state of their reports. */

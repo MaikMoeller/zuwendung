@@ -99,13 +99,18 @@ const receipts = ({ payments, receiptList }: Report): Paragraph[] => [
   ...(payments.length
     ? [{ label: "Zahlung", values: ["Vorhaben", "Förderung"] }]
     : ["Keine Zahlungen im Berichtszeitraum."]),
-  ...payments.map(({ id, date, name, purpose, projectCents, fundedCents }) => {
+  ...payments.map((payment) => {
+    const { id, date, name, purpose, amountCents, paidCents, projectCents, fundedCents } = payment;
+    const refund =
+      amountCents === paidCents
+        ? null
+        : `${euro(amountCents)} abzüglich Erstattung ${euro(amountCents - paidCents)}`;
     const numbers = receiptList
       .filter(({ paymentIds }) => paymentIds.includes(id))
       .map(({ position }) => position);
     const proofOf = numbers.length ? `Beleg ${numbers.join(", ")}` : "Beleg fehlt";
     return {
-      label: `${day(date)} ${[name, purpose, proofOf].filter(Boolean).join(", ")}`,
+      label: `${day(date)} ${[name, purpose, refund, proofOf].filter(Boolean).join(", ")}`,
       values: [euro(projectCents), euro(fundedCents)],
     };
   }),

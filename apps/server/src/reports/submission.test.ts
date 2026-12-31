@@ -68,6 +68,13 @@ it("sends exactly the approved bytes with numbered receipts, once on a double cl
     });
     const packet = await match(await r.request("/paket"));
     expect(packet).toMatchObject({ checksum: view.checksum, notice: { reference: "TW-1" } });
+    expect(await r.read()).toMatchObject({
+      notice: { reference: "TW-1" },
+      figures: { actualCents: 8000 },
+      payments: [{ id: r.expenseId }],
+      openPoints: [],
+      approval: { checksum: view.checksum },
+    });
     const after = await r.request(`/paket/pdf?checksum=${view.checksum}`);
     expect(Buffer.from(await after.arrayBuffer()).equals(snapshot.pdf)).toBe(true);
     expect((await r.read()).submission).toMatchObject({
@@ -95,6 +102,12 @@ it("locks everything while a delivery is unclear and lets a person settle it", a
     await match(await r.request("/weg", "PUT", { version: 3, way: portal }), 409);
     await match(await f.api(`${r.path}/erfuellt`, "POST", { version: 1, note: "Egal" }), 409);
     await match(await f.api(r.path, "DELETE", { version: 1 }), 409);
+    // The accounts go on, the packet somebody may already have stays readable.
+    await f.ingest(csv(booking(2, "90,00", "Geheime Geberin")), {
+      income: [{ number: "2", role: "foerderung", akteId: "a" }],
+    });
+    expect(await match(await r.request("/paket"))).toMatchObject({ checksum });
+    expect(await r.read()).toMatchObject({ approval: { checksum }, openPoints: [] });
     const settle = { attemptId: submission.id, arrived: true };
     await match(await r.request("/versand/klaerung", "POST", settle));
     expect(smtp.recipients).toEqual([email.recipient, club]);

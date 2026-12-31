@@ -213,6 +213,10 @@ BEGIN
   WHERE payment_id = NEW.payment_id AND max(funded_cents, project_cents) > paid_cents;
 END;
 --> statement-breakpoint
+CREATE TRIGGER payment_no_replace BEFORE INSERT ON payment
+WHEN EXISTS (SELECT 1 FROM payment WHERE id = NEW.id OR (year = NEW.year AND number = NEW.number))
+BEGIN SELECT RAISE(ABORT, 'payment already exists'); END;
+--> statement-breakpoint
 CREATE TRIGGER payment_inserted AFTER INSERT ON payment WHEN NEW.role = 'erstattung'
 BEGIN
   SELECT RAISE(ABORT, 'refund needs an expense')

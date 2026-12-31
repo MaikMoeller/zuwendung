@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/bun-sqlite";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { smtpMailer } from "../application/mail.ts";
 import { email, funding, match, portal } from "../application/test-fixture.ts";
 import { booking, csv, receiptList } from "../payments/test-fixture.ts";
@@ -237,4 +237,30 @@ it("counts only payments in the report period and hints without blocking", async
   expect(later.payments).toEqual([]);
   expect(later.openPoints).toEqual([{ code: "allocation_missing" }]);
   await match(await r.request("/zeitraum", "PUT", { version: 3, from: null, to: null }), 409);
+});
+
+const refund = [...income, { number: "3", role: "erstattung", expenseNumber: "1" }];
+
+it("drops the approval when invoice and refund change but the paid amount does not", async () => {
+  const f = await reportFixture();
+  const r = await f.prepare(portal);
+  const rows = (paid: string, back: string) =>
+    csv(booking(1, paid), funder, booking(3, back, "Testladen"));
+  await f.ingest(rows("-90,00", "10,00"), { income: refund, confirmed: ["1"] });
+  await r.approve();
+  const result = await f.ingest(rows("-95,00", "15,00"), { income: refund, confirmed: ["1", "3"] });
+  expect(result).toMatchObject({ blocked: [], approvalRevoked: true });
+  expect((await r.read()).payments).toMatchObject([{ amountCents: 9500, paidCents: 8000 }]);
+});
+
+it("never approves a file whose bytes differ from its checksum", async () => {
+  const f = await reportFixture();
+  const r = await f.prepare(portal);
+  f.sqlite.run("UPDATE receipt SET content = ?", [otherPng]);
+  const logger = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { checksum } = await r.view();
+  const response = await r.request("/freigabe", "POST", { checksum });
+  expect(response.status).toBe(500);
+  expect(f.sqlite.query("SELECT id FROM report_snapshot").all()).toEqual([]);
+  logger.mockRestore();
 });

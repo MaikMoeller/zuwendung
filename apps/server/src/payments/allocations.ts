@@ -14,6 +14,10 @@ const findItem = (db: ReadDb, akteId: string, itemId: string) =>
     .where(and(eq(grantPlanItem.akteId, akteId), eq(grantPlanItem.id, itemId)))
     .get();
 
+const isMissing = (db: ReadDb, paymentId: string) =>
+  db.select({ missing: payment.missing }).from(payment).where(eq(payment.id, paymentId)).get()
+    ?.missing;
+
 export const readAllocations = (db: ReadDb, akteId: string) => {
   const current = eligibleCase(db, akteId);
   if ("error" in current) return current;
@@ -92,6 +96,8 @@ export const editAllocation = (
     }
     if (edit.kind === "confirm" && existing.state !== "vorschlag")
       return { error: "locked" as const };
+    if (edit.kind === "confirm" && isMissing(tx, existing.paymentId))
+      return { error: "payment_missing" as const };
     const values = edit.kind === "confirm" ? edit.value.correction : edit.value;
     if (values && !findItem(tx, akteId, values.itemId)) return { error: "not_found" as const };
     const state = edit.kind === "confirm" ? "bestaetigt" : existing.state;

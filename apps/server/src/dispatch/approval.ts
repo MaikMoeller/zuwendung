@@ -46,6 +46,18 @@ export const validSnapshot = <Draft extends Approvable, V extends Payload["view"
     : null;
 };
 
+/** Once sent, or while nobody knows whether it arrived, that version counts, whatever changes. */
+export const handedOver = <Draft extends Approvable, V extends Payload["view"]>(
+  subject: Subject<Draft, V>,
+  db: ReadDb,
+  id: string,
+) => {
+  const attempt = subject.latest(db, id);
+  return attempt?.status === "sent" || inDelivery(attempt)
+    ? (subject.snapshot(db, id, attempt?.snapshotId ?? "") ?? null)
+    : null;
+};
+
 const mailFor = async (
   { view, pdf, files }: Prepared,
   pdfName: string,
@@ -98,10 +110,10 @@ export const approvalService = <Draft extends Approvable, V extends Payload["vie
       const draft = subject.read(db, id);
       return draft && subject.prepare(db, draft, from);
     },
-    /** What was handed in, otherwise what is approved right now. */
+    /** What was handed over, otherwise what is approved right now. */
     packet: (id: string) => {
-      const attempt = subject.latest(db, id);
-      if (attempt?.status === "sent") return subject.snapshot(db, id, attempt.snapshotId) ?? null;
+      const snapshot = handedOver(subject, db, id);
+      if (snapshot) return snapshot;
       const draft = subject.read(db, id);
       return draft && validSnapshot(subject, db, id, draft, from);
     },
@@ -112,6 +124,13 @@ export const approvalService = <Draft extends Approvable, V extends Payload["vie
       if (rendered.view.checksum !== checksum) return { error: "stale_preview" as const };
       if (rendered.view.openPoints.length)
         return { error: "open_points" as const, openPoints: rendered.view.openPoints };
+      // The preview shows the stored checksum, so the bytes that go out have to match it.
+      if (
+        rendered.view.files.some(
+          ({ checksum }, index) => hash(rendered.files[index]?.content ?? "") !== checksum,
+        )
+      )
+        throw new Error("Stored file does not match its checksum");
       const approvedAt = now();
       const contents = rendered.view.files.map((file, index) => [
         file.id,

@@ -112,3 +112,16 @@ it("does not store income without a role", () => {
   expect(() => pay("x", "spende", 100)).toThrow("payment_role");
   expect(() => pay("x", "foerderung", 100)).toThrow("payment_role");
 });
+
+it("does not replace a stored payment past the limits", () => {
+  upgraded();
+  allocate("1", "a", 100_000, 100_000);
+  for (const id of ["p", "q"])
+    expect(() =>
+      sqlite.run(
+        `INSERT OR REPLACE INTO payment (id, year, number, role, date, name, purpose, amount_cents, account, checked)
+         VALUES (?, 2026, 'p', 'ausgabe', '2026-05-01', 'Testladen', 'Material', 1, 'TEST', 1)`,
+        [id],
+      ),
+    ).toThrow("payment already exists");
+});

@@ -56,7 +56,8 @@ Pflichten aus dem Bescheid sind der Akte zugeordnet. Ausgaben kommen aus der Buc
   Cent, `0 <= Förderanteil <= Projektbetrag`, Projektbetrag über 0. Stand `vorschlag` oder `bestaetigt`.
 - **Bezahlt** ist der Ausgabenbetrag abzüglich verknüpfter Erstattungen. Für bestätigte Zuordnungen gilt je Ausgabe:
   die Summe aller Förderanteile über alle Akten ist höchstens bezahlt, die Summe der Projektbeträge je Akte auch.
-  Trigger der Datenbank erzwingen beides, auch wenn sich Betrag oder Erstattung ändern.
+  Trigger der Datenbank erzwingen beides, auch wenn sich Betrag oder Erstattung ändern. Eine Erstattung zählt, sobald sie
+  bekannt ist, auch wenn ihr Datum nach dem Berichtszeitraum liegt. Der Bericht nennt sie bei der Zahlung.
 - Vorschläge zählen nirgends mit. Bestätigen prüft die Grenzen und erlaubt vorher eine Korrektur.
 - Zuordnen geht bei `bewilligt` und `abgeschlossen`.
 - Der bewilligte Kostenplan der Akte ist eine eigene Liste von Ausgabenpositionen. Er wird auf Knopfdruck aus dem Antrag

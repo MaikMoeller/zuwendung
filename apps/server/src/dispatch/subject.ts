@@ -18,7 +18,7 @@ type View = {
   from: string | null;
   checksum: string;
   openPoints: (OpenPoint | ReportOpenPoint)[];
-  files: { id: string; name: string; type: string }[];
+  files: { id: string; name: string; type: string; checksum: string }[];
 };
 export type Payload<V extends View = View> = { view: V; contents: Record<string, string> };
 export type Prepared<V extends View = View> = {

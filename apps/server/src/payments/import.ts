@@ -65,16 +65,6 @@ const selectIncome = (
   return { links };
 };
 
-const changeOrder = ({ previous, fields }: Change) => {
-  if (
-    previous?.refundOf &&
-    fields.refundOf === previous.refundOf &&
-    fields.amountCents < previous.amountCents
-  )
-    return 0;
-  return fields.role === "ausgabe" ? 1 : 2;
-};
-
 const saveChange = (tx: Tx, change: Change, year: number) => {
   const { previous, id, fields, number } = change;
   if (!previous) {
@@ -100,6 +90,26 @@ const saveChange = (tx: Tx, change: Change, year: number) => {
     if (!failure) throw error;
     return failure.error;
   }
+};
+
+/** One change can make room for another, so refused ones get another try while anything succeeds. */
+const saveChanges = (tx: Tx, changes: Change[], year: number) => {
+  // New expenses first, a refund may point to them. New refunds last, a refused one stops the import.
+  const added = changes.filter(({ previous }) => !previous);
+  for (const change of added.filter(({ fields }) => fields.role === "ausgabe"))
+    saveChange(tx, change, year);
+  // let: shrinks until a pass saves nothing.
+  let open = changes.filter(({ previous }) => previous).map((change) => ({ change, reason: "" }));
+  for (let before = Number.POSITIVE_INFINITY; open.length < before; ) {
+    before = open.length;
+    open = open.flatMap(({ change }) => {
+      const reason = saveChange(tx, change, year);
+      return reason ? [{ change, reason }] : [];
+    });
+  }
+  for (const change of added.filter(({ fields }) => fields.role !== "ausgabe"))
+    saveChange(tx, change, year);
+  return new Map(open.map(({ change, reason }) => [change.number, reason]));
 };
 
 const missingPayment = (
@@ -157,36 +167,65 @@ const reconcile = (tx: Tx, data: ImportData, state: ImportState, input: ImportSe
     }
     if (row && differs(row, fields) && isProtected(state, row) && !confirmed.has(number)) {
       blocked.push({ number, reason: "confirmation_required" });
-      if ((row.role === "ausgabe") !== income) imported.set(number, id);
       continue;
     }
     changes.push({ id, number, fields, ...(row ? { previous: row } : {}) });
   }
   for (const row of previous.values()) missingPayment(tx, state, row, newRefunds);
-  for (const change of changes.sort((a, b) => changeOrder(a) - changeOrder(b))) {
-    const failure = saveChange(tx, change, data.year);
-    if (failure) {
-      blocked.push({ number: change.number, reason: failure });
-      if (change.previous?.role === change.fields.role) imported.set(change.number, change.id);
-    } else imported.set(change.number, change.id);
+  const refused = saveChanges(tx, changes, data.year);
+  for (const { number, id } of changes) {
+    const reason = refused.get(number);
+    if (reason) blocked.push({ number, reason });
+    else imported.set(number, id);
   }
-  if (data.receipts) {
-    // Shared receipt metadata can identify a party from any associated booking.
-    const accepted = data.receipts.filter(
-      ({ bookings }) => bookings.length && bookings.every((number) => imported.has(number)),
+  if (data.receipts)
+    replaceReceiptList(
+      tx,
+      data.year,
+      data.receipts,
+      imported,
+      new Set(blocked.map(({ number }) => number)),
     );
-    replaceReceiptList(tx, data.year, accepted, imported);
-  }
   dropOrphanedReceipts(tx);
   return { year: data.year, skipped: data.skipped, blocked, imported: imported.size };
+};
+
+class DryRun extends Error {}
+
+/** What would stay blocked even if a person confirmed every change. Nothing of it is kept. */
+const blockedChanges = (db: Tx, data: ImportData, state: ImportState) => {
+  const previous = yearPayments(state, data.year);
+  const confirmed = data.bookings.flatMap(({ number }) => (previous.has(number) ? [number] : []));
+  // let: the result has to survive the rollback.
+  let blocked: ReadonlyMap<string, string> = new Map();
+  try {
+    db.transaction((tx) => {
+      const result = reconcile(tx, data, state, {
+        checksum: state.checksum,
+        income: [],
+        confirmed,
+      });
+      if (!("blocked" in result)) throw new Error("Unexpected dry run");
+      blocked = new Map(result.blocked.map(({ number, reason }) => [number, reason]));
+      throw new DryRun();
+    });
+  } catch (error) {
+    if (!(error instanceof DryRun)) throw error;
+  }
+  return blocked;
 };
 
 export const imports = (db: Db, now: () => number) => ({
   preview: (files: ImportFiles) => {
     const parsed = parseImport(files);
-    return "error" in parsed
-      ? parsed
-      : db.transaction((tx) => previewImport(parsed, readImportState(tx, files)));
+    if ("error" in parsed) return parsed;
+    return db.transaction(
+      (tx) => {
+        const state = readImportState(tx, files);
+        return previewImport(parsed, state, blockedChanges(tx, parsed, state));
+      },
+      { behavior: "immediate" },
+    );
   },
   take: (actor: string, files: ImportFiles, input: ImportSelection) =>
     write(db, actor, (tx, member) => {

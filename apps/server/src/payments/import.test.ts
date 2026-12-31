@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { match } from "../application/test-fixture.ts";
+import { match, png } from "../application/test-fixture.ts";
+import { sha256 } from "./receipts.ts";
 import { booking, csv, fixture, receiptList } from "./test-fixture.ts";
 
 it("requires the same files and state, preserves protected changes and marks renumbered rows missing", async () => {
@@ -139,4 +140,83 @@ it("rolls a whole import back if a newly selected refund exceeds the paid amount
   );
   expect(result).toEqual({ error: "exceeds_payment" });
   expect(await f.expenses()).toEqual([]);
+});
+
+const receiptRow = (bookings: string, issuer: string, hash: string) =>
+  ["beleg.png", "2026-03-01", "Bon", issuer, "", "10,00", bookings, "", "", "", hash].join(";");
+
+it("keeps receipts and files of a blocked booking and stores nobody from its new list", async () => {
+  const f = await fixture();
+  const hash = sha256(png);
+  const income = [{ number: "2", role: "foerderung", akteId: "a" }];
+  await f.ingest(
+    csv(booking(1, "-100,00"), booking(2, "10,00")),
+    { income },
+    receiptList(receiptRow("1", "Testladen", hash)),
+  );
+  const [expense] = await f.expenses();
+  const url = await f.propose("a", expense.id, await f.plan("a"), 9000, 9000);
+  await match(await f.api(`${url}/bestaetigung`, "PUT", { version: 1 }));
+  await match(
+    await f.form("/zahlungen/belege", { file: new File([new Uint8Array(png)], "beleg.png") }),
+    201,
+  );
+  const stored = () =>
+    f.sqlite.query("SELECT issuer, content IS NOT NULL AS file FROM receipt").all();
+  const before = stored();
+  expect(before).toEqual([{ issuer: "Testladen", file: 1 }]);
+  const donor = "Invented Donor Fixture Only";
+  const next = csv(booking(1, "-95,00"), booking(2, "11,00", donor));
+  const list = receiptList(
+    receiptRow("1", donor, hash),
+    receiptRow("1 2", donor, "ab".repeat(32)),
+    receiptRow("2", donor, "cd".repeat(32)),
+  );
+  const { blocked } = await f.ingest(next, {}, list);
+  expect(blocked).toHaveLength(2);
+  expect(stored()).toEqual(before);
+  await f.ingest(next, {}, receiptList());
+  expect(stored()).toEqual(before);
+  expect((await f.expenses())[0].documented).toBe(true);
+});
+
+it("previews exactly what the import accepts when a refund moves and an expense shrinks", async () => {
+  const f = await fixture();
+  await f.ingest(csv(booking(1, "-100,00"), booking(2, "-50,00"), booking(3, "10,00")), {
+    income: [{ number: "3", role: "erstattung", expenseNumber: "1" }],
+  });
+  const [expense] = await f.expenses();
+  const url = await f.propose("a", expense.id, await f.plan("a"), 9000, 9000);
+  await match(await f.api(`${url}/bestaetigung`, "PUT", { version: 1 }));
+
+  const both = csv(booking(1, "-95,00"), booking(2, "-50,00"), booking(3, "5,00"));
+  const preview = await match(await f.upload(both));
+  expect(preview.rows.map((row: { blocked: string | null }) => row.blocked)).toEqual([
+    null,
+    null,
+    null,
+  ]);
+  expect((await f.expenses())[0]).toMatchObject({ amountCents: 10_000, paidCents: 9000 });
+
+  const moved = csv(booking(1, "-90,00"), booking(2, "-50,00"), booking(3, "10,00"));
+  const result = await f.ingest(moved, {
+    income: [{ number: "3", role: "erstattung", expenseNumber: "2" }],
+    confirmed: ["1", "3"],
+  });
+  expect(result.blocked).toEqual([]);
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", paidCents: 9000 },
+    { number: "2", paidCents: 4000 },
+  ]);
+});
+
+it("does not confirm a proposal for an expense that left the import", async () => {
+  const f = await fixture();
+  await f.ingest(csv(booking(1, "-100,00")));
+  const [expense] = await f.expenses();
+  const url = await f.propose("a", expense.id, await f.plan("a"), 9000, 9000);
+  await f.ingest(csv(booking(2, "-1,00")));
+  expect(await match(await f.api(`${url}/bestaetigung`, "PUT", { version: 1 }), 409)).toEqual({
+    error: "payment_missing",
+  });
 });

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ListedReceipt } from "@zuwendung/foerderung";
-import { and, eq, sql } from "drizzle-orm";
-import { payment, receipt, receiptPayment } from "../db/payment-schema.ts";
+import { and, eq, notInArray, sql } from "drizzle-orm";
+import { receipt, receiptPayment } from "../db/payment-schema.ts";
 import type { Tx } from "./common.ts";
 
 const unused = sql`NOT EXISTS (
@@ -12,29 +12,41 @@ export const dropOrphanedReceipts = (tx: Tx) => {
   tx.delete(receipt).where(unused).run();
 };
 
+/**
+ * Only imported bookings take over the new list. A blocked one keeps its old state, so receipts
+ * that touch it stay exactly as they were. Shared metadata can identify a party from any
+ * associated booking, so a receipt is only stored when all of its bookings are.
+ */
 export const replaceReceiptList = (
   tx: Tx,
   year: number,
   rows: ListedReceipt[],
   imported: ReadonlyMap<string, string>,
+  blocked: ReadonlySet<string>,
 ) => {
-  tx.delete(receiptPayment)
-    .where(
-      and(
-        eq(receiptPayment.source, "liste"),
-        sql`EXISTS (
-    SELECT 1 FROM ${payment}
-    WHERE ${payment.id} = ${receiptPayment.paymentId} AND ${payment.year} = ${year}
-  )`,
-      ),
-    )
-    .run();
+  const touched = new Set(
+    rows.flatMap(({ bookings, sha256 }) =>
+      bookings.some((number) => blocked.has(number)) ? [sha256] : [],
+    ),
+  );
+  const held = tx
+    .select({ id: receipt.id, sha256: receipt.sha256 })
+    .from(receipt)
+    .all()
+    .flatMap(({ id, sha256 }) => (touched.has(sha256) ? [id] : []));
+  for (const paymentId of imported.values())
+    tx.delete(receiptPayment)
+      .where(
+        and(
+          eq(receiptPayment.source, "liste"),
+          eq(receiptPayment.paymentId, paymentId),
+          notInArray(receiptPayment.receiptId, held),
+        ),
+      )
+      .run();
   for (const { bookings, sha256, ...fields } of rows) {
-    const ids = bookings.flatMap((number) => {
-      const id = imported.get(number);
-      return id ? [id] : [];
-    });
-    if (!ids.length) continue;
+    const ids = bookings.flatMap((number) => imported.get(number) ?? []);
+    if (!ids.length || ids.length < bookings.length) continue;
     const metadata = { ...fields, year };
     const { id } = tx
       .insert(receipt)

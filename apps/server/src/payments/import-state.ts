@@ -131,28 +131,11 @@ export const currentIncome = (row?: Payment): IncomeLink | undefined =>
 export const differs = (row: Payment, fields: PaymentFields) =>
   Object.entries(fields).some(([key, value]) => row[key as keyof PaymentFields] !== value);
 
-const previewBlock = (state: ImportState, row: Payment, fields: PaymentFields, income: boolean) => {
-  if (income && fields.role === "ausgabe" && keepMissing(state, row))
-    return "income_selection_required" as const;
-  const expense = state.usages.get(row.id);
-  if (
-    expense &&
-    fields.role === "ausgabe" &&
-    expense.paidCents + (fields.amountCents - row.amountCents) <
-      Math.max(expense.fundedCents, expense.projectCents)
-  )
-    return "exceeds_payment" as const;
-  const refund = row.refundOf && state.usages.get(row.refundOf);
-  if (
-    refund &&
-    refund.paidCents + (row.amountCents - fields.amountCents) <
-      Math.max(refund.fundedCents, refund.projectCents)
-  )
-    return "exceeds_payment" as const;
-  return null;
-};
-
-export const previewImport = (data: ImportData, state: ImportState) => {
+export const previewImport = (
+  data: ImportData,
+  state: ImportState,
+  blocked: ReadonlyMap<string, string>,
+) => {
   const previous = yearPayments(state, data.year);
   const numbers = new Set(data.bookings.map((row) => row.number));
   const rows = data.bookings.map((row) => {
@@ -167,7 +150,7 @@ export const previewImport = (data: ImportData, state: ImportState) => {
       role: link ?? null,
       state: current ? (changed ? "changed" : "unchanged") : "new",
       requiresConfirmation: Boolean(changed && current && isProtected(state, current)),
-      blocked: current && changed ? previewBlock(state, current, fields, income) : null,
+      blocked: blocked.get(row.number) ?? null,
     };
   });
   const missing = [...previous.values()]

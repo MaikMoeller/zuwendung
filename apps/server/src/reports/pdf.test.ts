@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { drawnLines } from "../application/test-fixture.ts";
 import { sha256 } from "../payments/receipts.ts";
+import { booking, csv } from "../payments/test-fixture.ts";
 import { notice, reportFixture } from "./test-fixture.ts";
 
 type Report = Awaited<ReturnType<Awaited<ReturnType<typeof reportFixture>>["prepare"]>>;
@@ -71,4 +72,17 @@ it("blocks the approval while the font lacks a character", async () => {
   const view = await r.view();
   expect(view.openPoints).toEqual([{ code: "pdf_unsupported", character: "漢" }]);
   expect((await r.request("/freigabe", "POST", { checksum: view.checksum })).status).toBe(409);
+});
+
+it("names a refund next to the payment it lowers", async () => {
+  const f = await reportFixture();
+  const r = await f.prepare({ kind: "post" });
+  await f.ingest(csv(booking(1, "-90,00"), booking(2, "90,00"), booking(3, "10,00")), {
+    income: [
+      { number: "2", role: "foerderung", akteId: "a" },
+      { number: "3", role: "erstattung", expenseNumber: "1" },
+    ],
+    confirmed: ["1"],
+  });
+  expect(drawnLines(await pdfOf(r)).join(" ")).toMatch(/90,00.{1,3}abzüglich Erstattung 10,00/);
 });
