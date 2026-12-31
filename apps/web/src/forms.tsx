@@ -1,0 +1,99 @@
+import type { Element } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import { api, auth } from "./api.ts";
+import { m } from "./paraglide/messages.js";
+
+export const ErrorMessage = (props: { text: string }) => (
+  <Show when={props.text}>
+    <p class="error" role="alert">
+      {props.text}
+    </p>
+  </Show>
+);
+
+export const Credentials = (props: { enrolling?: boolean }) => (
+  <>
+    <Show when={props.enrolling}>
+      <label>
+        {m.person_name()}
+        <input name="name" autocomplete="name" required maxlength={120} />
+      </label>
+    </Show>
+    <label>
+      {m.email()}
+      <input
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        maxlength={254}
+        spellcheck={false}
+        autocapitalize="off"
+      />
+    </label>
+    <label>
+      {m.password()}
+      <input
+        name="password"
+        type="password"
+        required
+        autocomplete={props.enrolling ? "new-password" : "current-password"}
+        minlength={props.enrolling ? 12 : undefined}
+        maxlength={128}
+        aria-describedby={props.enrolling ? "password-hint" : undefined}
+      />
+    </label>
+    <Show when={props.enrolling}>
+      <p class="hint" id="password-hint">
+        {m.password_hint()}
+      </p>
+    </Show>
+  </>
+);
+
+const errors: Record<string, () => string> = {
+  setup_code: m.setup_code_error,
+  setup_closed: m.setup_closed,
+  invalid_invitation: m.invite_invalid,
+  email_in_use: m.email_in_use,
+};
+
+export const Enroll = (props: {
+  endpoint: string;
+  action: string;
+  children?: Element;
+  token?: string;
+}) => {
+  const [busy, setBusy] = createSignal(false);
+  const [error, setError] = createSignal("");
+  const submit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (busy()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const fields = Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement));
+      const result = await api(props.endpoint, "POST", { ...fields, token: props.token });
+      if (!result.ok) return setError((errors[result.error] ?? m.error_generic)());
+      const signedIn = await auth.signIn.email({
+        email: String(fields.email).trim().toLowerCase(),
+        password: String(fields.password),
+      });
+      location.assign(signedIn.error ? "/anmelden" : "/");
+    } catch {
+      setError(m.error_generic());
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit}>
+      {props.children}
+      <Credentials enrolling />
+      <ErrorMessage text={error()} />
+      <button class="primary" type="submit" disabled={busy()}>
+        {props.action}
+      </button>
+    </form>
+  );
+};

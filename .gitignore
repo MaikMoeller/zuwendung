@@ -1,24 +1,14 @@
 node_modules/
 dist/
-.output/
-.vinxi/
 .tanstack/
 *.log
 .env
 .env.*
 zuwendung.env
-!.env.example
 data/
-demo-daten/
 coverage/
 test-results/
 playwright-report/
-
-# Temporary Claude Code worktrees (e.g. for the TDD review)
-.claude/worktrees/
-
-# Website from docs/ (website/)
-website/.astro/
-
-# macOS
 .DS_Store
+apps/web/src/paraglide/
+apps/web/src/routeTree.gen.ts

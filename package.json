@@ -1,0 +1,40 @@
+{
+  "name": "zuwendung",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "generate": "paraglide-js compile --silent --project ./project.inlang --outdir ./apps/web/src/paraglide --strategy preferredLanguage baseLocale && bun apps/web/generate-routes.ts",
+    "typecheck": "tsc -b",
+    "lint": "biome check --error-on-warnings .",
+    "format": "biome check --write .",
+    "solid2": "bun scripts/solid2.ts",
+    "test": "bun --bun vitest run",
+    "build": "bun run generate && bun scripts/build.ts",
+    "e2e": "playwright test --trace off",
+    "db:generate": "bun run --cwd apps/server drizzle-kit generate && bun scripts/migrations.ts",
+    "dev:server": "bun scripts/dev-server.ts",
+    "dev:web": "bun run generate && bun run --cwd apps/web dev",
+    "check": "bun run generate && bun scripts/check.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.9",
+    "@inlang/paraglide-js": "3.2.2",
+    "@inlang/plugin-message-format": "4.6.2",
+    "@playwright/test": "1.65.1",
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "esbuild": "0.28.2"
+  }
+}
