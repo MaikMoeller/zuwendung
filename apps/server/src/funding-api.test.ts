@@ -14,6 +14,7 @@ const funding = {
   amountToCents: null,
   rationale: "Testbegründung",
 };
+const pursuit = { version: 1, ideaId: null, deadlineState: "bekannt", deadline: funding.deadline };
 
 it("requires a session on every funding route", async () => {
   const { api, sqlite } = fixture();
@@ -74,8 +75,16 @@ it("validates leads, identifies duplicates and follows exactly once", async () =
     expect((await change(2, "abgelehnt", "Testabsage")).status).toBe(200);
     expect((await api(path, "PUT", { ...funding, version: 3 }, cookie)).status).toBe(409);
     expect((await change(3, "neu")).status).toBe(200);
-    const responses = await Promise.all([change(4, "verfolgt"), change(4, "verfolgt")]);
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect((await change(4, "verfolgt")).status).toBe(400);
+    const follow = () =>
+      api(
+        `${path}/akten`,
+        "POST",
+        { version: 4, ideaId: null, deadlineState: "bekannt", deadline: funding.deadline },
+        cookie,
+      );
+    const responses = await Promise.all([follow(), follow()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
     const lead = await (await api(path, "GET", undefined, cookie)).json();
     expect(lead.row).toMatchObject({
       status: "verfolgt",
@@ -87,7 +96,7 @@ it("validates leads, identifies duplicates and follows exactly once", async () =
     expect(cases.rows[0]).toMatchObject({
       ...funding,
       name: "Testfonds bearbeitet",
-      id: lead.akteId,
+      id: lead.akten[0].id,
       trefferId: row.id,
       external: false,
       status: "entwurf",
@@ -104,7 +113,7 @@ it("validates leads, identifies duplicates and follows exactly once", async () =
       ["treffer_updated", null],
       ["treffer_status", { status: "abgelehnt", reason: "Testabsage" }],
       ["treffer_status", { status: "neu", reason: "Testabsage" }],
-      ["treffer_status", { status: "verfolgt", akteId: lead.akteId }],
+      ["treffer_status", { status: "verfolgt", akteId: lead.akten[0].id }],
     ]);
   } finally {
     sqlite.close();
@@ -177,8 +186,7 @@ it("rolls back both the lead and the case if writing the case history fails", as
     sqlite.run(`CREATE TRIGGER test_fail_log BEFORE INSERT ON protokoll
       WHEN NEW.action IN ('akte_followed', 'akte_updated')
       BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
-    const follow = () =>
-      api(`/api/treffer/${id}/status`, "POST", { status: "verfolgt", version: 1 }, cookie);
+    const follow = () => api(`/api/treffer/${id}/akten`, "POST", pursuit, cookie);
     expect((await follow()).status).toBe(500);
     expect(sqlite.query("SELECT status, version FROM treffer").get()).toEqual({
       status: "neu",
@@ -191,7 +199,7 @@ it("rolls back both the lead and the case if writing the case history fails", as
     ]);
     sqlite.run("DROP TRIGGER test_fail_log");
     const followed = await follow();
-    expect(followed.status).toBe(200);
+    expect(followed.status).toBe(201);
     const { akteId } = await followed.json();
     sqlite.run(`CREATE TRIGGER test_fail_log BEFORE INSERT ON protokoll
       WHEN NEW.action = 'akte_updated' BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
@@ -241,16 +249,7 @@ it("finds duplicates across leads and manual cases without reporting linked case
     expect(match.status).toBe(409);
     expect(await match.json()).toMatchObject({ matches: [{ id: external.id, group: "akten" }] });
     const { row } = await (await lead(true)).json();
-    expect(
-      (
-        await api(
-          `/api/treffer/${row.id}/status`,
-          "POST",
-          { status: "verfolgt", version: 1 },
-          cookie,
-        )
-      ).status,
-    ).toBe(200);
+    expect((await api(`/api/treffer/${row.id}/akten`, "POST", pursuit, cookie)).status).toBe(201);
     const duplicate = await manual();
     expect(duplicate.status).toBe(409);
     expect((await duplicate.json()).matches).toMatchObject([
@@ -370,7 +369,7 @@ it("rolls back every funding mutation when its protocol insert fails", async () 
     for (const [url, method, body] of [
       ["/treffer", "POST", { ...funding, confirmDuplicate: true }],
       [fresh, "PUT", { ...funding, name: "Teständerung", version: 1 }],
-      [`${fresh}/status`, "POST", { status: "verfolgt", version: 1 }],
+      [`${fresh}/akten`, "POST", pursuit],
       [`${fresh}/status`, "POST", { status: "abgelehnt", reason: "Test", version: 1 }],
       [`${rejected}/status`, "POST", { status: "neu", version: 2 }],
       ["/akten", "POST", { ...manual, status: "entwurf" }],

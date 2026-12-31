@@ -21,7 +21,20 @@ import { applicationSubject, publicDraft, watchApplications } from "./preview.ts
 
 export const maxUploadBody = maxFileBytes + 65_536;
 export const maxReceiptUploadBody = maxFileBytes * 2 + 256 * 1024;
+/** A character from a form takes up to three bytes, the field lengths count characters. */
+const longTexts = [
+  // Contacts alone can hold 440,000 characters.
+  { size: 2 * 1024 * 1024, path: /^\/api\/foerdergeber\/[^/]+\/?$/ },
+  { size: 80 * 1024, path: /^\/api\/ideen(?:\/[^/]+)?\/?$/ },
+  {
+    size: 32 * 1024,
+    path: /^\/api\/(?:treffer\/[^/]+\/(?:eckdaten|programmpflichten(?:\/[^/]+)?)|akten\/[^/]+\/erwartete-pflichten\/[^/]+\/uebernehmen)\/?$/,
+  },
+];
+
 export const applicationBodyLimit = (method: string, path: string) => {
+  const long = longTexts.find((entry) => entry.path.test(path));
+  if (long && ["POST", "PUT"].includes(method)) return long.size;
   if (method === "POST" && /^\/api\/zahlungen\/import(?:\/vorschau)?\/?$/.test(path))
     return maxCsvBytes * 2 + 256 * 1024;
   if (method === "POST" && /^\/api\/zahlungen\/belege\/?$/.test(path)) return maxReceiptUploadBody;

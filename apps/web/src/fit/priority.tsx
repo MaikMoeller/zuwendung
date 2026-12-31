@@ -1,0 +1,110 @@
+import { Show } from "solid-js";
+import { FormState } from "../antrag/form-state.tsx";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { createWorkAction, type Work } from "../deadlines/work.ts";
+import { focus } from "../forms.tsx";
+import { timestampLabel } from "../funding.ts";
+import { m } from "../paraglide/messages.js";
+import { Area, Select } from "./fields.tsx";
+import type { ProgramData } from "./load.ts";
+import { createTracked } from "./tracked.ts";
+import type { PriorityEntry } from "./types.ts";
+import { priorityLabels } from "./words.ts";
+
+const options = (): [string, string][] =>
+  (["hoch", "mittel", "niedrig"] as const).map((value) => [value, priorityLabels[value]()]);
+
+const Entry = (props: { entry: PriorityEntry }) => (
+  <>
+    <p>
+      <strong>{priorityLabels[props.entry.priority]()}</strong>
+    </p>
+    <p class="record-text">{props.entry.reason}</p>
+    <p class="hint">
+      {m.by_at({ name: props.entry.authorName, date: timestampLabel(props.entry.setAt) })}
+      <Show when={props.entry.accessName}>
+        {(access) => <> · {m.via_access({ access: access() })}</>}
+      </Show>
+    </p>
+  </>
+);
+
+export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
+  const action = createWorkAction(props.work);
+  const path = () => `/treffer/${encodeURIComponent(props.data.row.id)}/prioritaet`;
+  const fit = () => props.data.fit;
+  const form = createTracked(props.work, m.priority_title(), {
+    priority: {
+      label: m.priority_title(),
+      stored: () => fit().priority?.priority ?? "mittel",
+      show: (value) => new Map(options()).get(value) ?? value,
+    },
+    reason: { label: m.justification(), stored: () => fit().priority?.reason ?? "" },
+  });
+  const submit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = form.values();
+    await action.send(
+      path(),
+      "PUT",
+      { ...sent, version: fit().priority?.version ?? null },
+      { conflict: form.conflict, settle: () => form.settle(sent) },
+    );
+  };
+  const confirm = async ({ id, version }: PriorityEntry) => {
+    if (await action.send(`${path()}/bestaetigen`, "POST", { id, version })) focus("prioritaet");
+  };
+  /** Puts the proposal into the form, where a person can adjust and save it. */
+  const adopt = (proposal: PriorityEntry) => {
+    form.fields.priority.set(proposal.priority);
+    form.fields.reason.set(proposal.reason);
+    focus("priority-value");
+  };
+  return (
+    <Section id="prioritaet" title={m.priority_title()}>
+      <Show when={fit().priority} fallback={<p>{m.priority_none()}</p>}>
+        {(entry) => <Entry entry={entry()} />}
+      </Show>
+      <Show when={fit().priorityProposal}>
+        {(proposal) => (
+          <div class="entry">
+            <h3>{m.proposal()}</h3>
+            <Entry entry={proposal()} />
+            <div class="record-actions">
+              <button
+                type="button"
+                aria-disabled={busyState(action)}
+                onClick={() => void confirm(proposal())}
+              >
+                {m.priority_confirm()}
+              </button>
+              <button type="button" onClick={() => adopt(proposal())}>
+                {m.priority_change()}
+              </button>
+            </div>
+          </div>
+        )}
+      </Show>
+      <form onSubmit={submit} aria-label={m.priority_set()}>
+        <Select
+          id="priority-value"
+          label={m.priority_title()}
+          field={form.fields.priority}
+          options={options()}
+        />
+        <Area
+          label={m.justification()}
+          field={form.fields.reason}
+          required
+          maxlength={1000}
+          rows={2}
+        />
+        <FormState focusId="prioritaet" entries={form.states()} />
+        <button type="submit" aria-disabled={busyState(action)}>
+          {m.priority_set()}
+        </button>
+        <Messages action={action} />
+      </form>
+    </Section>
+  );
+};

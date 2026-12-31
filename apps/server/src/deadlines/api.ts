@@ -21,7 +21,12 @@ const statuses = {
   not_found: 404,
   stale_version: 409,
   locked: 409,
+  duplicate: 409,
+  invalid_transition: 409,
+  running_case: 409,
+  exclusion: 409,
   invalid_input: 400,
+  merge_text_too_long: 400,
 } as const;
 type Failure = { error: keyof typeof statuses };
 

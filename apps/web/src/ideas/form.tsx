@@ -1,0 +1,175 @@
+import { createSignal, For, Show } from "solid-js";
+import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
+import { type IdeaField, ideaFields } from "../../../../packages/foerderung/src/fit.ts";
+import { FormState } from "../antrag/form-state.tsx";
+import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { createWorkAction, type Work } from "../deadlines/work.ts";
+import { Area, Input } from "../fit/fields.tsx";
+import { createTracked } from "../fit/tracked.ts";
+import type { Idea } from "../fit/types.ts";
+import { germanEuros } from "../funding.ts";
+import { m } from "../paraglide/messages.js";
+
+const labels: Record<IdeaField, () => string> = {
+  title: m.idea_title,
+  problem: m.idea_problem,
+  goal: m.idea_goal,
+  audience: m.idea_audience,
+  measures: m.idea_measures,
+  location: m.idea_location,
+  period: m.idea_period,
+  purposes: m.idea_purposes,
+  totalCostCents: m.idea_total_cost,
+  fundingNeedCents: m.idea_funding_need,
+};
+const limits = {
+  problem: 5000,
+  goal: 5000,
+  audience: 2000,
+  measures: 5000,
+  location: 500,
+  period: 500,
+  purposes: 2000,
+} as const;
+const money = ["totalCostCents", "fundingNeedCents"] as const;
+const isMoney = (field: IdeaField): field is (typeof money)[number] =>
+  field === "totalCostCents" || field === "fundingNeedCents";
+
+const stored = (idea: Idea, field: IdeaField) =>
+  isMoney(field) ? germanEuros(idea[field]) : idea[field];
+
+/** Cents of each amount, undefined if one is not a German amount. */
+const amounts = (sent: Record<IdeaField, string>) => {
+  const [total, need] = money.map((field) => {
+    const value = sent[field].trim();
+    return value ? (euroToCents(value) ?? undefined) : null;
+  });
+  return total === undefined || need === undefined
+    ? undefined
+    : { totalCostCents: total, fundingNeedCents: need };
+};
+
+const createIdeaForm = (work: Work, idea: () => Idea) =>
+  createTracked(
+    work,
+    m.idea_fields(),
+    Object.fromEntries(
+      ideaFields.map((field) => [
+        field,
+        { label: labels[field](), stored: () => stored(idea(), field) },
+      ]),
+    ) as Record<IdeaField, { label: string; stored: () => string }>,
+  );
+
+type Form = ReturnType<typeof createIdeaForm>;
+
+const Release = (props: {
+  field: IdeaField;
+  idea: Idea;
+  busy: "true" | "false";
+  toggle: (field: IdeaField, released: boolean) => void;
+}) => {
+  const released = () => Boolean(props.idea.released[props.field]);
+  const filled = () => stored(props.idea, props.field) !== "";
+  const name = () => labels[props.field]();
+  return (
+    <div class="record-actions">
+      <span>{released() ? m.release_state_on() : m.release_state_off()}</span>
+      <Show when={released() || filled()}>
+        <button
+          type="button"
+          aria-disabled={props.busy}
+          onClick={() => props.toggle(props.field, !released())}
+        >
+          {released() ? m.release_off({ name: name() }) : m.release_on({ name: name() })}
+        </button>
+      </Show>
+    </div>
+  );
+};
+
+const FieldInput = (props: { field: IdeaField; form: Form }) => {
+  const value = () => props.form.fields[props.field];
+  const label = () => labels[props.field]();
+  if (props.field === "title")
+    return <Input label={label()} field={value()} required maxlength={200} />;
+  if (isMoney(props.field))
+    return (
+      <Input
+        label={label()}
+        field={value()}
+        inputmode="decimal"
+        maxlength={24}
+        hint={m.idea_amount_hint()}
+      />
+    );
+  return <Area label={label()} field={value()} maxlength={limits[props.field]} rows={2} />;
+};
+
+export const IdeaForm = (props: { work: Work; idea: Idea }) => {
+  const action = createWorkAction(props.work);
+  const [lapsed, setLapsed] = createSignal("");
+  const form = createIdeaForm(props.work, () => props.idea);
+  const path = () => `/ideen/${encodeURIComponent(props.idea.id)}`;
+  const save = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = form.values();
+    const cents = amounts(sent);
+    setLapsed("");
+    if (!cents) {
+      action.setNotice("");
+      return void action.setError(m.idea_amount_error());
+    }
+    const released = ideaFields.filter((field) => props.idea.released[field]);
+    const saved = await action.send(
+      path(),
+      "PUT",
+      { ...sent, ...cents, version: props.idea.version },
+      { conflict: form.conflict, settle: () => form.settle(sent) },
+    );
+    if (!saved) return;
+    const lost = released.filter((field) => !props.idea.released[field]);
+    if (lost.length)
+      setLapsed(
+        m.release_lapsed_fields({ names: lost.map((field) => labels[field]()).join(", ") }),
+      );
+  };
+  const toggle = async (field: IdeaField, released: boolean) => {
+    setLapsed("");
+    if (form.fields[field].dirty()) {
+      action.setNotice("");
+      return void action.setError(m.save_text_first());
+    }
+    await action.send(`${path()}/freigabe`, "PUT", {
+      field,
+      released,
+      version: props.idea.version,
+    });
+  };
+  return (
+    <Section id="idee-angaben" title={m.idea_fields()}>
+      <p>{m.release_meaning()}</p>
+      <form onSubmit={save} aria-label={m.idea_fields()}>
+        <For each={ideaFields}>
+          {(field) => (
+            <div class="entry">
+              <FieldInput field={field} form={form} />
+              <Release
+                field={field}
+                idea={props.idea}
+                busy={busyState(action)}
+                toggle={(name, released) => void toggle(name, released)}
+              />
+            </div>
+          )}
+        </For>
+        <FormState focusId="idee-angaben" entries={form.states()} />
+        <button type="submit" class="primary" aria-disabled={busyState(action)}>
+          {m.idea_save()}
+        </button>
+        <p role="status">{lapsed()}</p>
+        <Messages action={action} />
+      </form>
+    </Section>
+  );
+};

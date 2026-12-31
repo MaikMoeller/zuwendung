@@ -4,7 +4,14 @@ import { akteStatuses, trefferStatuses } from "@zuwendung/foerderung";
 import { z } from "zod";
 import * as input from "../application/input.ts";
 import { createToolEntry, readEntries, updateToolEntry } from "../deadlines/input.ts";
-import { createMcpTreffer, noteParagraph, patchAkte } from "../funding-input.ts";
+import { createLead } from "../fit/intake-input.ts";
+import { noteParagraph, patchAkte } from "../funding-input.ts";
+import {
+  registerSearchFitTools,
+  registerWritingFitTools,
+  type SearchFitActions,
+  type WritingFitActions,
+} from "./fit-tools.ts";
 import { type ReportActions, registerReportTools } from "./report-tools.ts";
 import { guidance, type Register, type Result } from "./tool.ts";
 
@@ -25,10 +32,7 @@ const applicationDocument = input.selectDocument.extend({ id: caseId });
 
 type Action<S extends z.ZodObject> = (args: z.output<S>) => Result;
 
-type SearchTools = {
-  listLeads: Action<typeof leadFilter>;
-  createLead: Action<typeof createMcpTreffer>;
-};
+type SearchTools = SearchFitActions & { listLeads: Action<typeof leadFilter> };
 
 export type Tools =
   | { right: "suche"; actions: SearchTools }
@@ -49,7 +53,8 @@ export type Tools =
         readEntries: Action<typeof readEntries>;
         createEntry: Action<typeof createToolEntry>;
         updateEntry: Action<typeof updateToolEntry>;
-      } & ReportActions;
+      } & ReportActions &
+        WritingFitActions;
     };
 
 export const reportMcpError = () => console.error("MCP request failed");
@@ -203,19 +208,21 @@ export const mcpServer = ({ right, actions }: Tools, active: () => boolean) => {
 
   register(
     "treffer_lesen",
-    "Liest Treffer mit Status und Ablehnungsgrund. Optional nach Status filtern.",
+    "Liest Treffer mit Status, Ablehnungsgrund, Eckdaten, Bedingungen und Pflichten. Optional nach Status filtern.",
     leadFilter,
     true,
     actions.listLeads,
   );
   register(
     "treffer_anlegen",
-    "Legt einen neuen Treffer an. Verwende ganze Cent und Datumsangaben als YYYY-MM-DD. Dubletten prüft eine Person in der App.",
-    createMcpTreffer,
+    "Legt einen neuen Treffer an, auf Wunsch mit Eckdaten, Bedingungen, Bewertungsvorschlägen, Unterlagen und Pflichten. Höchstens 200 Bewertungen je Aufruf, jede mit dem stamp des gelesenen Profils oder der Idee als subjectStamp. Verwende ganze Cent und Datumsangaben als YYYY-MM-DD. Dubletten prüft eine Person in der App.",
+    createLead,
     false,
     actions.createLead,
   );
+  registerSearchFitTools(register, actions);
   if (right === "schreiben") {
+    registerWritingFitTools(register, actions);
     registerWritingTools(register, actions);
     registerApplicationTools(register, actions);
     registerDeadlineTools(register, actions);

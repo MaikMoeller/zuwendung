@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { source } from "../../../packages/foerderung/src/fields.ts";
+import { ListSummary } from "./fit/summary.tsx";
 import {
   amountLabel,
   dateLabel,
@@ -110,6 +111,7 @@ export const RecordList = (props: {
                 {row().giver ?? m.unknown()} · {statusLabel[row().status]()}
               </p>
               <Facts row={row()} today={props.today} />
+              <Show when={row().fit}>{(fit) => <ListSummary fit={fit()} />}</Show>
             </li>
           )}
         </For>

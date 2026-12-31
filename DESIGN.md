@@ -26,3 +26,8 @@ Die Akte zeigt nach dem Status „Zuständig“, „Fristen und Aufgaben“ und 
 Einträge stehen als Liste da, das Formular zum Ändern öffnet sich im Eintrag. Die Seite „Fristen“ listet
 alles Offene nach Datum und behält den Filter nach Person in der URL. Darunter steht, ob Mails und Kalender
 aus, in Ordnung oder gestört sind. Abgelaufenes und fehlende Angaben („unklar“) sind immer als Text benannt.
+
+Auf der Programmseite stehen die Akten am Ende, darunter das Formular zum Verfolgen. Lehnt der Server ab,
+nennt das Formular die laufenden Akten oder die Ausschlussgründe mit Fundstelle an Ort und Stelle und
+behält alle Eingaben. In der Akte ist die Passung nur zum Lesen. Im Pflichtenabgleich entscheidet man jede
+Pflicht einzeln. Datum und Fundstelle aus dem Bescheid sind nie vorausgefüllt.

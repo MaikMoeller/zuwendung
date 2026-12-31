@@ -19,6 +19,9 @@ it("preserves populated package 3 data and protects every stored approval", () =
   const before = read();
   migrate(db, migrations);
   migrate(db, migrations);
+  // Package 7 only adds empty columns, kept rows gain them as null.
+  before[2] =
+    before[2]?.map((row) => ({ ...(row as object), giver_id: null, idea_id: null })) ?? [];
   expect(read()).toEqual(before);
   expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
   db.run(`INSERT INTO application_snapshot

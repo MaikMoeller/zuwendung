@@ -223,6 +223,11 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/zahlungen",
       "/vereinsunterlagen",
       "/fristen",
+      "/verein",
+      "/ideen",
+      "/ideen/keine-idee",
+      "/foerdergeber",
+      "/foerdergeber/kein-geber",
       "/intern",
     ]) {
       await anonymous.goto(path);

@@ -20,6 +20,13 @@ beforeEach(() => {
 
 const tables = ["club", "akte", "deadline_entry", "grant_notice"];
 const rows = () => tables.map((table) => sqlite.query(`SELECT * FROM ${table}`).all());
+// Package 7 only adds empty columns, kept rows gain them as null.
+const gained = (before: unknown[][]) =>
+  before.map((list, index) =>
+    tables[index] === "akte"
+      ? list.map((row) => ({ ...(row as object), giver_id: null, idea_id: null }))
+      : list,
+  );
 
 const upgraded = () => {
   migrate(sqlite, migrations);
@@ -50,7 +57,7 @@ it("adds the payment and report tables and keeps populated data", () => {
   const previous = rows();
   migrate(sqlite, migrations);
   migrate(sqlite, migrations);
-  expect(rows()).toEqual(previous);
+  expect(rows()).toEqual(gained(previous));
   expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
 });
 

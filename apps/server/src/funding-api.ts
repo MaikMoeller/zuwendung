@@ -5,6 +5,7 @@ import { aktenService } from "./akten.ts";
 import { type ApiEnv, data } from "./api-input.ts";
 import type { Db } from "./db/open.ts";
 import { caseExtras } from "./deadlines/api.ts";
+import { fitSummary } from "./fit/read.ts";
 import {
   createAkte,
   createTreffer,
@@ -34,7 +35,7 @@ const trefferFilter = z.enum([...trefferStatuses, "all"]).default("neu");
 const aktenFilter = z.enum([...akteStatuses, "active", "all"]).default("active");
 const trefferAction = z.discriminatedUnion("status", [
   z.strictObject({ version, status: z.literal("abgelehnt"), reason }),
-  z.strictObject({ version, status: z.enum(["neu", "verfolgt"]) }),
+  z.strictObject({ version, status: z.literal("neu") }),
 ]);
 const akteAction = z.discriminatedUnion("status", [
   z.strictObject({ version, status: z.literal("verworfen"), reason }),
@@ -52,7 +53,8 @@ export const fundingApi = (db: Db, now: () => number) => {
   api.get("/treffer", (c) => {
     const filter = trefferFilter.safeParse(c.req.query("status"));
     if (!filter.success) return c.json({ error: "invalid_input" }, 400);
-    return c.json({ rows: treffer.list(filter.data), today: berlinDay(now()) });
+    const rows = treffer.list(filter.data).map((row) => ({ ...row, fit: fitSummary(db, row.id) }));
+    return c.json({ rows, today: berlinDay(now()) });
   });
   api.get("/treffer/:id", (c) => {
     const entry = treffer.get(c.req.param("id"));

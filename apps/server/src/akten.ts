@@ -8,6 +8,7 @@ import type { Db } from "./db/open.ts";
 import { akte, type Details } from "./db/schema.ts";
 import { recordApplicationShift } from "./deadlines/shifts.ts";
 import { duplicateMatches } from "./duplicates.ts";
+import { ensureGiver } from "./fit/giver-link.ts";
 import {
   akteFields,
   type createAkte,
@@ -50,7 +51,12 @@ export const aktenService = (db: Db, now: () => number) => ({
         if (matches.length) return { error: "duplicate" as const, matches };
         const row = tx
           .insert(akte)
-          .values({ ...input, id: randomUUID(), external: true })
+          .values({
+            ...input,
+            id: randomUUID(),
+            external: true,
+            giverId: ensureGiver(tx, input.giver),
+          })
           .returning()
           .get();
         log(tx, actor, now(), "akte_created", row.id, {
@@ -185,7 +191,15 @@ const writeAkte = (
         .get();
       const row = tx
         .update(akte)
-        .set({ ...prepared.changes, version: current.version + 1 })
+        .set({
+          ...prepared.changes,
+          // Cleared is not the same as left out: null takes the giver page away as well.
+          giverId: ensureGiver(
+            tx,
+            prepared.changes.giver === undefined ? current.giver : prepared.changes.giver,
+          ),
+          version: current.version + 1,
+        })
         .where(eq(akte.id, id))
         .returning()
         .get();

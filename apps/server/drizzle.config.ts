@@ -9,6 +9,8 @@ export default defineConfig({
     "./src/db/deadline-schema.ts",
     "./src/db/payment-schema.ts",
     "./src/db/report-schema.ts",
+    "./src/db/catalog-schema.ts",
+    "./src/db/fit-schema.ts",
   ],
   out: "./drizzle",
 });

@@ -5,6 +5,7 @@ import type {
 } from "../../../packages/foerderung/src/fields.ts";
 import type { akteStatuses, trefferStatuses } from "../../../packages/foerderung/src/status.ts";
 import { api } from "./api.ts";
+import type { Summary } from "./fit/types.ts";
 import { m } from "./paraglide/messages.js";
 import { getLocale } from "./paraglide/runtime.js";
 
@@ -27,8 +28,15 @@ export type RecordSummary = Fields & {
   id: string;
   version: number;
   status: LeadStatus | CaseStatus;
+  /** Only the list of leads carries it. */
+  fit?: Summary;
 };
-export type Lead = RecordSummary & { status: LeadStatus; rejectionReason: string | null };
+export type Lead = RecordSummary & {
+  status: LeadStatus;
+  rejectionReason: string | null;
+  deadlineRule?: "jaehrlich" | "fenster" | "pausiert" | null;
+  deadlineFixed?: boolean | null;
+};
 export type Case = RecordSummary & {
   status: CaseStatus;
   trefferId: string | null;
@@ -111,7 +119,10 @@ export const amountLabel = ({ amountFromCents: from, amountToCents: to }: Fields
   if (from !== null) return m.amount_at_least({ amount: eurosLabel(from) });
   return to === null ? m.unknown() : m.amount_up_to({ amount: eurosLabel(to) });
 };
-export const deadlineLabel = ({ deadline, deadlineState }: Fields, today: string) => {
+export const deadlineLabel = (
+  { deadline, deadlineState }: Pick<Fields, "deadline" | "deadlineState">,
+  today: string,
+) => {
   if (deadline)
     return deadline < today ? m.expired({ date: dateLabel(deadline) }) : dateLabel(deadline);
   return deadlineState === "laufend" ? m.ongoing() : m.unknown();

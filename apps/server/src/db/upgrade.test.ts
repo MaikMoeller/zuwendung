@@ -73,9 +73,11 @@ it("upgrades populated package 1 data and preserves keys and triggers", () => {
       details: null,
     });
     expect(() => db.run("DELETE FROM treffer WHERE id = 't'")).toThrow("FOREIGN KEY");
-    expect(() =>
-      db.run("INSERT INTO akte (id, name, treffer_id) VALUES ('b', 'Kopie', 't')"),
-    ).toThrow("UNIQUE");
+    // Since package 7 one Treffer may have several Akten.
+    db.run("INSERT INTO akte (id, name, treffer_id) VALUES ('b', 'Kopie', 't')");
+    expect(db.query("SELECT count(*) AS count FROM akte WHERE treffer_id = 't'").get()).toEqual({
+      count: 2,
+    });
     expect(() => db.run("UPDATE protokoll SET details = '{}'")).toThrow("append only");
     expect(() => db.run("DELETE FROM protokoll")).toThrow("append only");
     db.run("PRAGMA recursive_triggers = OFF");
@@ -111,6 +113,28 @@ it("upgrades populated package 2 data and cascades access deletion only for the 
     const before = read();
     migrate(db, migrations);
     migrate(db, migrations);
+    // Package 7 only adds empty columns, kept rows gain them as null.
+    const added = [
+      "giver_id",
+      "funding_type",
+      "funding_rate",
+      "own_share",
+      "eligible_costs",
+      "early_start",
+      "reporting_duties",
+      "effort",
+      "deadline_rule",
+      "deadline_from",
+      "deadline_fixed",
+    ];
+    const empty = (names: string[]) => Object.fromEntries(names.map((name) => [name, null]));
+    const gained = [
+      [2, added],
+      [3, ["giver_id", "idea_id"]],
+    ] as const;
+    for (const [index, names] of gained)
+      before[index] =
+        before[index]?.map((row) => ({ ...(row as object), ...empty([...names]) })) ?? [];
     expect(read()).toEqual(before);
     expect(db.query("SELECT * FROM mcp_access").all()).toEqual([]);
     db.run(`INSERT INTO mcp_access (id, name, right, person_id, hash, display, created_at, expires_at)

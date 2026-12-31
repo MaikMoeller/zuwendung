@@ -34,7 +34,8 @@ const normalizedSource = (value: string | null) => {
 };
 
 type Lead = { name: string; giver: string | null; sourceUrl: string | null };
-const normalize = (value: string) =>
+/** Compares names regardless of case, spacing and the way an umlaut is encoded. */
+export const normalize = (value: string) =>
   value.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 
 export const isDuplicate = (first: Lead, second: Lead) => {
