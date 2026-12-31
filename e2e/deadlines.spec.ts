@@ -75,15 +75,20 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
     .getByRole("combobox", { name: "Zuständig" })
     .selectOption({ label: "niemand eingetragen" });
   await add(page, "aufgabe", task, "");
-  await move(page, report, "2020-04-01");
-  await expect(entries(page).getByText("Abgelaufen am", { exact: false })).toBeVisible();
-  await axe(page);
 
   await page.goto("/");
   const next = section(page, "Nächste Fristen");
   await expect(next.getByText(report)).toBeVisible();
   await expect(next.getByRole("link", { name: caseName })).toBeVisible();
   await axe(page);
+
+  await page.goto(`/akten/${id}`);
+  await move(page, report, "2020-04-01");
+  await expect(entries(page).getByText("Abgelaufen am", { exact: false })).toBeVisible();
+  await axe(page);
+  await page.goto("/");
+  await expect(next).toBeVisible();
+  await expect(next.getByText(report)).toHaveCount(0);
 
   await page.getByRole("navigation").getByRole("link", { name: "Fristen" }).click();
   const open = section(page, "Offene Fristen und Aufgaben");
@@ -117,7 +122,7 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   const history = section(page, "Verlauf");
   await expect(history.getByText(task).first()).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für das Verwerfen");
+  await page.getByRole("textbox", { name: "Grund", exact: true }).fill("Testgrund für das Verwerfen");
   await button(page, "Entwurf verwerfen").click();
   await expect(entries(page).getByText("Die Akte ist verworfen.", { exact: false })).toBeVisible();
   await expect(newEntry(page)).toHaveCount(0);
@@ -154,7 +159,7 @@ test("Eingaben bleiben bei Konflikt und Netzfehler stehen", async ({ page, conte
   await form.getByLabel("Titel").fill(task);
   await form.getByLabel(/^Datum/).fill("2099-05-01");
   await form.getByRole("button", { name: "Eintrag anlegen" }).click();
-  await expect(form.getByRole("alert")).toContainText("nicht geklappt");
+  await expect(form.getByRole("alert")).toContainText("Vielleicht ist der Eintrag schon angelegt");
   await expect(form.getByLabel("Titel")).toHaveValue(task);
 });
 
@@ -191,4 +196,115 @@ test("Bescheid mit Datei eintragen", async ({ page }) => {
   page.once("dialog", (dialog) => void dialog.accept());
   await button(page, "bescheid.pdf entfernen").click();
   await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toHaveCount(0);
+});
+
+const draftPage = async (page: Page) => {
+  await setUp(page);
+  const id = await addCase(page, "entwurf");
+  await page.goto(`/akten/${id}`);
+  return id;
+};
+const reasonField = (page: Page) => page.getByRole("textbox", { name: "Grund", exact: true });
+
+test("Verwerfen der Akte sichert offene Eingaben", async ({ page }) => {
+  await draftPage(page);
+  await newEntry(page).getByLabel("Titel").fill(task);
+  await newEntry(page).getByLabel("Notiz").fill("Noch nicht gespeichert");
+  await reasonField(page).fill("Testgrund für das Verwerfen");
+  await button(page, "Entwurf verwerfen").click();
+  await expect(newEntry(page)).toHaveCount(0);
+  const left = page.locator("section", { has: page.locator("#eingaben") });
+  await expect(left).toContainText(task);
+  await expect(left).toContainText("Noch nicht gespeichert");
+  await expect(page.locator("#eingaben")).toBeFocused();
+});
+
+test("Grund bleibt beim Neuladen, Zuständig wartet auf das Aktenformular", async ({ page }) => {
+  await draftPage(page);
+  await reasonField(page).fill("Angefangener Grund");
+  await assignCase(page);
+  await expect(reasonField(page)).toHaveValue("Angefangener Grund");
+
+  await button(page, "Angaben bearbeiten").click();
+  const save = button(page, "Zuständige Person speichern");
+  await expect(save).toHaveAttribute("aria-disabled", "true");
+  await expect(save).toHaveAccessibleDescription(/Formular der Akte/);
+  await button(page, "Abbrechen").click();
+  await expect(save).toHaveAttribute("aria-disabled", "false");
+});
+
+test("Gespeichert, aber nicht geladen, und danach neu geladen", async ({ page }) => {
+  const id = await draftPage(page);
+  const state = `**/api/akten/${id}`;
+  await page.route(state, (route) => route.abort());
+  const assignee = section(page, "Zuständig");
+  await assignee.getByRole("combobox").selectOption({ label: person });
+  await button(page, "Zuständige Person speichern").click();
+  await expect(assignee.getByRole("alert")).toContainText("Gespeichert, aber");
+  await expect(assignee.getByRole("combobox")).not.toHaveValue("");
+  await page.unroute(state);
+  await button(page, "Stand neu laden").click();
+  await expect(button(page, "Stand neu laden")).toHaveCount(0);
+  await expect(assignee.getByText("Ungespeicherte Eingaben.")).toHaveCount(0);
+  await expect(assignee.getByRole("combobox")).not.toHaveValue("");
+});
+
+test("Verlorene Antwort beim Anlegen wird als unklar gemeldet", async ({ page }) => {
+  const id = await draftPage(page);
+  const sent = { count: 0 };
+  await page.route(`**/api/akten/${id}/fristen`, async (route) => {
+    sent.count++;
+    await route.fetch();
+    await route.abort();
+  });
+  const form = newEntry(page);
+  await form.getByLabel("Titel").fill(task);
+  await form.getByRole("combobox", { name: "Art" }).selectOption("aufgabe");
+  await form.getByRole("button", { name: "Eintrag anlegen" }).click();
+  await expect(form.getByRole("alert")).toContainText("Vielleicht ist der Eintrag schon angelegt");
+  await expect(entries(page).getByRole("heading", { level: 3, name: task })).toBeVisible();
+  await expect(form.getByLabel("Titel")).toHaveValue(task);
+  expect(sent.count).toBe(1);
+});
+
+test("Zustand von Mails und Kalender, ungeklärte Mail bestätigen", async ({ page }) => {
+  await setUp(page);
+  const mail = {
+    id: "mail-1",
+    kind: "morgen",
+    status: "uncertain",
+    subject: "Nicht zugeordnet: 1 Frist",
+    body: "Zwischenbericht, Sommerwerkstatt, noch 7 Tage.",
+    createdAt: Date.UTC(2026, 6, 31, 6),
+  };
+  const open = { confirmed: false };
+  await page.route("**/api/fristen", (route) =>
+    route.fulfill({
+      json: {
+        today: "2026-12-31",
+        people: [],
+        rows: [],
+        status: {
+          mail: "problem",
+          lastSentAt: null,
+          calendar: "problem",
+          mails: open.confirmed ? [] : [mail],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/erinnerungen/mail-1/bestaetigen", (route) => {
+    open.confirmed = true;
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/fristen");
+  const channels = section(page, "Mails und Kalender");
+  await expect(channels.getByText("Problem", { exact: true })).toHaveCount(2);
+  await expect(channels.getByText(mail.body)).toBeVisible();
+  await axe(page);
+  await button(page, `${mail.subject} bestätigen`).click();
+  await expect(channels.getByText(mail.body)).toHaveCount(0);
+  await expect(channels.getByRole("status")).toHaveText("Bestätigt.");
+  await expect(page.getByRole("heading", { name: "Mails und Kalender" })).toBeFocused();
+  await axe(page);
 });
