@@ -29,8 +29,12 @@ export const api = async <T, ErrorDetails = unknown>(
   try {
     const response = await fetch(`/api${path}`, {
       method,
-      ...(body && { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+      ...(body instanceof FormData
+        ? { body }
+        : body && { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
     });
+    // The body limit answers with plain text.
+    if (response.status === 413) return { ok: false, error: "too_large", status: 413 };
     if (response.status === 204) return { ok: true, data: undefined as T };
     const result = await response.json();
     return response.ok

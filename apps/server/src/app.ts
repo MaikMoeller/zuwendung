@@ -8,6 +8,8 @@ import { accessApi } from "./access-api.ts";
 import { accessBearer, accesses } from "./accesses.ts";
 import { acceptInput, accounts, inviteToken, setupInput } from "./accounts.ts";
 import { type ApiEnv, data } from "./api-input.ts";
+import { applicationApi, applicationBodyLimit } from "./application/api.ts";
+import type { Mailer } from "./application/mail.ts";
 import { createAuth } from "./auth/auth.ts";
 import type { Db } from "./db/open.ts";
 import { fundingApi } from "./funding-api.ts";
@@ -44,6 +46,7 @@ type Options = {
   setupCode?: string | undefined;
   now?: () => number;
   rateLimit?: boolean;
+  mailer?: Mailer;
 };
 
 const accountsApi = (service: ReturnType<typeof accounts>, setupCode: string | undefined) => {
@@ -107,12 +110,11 @@ export const createApp = (options: Options) => {
     await next();
     c.header("Cache-Control", "no-store");
   });
-  api.use(
-    "*",
+  api.use("*", (c, next) =>
     bodyLimit({
-      maxSize: 16_384,
+      maxSize: applicationBodyLimit(c.req.method, c.req.path),
       onError: (c) => c.text("Payload Too Large", 413),
-    }),
+    })(c, next),
   );
   api.post("/auth/sign-up/email", (c) => c.json({ error: "registration_closed" }, 403));
   for (const [method, path] of authRoutes) {
@@ -121,6 +123,7 @@ export const createApp = (options: Options) => {
   api.all("/auth/*", (c) => c.notFound());
   api.route("/", accountsApi(accounts(db, now), setupCode));
   api.route("/", fundingApi(db, now));
+  api.route("/", applicationApi(db, now, options.mailer));
   api.route("/", accessApi(access));
 
   const app = new Hono();

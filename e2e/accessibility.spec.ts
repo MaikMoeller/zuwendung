@@ -1,26 +1,6 @@
 import { randomBytes } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-
-const axe = async (page: Page) => {
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  for (const [width, height] of [
-    [1280, 900],
-    [390, 844],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    for (const colorScheme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme });
-      expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
-        `${page.url()} ${width} ${colorScheme}`,
-      ).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
-    }
-  }
-};
+import { axe } from "./axe.ts";
 
 const invitationPage = "/einladung";
 const club = "Sternwiesenrunde";
@@ -49,6 +29,7 @@ const issue = async (page: Page) => {
   const response = await created;
   expect(response.status()).toBe(201);
   const { token } = await response.json();
+  await expect(page.getByRole("button", { name: "Einladungslink erstellen" })).toBeFocused();
   const link = page.getByRole("textbox", { name: "Einladungslink" });
   await expect(link).toHaveValue(new RegExp(`/einladung#${token}$`));
   return new URL(await link.inputValue()).hash;
@@ -67,18 +48,20 @@ const passwordSignIn = async (guest: Page, entry: ReturnType<typeof person>) => 
   await expect(guest.getByRole("heading", { name: club })).toBeVisible();
 };
 
+const authenticator = {
+  protocol: "ctap2",
+  transport: "internal",
+  hasResidentKey: true,
+  hasUserVerification: true,
+  isUserVerified: true,
+  automaticPresenceSimulation: true,
+} as const;
+
 const passkeySignIn = async (guest: Page) => {
   const cdp = await guest.context().newCDPSession(guest);
   await cdp.send("WebAuthn.enable");
   await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
+    options: authenticator,
   });
   await guest.goto("/personen");
   await guest.getByRole("button", { name: "Passkey hinzufügen" }).click();
@@ -90,6 +73,7 @@ const passkeySignIn = async (guest: Page) => {
 
 test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
   page,
+  context,
   browser,
   request,
 }) => {
@@ -158,6 +142,28 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
       await rejectInvitation(expired);
       await axe(guest);
     });
+    await test.step("Passkey und Person mit der Tastatur entfernen", async () => {
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", { options: authenticator });
+      const add = page.getByRole("button", { name: "Passkey hinzufügen" });
+      await add.press("Enter");
+      await expect(page.getByText("Passkey gespeichert.")).toBeVisible();
+      await expect(add).toBeFocused();
+      await page.getByRole("button", { name: "Passkey entfernen" }).press("Enter");
+      await expect(page.getByText("Passkey entfernt.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Passkeys" })).toBeFocused();
+
+      const remove = page.getByRole("button", { name: `Zugang für ${second.name} entfernen` });
+      page.once("dialog", (dialog) => void dialog.dismiss());
+      await remove.press("Enter");
+      await expect(remove).toBeFocused();
+      page.once("dialog", (dialog) => void dialog.accept());
+      await remove.press("Enter");
+      await expect(page.getByText(`${second.name} wurde entfernt.`)).toBeVisible();
+      await expect(remove).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Personen", level: 1 })).toBeFocused();
+    });
     await test.step("Rechtliches öffnen", async () => {
       await guest.goto("/rechtliches");
       await expect(guest.getByRole("link", { name: "Soll by Tristan Teufel" })).toBeVisible();
@@ -212,6 +218,8 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/akten",
       "/akten/neu",
       "/akten/keine-akte",
+      "/akten/keine-akte/antrag",
+      "/vereinsunterlagen",
       "/intern",
     ]) {
       await anonymous.goto(path);
@@ -341,6 +349,14 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
     await expect(page.getByRole("link", { name: "Zugehörigen Treffer öffnen" })).toBeVisible();
     await axe(page);
+    const record = new URL(page.url()).pathname.split("/").at(-1);
+    await page.goto(`/akten/${record}/antrag`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await axe(page);
+    await page.goto("/vereinsunterlagen");
+    await expect(page.getByRole("heading", { name: "Vereinsunterlagen", level: 1 })).toBeVisible();
+    await axe(page);
+    await page.goto(`/akten/${record}`);
   });
 
   await test.step("Entwurf verwerfen und zurückholen", async () => {

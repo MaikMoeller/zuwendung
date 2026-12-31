@@ -1,5 +1,6 @@
 import { afterEach, expect, vi } from "vitest";
 import { fixture } from "./app-test-fixture.ts";
+import type { Mailer } from "./application/mail.ts";
 
 export const funding = {
   name: "Testfonds",
@@ -23,9 +24,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-export const configured = async () => {
+export const configured = async (mailer?: Mailer) => {
   const time = { now: clock() };
-  const f = fixture(() => time.now);
+  const f = fixture(() => time.now, mailer);
   state.current = f;
   expect((await f.api("/api/setup", "POST", f.setup)).status).toBe(201);
   const cookie = await f.signIn();

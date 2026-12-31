@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { berlinDay, euroToCents, isDuplicate, source } from "./fields.ts";
+import { berlinDay, dayTimestamp, euroToCents, isDuplicate, source } from "./fields.ts";
 
 it.each([
   ["10.000", 1000000],
@@ -49,4 +49,17 @@ it("uses the Berlin calendar day in summer and winter", () => {
   expect(berlinDay(Date.parse("2027-01-02T22:59:59Z"))).toBe("2027-01-02");
   expect(berlinDay(Date.parse("2027-01-02T23:00:00Z"))).toBe("2027-01-03");
   expect(berlinDay(Date.parse("2027-07-02T22:00:00Z"))).toBe("2027-07-03");
+});
+
+it("keeps the chosen day, even in its first minute", () => {
+  const midnight = Date.parse("2027-01-02T23:00:00Z");
+  const day = (chosen: string, now: number) => {
+    const timestamp = dayTimestamp(chosen, now);
+    expect(timestamp).toBeLessThanOrEqual(now);
+    return berlinDay(timestamp);
+  };
+  expect(day("2027-01-03", midnight)).toBe("2027-01-03");
+  expect(day("2027-01-03", midnight + 15_000)).toBe("2027-01-03");
+  expect(day("2027-01-03", midnight + 15 * 3_600_000)).toBe("2027-01-03");
+  expect(day("2027-01-02", midnight + 15_000)).toBe("2027-01-02");
 });

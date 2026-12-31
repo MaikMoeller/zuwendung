@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createSetupCode } from "@speicherstadt/auth-security/setup-code";
 import { expect } from "vitest";
 import { createApp } from "./app.ts";
+import type { Mailer } from "./application/mail.ts";
 import { openDatabase } from "./db/open.ts";
 
 const origin = "http://localhost:8210";
@@ -13,7 +14,7 @@ export const input = () => ({
   password: randomBytes(20).toString("base64"),
 });
 
-export const fixture = (now?: () => number) => {
+export const fixture = (now?: () => number, mailer?: Mailer) => {
   const { db, sqlite } = openDatabase(":memory:");
   const code = createSetupCode();
   const app = createApp({
@@ -24,6 +25,7 @@ export const fixture = (now?: () => number) => {
     setupCode: code,
     rateLimit: false,
     ...(now && { now }),
+    ...(mailer && { mailer }),
   });
   const api = (path: string, method = "GET", body?: object, cookie?: string, site = origin) =>
     app.request(path, {
@@ -44,5 +46,5 @@ export const fixture = (now?: () => number) => {
       .map((entry) => entry.split(";")[0])
       .join("; ");
   };
-  return { app, api, sqlite, setup, signIn };
+  return { app, api, db, sqlite, setup, signIn };
 };

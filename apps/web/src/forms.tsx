@@ -1,7 +1,12 @@
 import type { Element } from "solid-js";
-import { createSignal, Show } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { api, auth } from "./api.ts";
 import { m } from "./paraglide/messages.js";
+
+export const focus = (id: string) => {
+  flush();
+  document.getElementById(id)?.focus();
+};
 
 export const ErrorMessage = (props: { text: string }) => (
   <Show when={props.text}>

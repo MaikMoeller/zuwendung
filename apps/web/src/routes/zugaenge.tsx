@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
-import { createSignal, For, flush, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { api } from "../api.ts";
-import { ErrorMessage } from "../forms.tsx";
+import { ErrorMessage, focus } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { NewToken } from "../zugaenge/new-token.tsx";
@@ -21,11 +21,6 @@ type Access = {
   expired: boolean;
 };
 type Created = { id: string; token: string };
-
-const focus = (id: string) => {
-  flush();
-  document.getElementById(id)?.focus();
-};
 
 const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access) => void }) => (
   <section class="panel" aria-labelledby="access-list">

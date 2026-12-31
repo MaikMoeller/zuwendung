@@ -29,6 +29,13 @@
       "when": 1798721519078,
       "tag": "0003_tough_shard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798725884915,
+      "tag": "0004_lowly_grandmaster",
+      "breakpoints": true
     }
   ]
 }

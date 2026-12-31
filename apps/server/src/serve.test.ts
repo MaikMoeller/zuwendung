@@ -1,6 +1,11 @@
+import { Database } from "bun:sqlite";
 import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { email, setupApplication } from "./application/test-fixture.ts";
 import {
   CLIENT_IP_HEADER,
   clientIpResolver,
@@ -9,6 +14,7 @@ import {
 } from "./auth/client-ip.ts";
 import { openDatabase } from "./db/open.ts";
 import { readEnv } from "./env.ts";
+import { serve } from "./serve.ts";
 
 it("reads forwarded addresses only from trusted proxies and drops a forged client header", () => {
   const resolve = clientIpResolver(parseProxies("10.0.0.0/8"));
@@ -40,6 +46,38 @@ it("limits sign-in attempts per client address", async () => {
     expect(await attempt("192.0.2.2")).toBe(401);
   } finally {
     sqlite.close();
+  }
+});
+
+it("leaves a delivery alone that another instance still has in hand", async () => {
+  const f = await setupApplication();
+  const a = await f.makeCase();
+  await a.prepare(email);
+  await a.approve();
+  f.sqlite.run(
+    `INSERT INTO application_submission (id, akte_id, snapshot_id, way, status, actor_id, actor_name, started_at)
+    SELECT 'attempt', akte_id, id, 'email', 'sending', actor_id, actor_name, approved_at
+    FROM application_snapshot`,
+  );
+  const dataDir = mkdtempSync(join(tmpdir(), "zuwendung-"));
+  const path = join(dataDir, "zuwendung.sqlite");
+  writeFileSync(path, f.sqlite.serialize());
+  f.sqlite.close();
+  const env = readEnv({
+    ZUWENDUNG_URL: "http://localhost:8210",
+    ZUWENDUNG_SECRET_KEY: randomBytes(32).toString("base64"),
+    ZUWENDUNG_DATA_DIR: dataDir,
+  });
+  try {
+    // During an update the new instance starts while the old one is still sending.
+    await serve({ ...env, port: 0 }).close();
+    using db = new Database(path);
+    const row = db.query("SELECT status FROM application_submission").get();
+    expect(row).toEqual({ status: "sending" });
+  } finally {
+    // Windows keeps the file locked until the statements of the closed database are collected.
+    Bun.gc(true);
+    rmSync(dataDir, { recursive: true, force: true, maxRetries: 5 });
   }
 });
 

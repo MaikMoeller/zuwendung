@@ -1,0 +1,171 @@
+import { createSignal, Show, untrack } from "solid-js";
+import { api } from "../api.ts";
+import { ErrorMessage } from "../forms.tsx";
+import { timestampLabel } from "../funding.ts";
+import { m } from "../paraglide/messages.js";
+import { type App, applicationError, blocked, blockedText, createAction } from "./action.ts";
+import { busyState, Section } from "./parts.tsx";
+import type { Draft, Packet, Submission } from "./types.ts";
+
+const Sent = (props: { submission: Submission; recipient: string }) => (
+  <>
+    <p>
+      <strong>
+        {m.sent_on({
+          date: timestampLabel(props.submission.submittedAt ?? props.submission.startedAt),
+          name: props.submission.actorName,
+        })}
+      </strong>
+    </p>
+    <p class="record-text">
+      {m.recipient()}: {props.recipient}
+    </p>
+    <Show when={props.submission.messageId}>
+      <p class="record-text hint">
+        {m.message_id()}: {props.submission.messageId}
+      </p>
+    </Show>
+    <Show when={props.submission.copyStatus === "failed"}>
+      <p class="error">{m.copy_failed()}</p>
+    </Show>
+    <Show when={props.submission.copyStatus === "pending"}>
+      <p class="hint">{m.copy_pending()}</p>
+    </Show>
+  </>
+);
+
+const outcomes = ({ status, resolvedBy }: Submission) =>
+  ({
+    sent: m.delivery_sent,
+    sending: m.delivery_sending,
+    uncertain: m.delivery_uncertain,
+    // A person settled this one, so the app cannot claim that nothing went out.
+    failed: resolvedBy ? m.delivery_not_arrived : m.delivery_failed,
+  })[status]();
+type Outcome = { text: string; bad: boolean };
+const outcome = (submission: Submission): Outcome => ({
+  text: outcomes(submission),
+  bad: submission.status === "uncertain" || submission.status === "failed",
+});
+/** An older failure says nothing about a version that was approved later. */
+const storedOutcome = ({ submission, approval }: Draft) =>
+  submission && (submission.status !== "failed" || submission.snapshotId === approval?.id)
+    ? outcome(submission)
+    : null;
+/** Messages about a delivery only hold for the state they were written for. */
+const stateOf = ({ submission, approval }: Draft) =>
+  `${submission?.id} ${submission?.status} ${approval?.id}`;
+
+const createDispatch = (app: App, draft: () => Draft) => {
+  const action = createAction();
+  const [about, setAbout] = createSignal("");
+  // What is known about the delivery before the page could load it.
+  const [ahead, setAhead] = createSignal<Outcome | null>(null);
+  const current = () => about() === stateOf(draft());
+  const early = () => (current() ? ahead() : null);
+  // A message about a blocked click leaves what is known about the delivery in place.
+  const say = (error: string, known = untrack(early)) => {
+    setAbout(stateOf(untrack(draft)));
+    action.setError(error);
+    setAhead(known);
+  };
+  const post = (path: string, body: object, pending: Outcome | null) =>
+    action.run(async () => {
+      say("", pending);
+      const attemptOf = ({ submission }: Draft) => `${submission?.id} ${submission?.status}`;
+      const before = attemptOf(untrack(draft));
+      const result = await api<{ submission: Submission }>(`${app.base}${path}`, "POST", body);
+      const loaded = await app.reload();
+      // A lost connection leaves the outcome open, so the stored state decides whenever it is known.
+      const settled = result.ok || attemptOf(untrack(draft)) !== before;
+      if (result.ok) say("", loaded ? null : outcome(result.data.submission));
+      else if (loaded) say(settled ? "" : applicationError(result.error), null);
+      // Nobody knows what happened, so an older outcome must not look like the answer.
+      else say(m.outdated_block(), { text: "", bad: false });
+      app.focus("versand");
+      return settled;
+    });
+  const error = () => (current() ? action.error() : "");
+  const known = () => early() ?? storedOutcome(draft());
+  return { action, error, known, post, say };
+};
+
+export const DispatchSection = (props: { app: App; draft: Draft; packet: Packet | null }) => {
+  const { action, error, known, post, say } = createDispatch(props.app, () => props.draft);
+  const submission = () => props.draft.submission;
+  const status = () => submission()?.status;
+  const way = () => {
+    const current = props.packet?.way ?? props.draft.way;
+    return current?.kind === "email" ? current : undefined;
+  };
+  const sendable = () =>
+    props.draft.status === "entwurf" &&
+    props.draft.mailEnabled &&
+    (!status() || status() === "failed");
+  const send = () => {
+    if (blocked(props.app)) return say(blockedText(props.app));
+    const packet = props.packet;
+    const mail = packet?.way?.kind === "email" ? packet.way : undefined;
+    if (!packet || !mail) return say(m.approval_required_error());
+    if (!window.confirm(m.send_confirm({ recipient: mail.recipient, subject: mail.subject })))
+      return;
+    void post(
+      "/versand",
+      { checksum: packet.approval.checksum, confirmed: true },
+      { text: m.delivery_sending(), bad: false },
+    );
+  };
+  const resolve = (arrived: boolean) => {
+    const attempt = submission();
+    if (!attempt) return;
+    if (!window.confirm(arrived ? m.arrived_confirm() : m.not_arrived_confirm())) return;
+    void post("/versand/klaerung", { attemptId: attempt.id, arrived }, null);
+  };
+  return (
+    <Section id="versand" title={m.dispatch_title()}>
+      <p role="status" class={known()?.bad ? "error" : undefined}>
+        {known()?.text ?? ""}
+      </p>
+      <Show when={!props.draft.mailEnabled && status() !== "sent"}>
+        <p>{m.mail_disabled()}</p>
+      </Show>
+      <Show when={status() === "sent" && submission()}>
+        {(sent) => <Sent submission={sent()} recipient={way()?.recipient ?? ""} />}
+      </Show>
+      <Show when={status() === "sending"}>
+        <button type="button" onClick={() => void props.app.reload()}>
+          {m.reload_state()}
+        </button>
+      </Show>
+      <Show when={status() === "uncertain"}>
+        <div class="record-actions">
+          <button type="button" aria-disabled={busyState(action)} onClick={() => resolve(true)}>
+            {m.arrived()}
+          </button>
+          <button type="button" aria-disabled={busyState(action)} onClick={() => resolve(false)}>
+            {m.not_arrived()}
+          </button>
+        </div>
+      </Show>
+      <Show when={sendable()}>
+        <Show when={!props.draft.approval}>
+          <p>{m.send_needs_approval()}</p>
+        </Show>
+        <Show when={props.draft.approval && props.app.inputs.unsaved()}>
+          <p>{m.unsaved_block()}</p>
+        </Show>
+        <button
+          type="button"
+          class="primary"
+          aria-disabled={
+            action.busy() || blocked(props.app) || !props.draft.approval ? "true" : "false"
+          }
+          onClick={send}
+        >
+          {m.send_application()}
+        </button>
+      </Show>
+      <ErrorMessage text={error()} />
+    </Section>
+  );
+};

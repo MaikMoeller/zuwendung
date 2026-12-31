@@ -21,7 +21,7 @@ type Candidate = Pick<Lead, "id" | "name" | "giver"> & {
   group: "treffer" | "akten";
   status: LeadStatus | CaseStatus;
 };
-type Saved = { row: { id: string } };
+type Saved = { row: { id: string }; approvalRevoked?: boolean };
 
 const values = (form: FormData) => {
   const read = (key: string) => String(form.get(key) ?? "").trim();
@@ -56,7 +56,7 @@ const values = (form: FormData) => {
 export const FundingForm = (props: {
   group: "treffer" | "akten";
   record?: Lead | Case;
-  onSaved: (id: string) => Promise<void>;
+  onSaved: (id: string, approvalRevoked?: boolean) => Promise<void>;
   onCancel?: () => void;
 }) => {
   // The write version belongs to the displayed form, even if another loader refreshes in the background.
@@ -98,7 +98,7 @@ export const FundingForm = (props: {
           ...(!initial && confirmDuplicate && { confirmDuplicate }),
         },
       );
-      if (result.ok) return await props.onSaved(result.data.row.id);
+      if (result.ok) return await props.onSaved(result.data.row.id, result.data.approvalRevoked);
       if (result.error === "duplicate") {
         setChecked(fingerprint);
         setMatches(result.details?.matches ?? []);

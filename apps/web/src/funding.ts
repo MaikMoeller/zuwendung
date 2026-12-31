@@ -43,7 +43,8 @@ export type History = {
   timestamp: number;
   details: {
     reason?: string;
-    status?: CaseStatus | LeadStatus;
+    /** Case, lead or delivery status, depending on the action. */
+    status?: string;
     accessName?: string;
     notesChanged?: boolean;
     fieldsChanged?: boolean;
@@ -84,16 +85,16 @@ export const timestampLabel = (timestamp: number) =>
     timeZone: "Europe/Berlin",
   }).format(timestamp);
 
-const euroDigits = (cents: number) => {
+const euroDigits = (cents: number | string) => {
   const integer = BigInt(cents);
   return { euros: integer / 100n, fraction: String(integer % 100n).padStart(2, "0") };
 };
-export const germanEuros = (cents: number | null | undefined) => {
+export const germanEuros = (cents: number | string | null | undefined) => {
   if (cents == null) return "";
   const { euros, fraction } = euroDigits(cents);
   return `${euros.toLocaleString("de-DE")},${fraction}`;
 };
-const eurosLabel = (cents: number) => {
+export const eurosLabel = (cents: number | string) => {
   const { euros, fraction } = euroDigits(cents);
   return new Intl.NumberFormat(getLocale(), { style: "currency", currency: "EUR" })
     .formatToParts(euros)
@@ -129,6 +130,7 @@ export const writeError = (error: string) => {
     invalid_input: m.invalid_funding,
     unauthorized: m.session_expired,
     not_found: m.not_found,
+    locked: m.locked_error,
   };
   return (labels[error] ?? m.error_generic)();
 };

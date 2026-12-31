@@ -67,3 +67,10 @@ export const berlinDay = (timestamp: number) => {
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join("-");
 };
+
+/** Noon of the chosen day, but at least a minute ago, because the clock may run a little fast. */
+export const dayTimestamp = (day: string, now: number) => {
+  const timestamp = Math.min(Date.parse(`${day}T12:00:00Z`), now - 60_000);
+  // In the first minute of the day that would be yesterday, so take its start.
+  return berlinDay(timestamp) === day ? timestamp : now - (now % 60_000);
+};

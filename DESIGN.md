@@ -12,3 +12,12 @@ behalten den Statusfilter in der URL. Frist, Förderhöhe, Quelle und Prüfdatum
 in der Detailansicht zusammen. Text kennzeichnet unklare Angaben, fehlende Quellen und abgelaufene
 Fristen. Bei einem Konflikt bleibt das Formular mit den eingegebenen Werten geöffnet. Die Meldung
 verlinkt auf den aktuellen Eintrag in einem neuen Tab.
+
+Der Antrag ist eine eigene Unterseite der Akte. Ihre Abschnitte folgen dem Ablauf: Weg und Anschreiben,
+Texte, Kostenplan, Fragen, Anlagen, offene Punkte, Vorschau mit Freigabe und danach Versand oder Paket.
+Vereinsunterlagen haben eine eigene Seite in der Hauptnavigation. Beträge gibt man in Euro ein.
+Ändert jemand anderes den Antrag, lädt die Seite den neuen Stand und lässt getippte Werte in den Feldern stehen.
+Erlischt durch eine Änderung die Freigabe, sagt eine Meldung das deutlich. Senden, Zurücknehmen und
+Löschen sind eigene Schritte. Vor dem Senden zeigt eine Rückfrage Empfänger und Betreff. Ein unklarer
+Versand bleibt sichtbar, bis jemand „angekommen“ oder „nicht angekommen“ wählt. Gesperrte Schaltflächen
+bleiben fokussierbar und Meldungen werden für Screenreader angesagt.
