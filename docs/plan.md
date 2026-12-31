@@ -18,7 +18,58 @@
 4. Antrag, Freigabe, Versand, Portalpaket
 5. Fristen, Aufgaben, E-Mails
 6. CSV-Import, Belege, Bericht als PDF
-7. Suchlauf und Skills für Suche, Antrag, Portal und Bericht
-8. Betrieb mit Backup
+7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung
+8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht
+9. Betrieb mit Backup
 
 Nicht in der ersten Fassung: einzelne Großspender, Telegram, eigene KI in der App, Formulare von Behörden, EU-Pauschalen.
+
+## Förderungen finden und verfolgen
+
+Stand der Planung vom 31.12.2026. Die Umsetzung erfolgt jeweils im genannten Paket.
+
+### Paket 5 und 6
+
+- Paket 5 bündelt neue Treffer und Fristen der nächsten drei Monate in einer Wochenmail. Ein Kalender-Abo
+  und Hinweise auf Friständerungen ergänzen die Erinnerungen. Automatische Änderungen aus der Suche kommen ab Paket 8.
+- Paket 6 ordnet Berichts- und Nachweispflichten den Belegen und Berichten zu. Ab Paket 7 werden diese Pflichten
+  schon bei der Förderprüfung erfasst und nach Bewilligung mit dem Bescheid abgeglichen. Bestätigte Termine
+  fließen in die Fristen aus Paket 5 ein.
+
+### Paket 7
+
+Der Vorstand kann von einer Idee zu geeigneten Programmen wechseln, zu einem Programm passende Ideen sehen
+und je Fördergeber frühere Anträge, Bewilligungen und offene Pflichten nachvollziehen.
+
+- Das Vereinsprofil enthält Rechtsform, Sitz, Wirkungsgebiet, Satzungszwecke, Tätigkeiten, Zielgruppen,
+  bisherige Projekte und Nachweise der Gemeinnützigkeit. Beim Profil und bei Projektideen wird festgelegt,
+  welche Angaben öffentlich sein dürfen.
+- Projektideen bestehen unabhängig vom Antrag. Sie beschreiben Problem, Ziel, Zielgruppe, Maßnahmen,
+  Projektort, Zeitraum, Kosten, Finanzierungsbedarf und zugehörige Satzungszwecke.
+- Das Fördergeberverzeichnis verbindet Programme, Originalquellen, Fördergebiete, Schwerpunkte, Ansprechpartner,
+  bisherige Kontakte und Förderbeziehungen. Je Quelle sind letzte und nächste Prüfung sichtbar.
+- Pro Programm werden Förderart, Quote, Eigenanteil, förderfähige Kosten, Fristart, möglicher Beginn vor
+  Bewilligung, Unterlagen, Berichtspflichten und Aufwand von 1 bis 5 erfasst.
+- Jedes Kriterium erhält eine Fundstelle und die Bewertung „erfüllt“, „unklar“ oder „nicht erfüllt“.
+  Die Priorisierung nennt Gründe und Ausschlusskriterien. Es gibt keine geschätzte Erfolgsquote.
+  Beim Verfolgen werden Unklarheiten zu offenen Fragen. Die Akte gleicht erforderliche Unterlagen
+  mit vorhandenen Nachweisen und deren Gültigkeit ab.
+- Der Suchzugang erhält nur die für die Suche freigegebenen öffentlichen Profil- und Projektdaten und
+  öffentlichen Quellen. Akten, interne Kontakte und Dokumente bleiben gesperrt.
+
+### Paket 8
+
+1. Öffentliche Datenbanken nach Prüfung von Lizenz und Quellenangabe anbinden. Mit dem Bundesexport beginnen.
+   Bekannte Fördergeber nach Prüfrhythmus auf Änderungen prüfen. Monatlich je Idee neue Quellen suchen.
+   Newsletter liefern ergänzende Hinweise. DSEE und Reflecta bleiben manuelle Recherchehilfen ohne Import.
+2. Nach Fördergebiet, Antragsberechtigung und Themen vorfiltern. Fehlende Angaben bleiben offen.
+   Neue und geänderte Programme mit Profil und Ideen abgleichen, Dubletten zusammenführen und Angaben
+   beim Fördergeber prüfen. Nur geprüfte Treffer mit Originalquelle, Prüfdatum und Begründung vorstellen.
+3. Bei Änderungen an Profil, Ideen oder Bedingungen die Passung neu bewerten. Frühere Förderbeziehungen und
+   Ablehnungsgründe intern berücksichtigen, ohne dafür Aktenzugriff an die Suche zu vergeben.
+   Geänderte Fristen melden und neue Treffer in die Wochenmail aufnehmen.
+4. Der Antragsskill prüft den Entwurf vor der Freigabe gegen die belegten Anforderungen und erstellt
+   eine Aufgabenliste. Freigabe und Versand bleiben beim angemeldeten Menschen.
+
+Für die Abnahme mit erfundenen Daten alle drei Einstiege aus Paket 7, eine geänderte Frist, eine Dublette,
+ein ungeklärtes Kriterium und die Zugriffsgrenzen des Suchlaufs prüfen.

@@ -76,7 +76,7 @@ Jeder Zugang hat genau ein Recht. Ein Werkzeug ohne Recht wird nicht angeboten u
 
 ## Nicht in diesem Paket
 
-OAuth, Suchlauf und Skills (Paket 7), Antragstexte, Freigabe, Versand, Löschen.
+OAuth, Suchlauf und Skills (Paket 8), Antragstexte, Freigabe, Versand, Löschen.
 
 ## Abnahme
 
