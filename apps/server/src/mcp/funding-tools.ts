@@ -1,4 +1,4 @@
-﻿import type { Access } from "../accesses.ts";
+import type { Access } from "../accesses.ts";
 import { aktenService } from "../akten.ts";
 import type { Db } from "../db/open.ts";
 import { trefferService } from "../treffer.ts";

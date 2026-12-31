@@ -52,6 +52,8 @@ const rpcError = (code: number, message: string, id: string | number | null = nu
   id,
 });
 
+type Caller = { access: Access; active: () => boolean };
+
 export const mcpRoutes = (
   service: AccessService,
   toolsFor: (access: Access) => Tools,
@@ -60,8 +62,23 @@ export const mcpRoutes = (
 ) => {
   const origin = new URL(url).origin;
   const limit = rateLimiter();
-  return new Hono().all("/", async (c) => {
+  const endpoint = createMcpEndpoint({
+    allowedOrigins: [origin],
+    maxRequestBodySize: maxMcpBodyBytes,
+    server: ({ authInfo }) => {
+      if (!authInfo?.extra) throw new Error("Missing MCP access");
+      const { access, active } = authInfo.extra as Caller;
+      return mcpServer(toolsFor(access), active);
+    },
+    onError: reportMcpError,
+  });
+  const routes = new Hono();
+  routes.use("*", async (c, next) => {
+    await next();
+    // Set last: Hono drops earlier headers when a handler returns a finished Response.
     c.header("Cache-Control", "no-store");
+  });
+  return routes.all("/", async (c) => {
     const source = c.req.header("origin");
     if (source !== undefined && source !== origin)
       return c.json(rpcError(-32000, "Forbidden: Origin not allowed"), 403);
@@ -99,16 +116,13 @@ export const mcpRoutes = (
       );
     }
 
-    const endpoint = createMcpEndpoint({
-      allowedOrigins: [origin],
-      maxRequestBodySize: maxMcpBodyBytes,
-      server: () => mcpServer(toolsFor(access), active),
-      onError: reportMcpError,
-    });
     const headers = new Headers(request.headers);
     headers.delete("authorization");
     headers.delete("cookie");
-    return endpoint(new Request(request, { headers, body: bytes }));
+    const caller: Caller = { access, active };
+    return endpoint(new Request(request, { headers, body: bytes }), {
+      authInfo: { token: "", clientId: access.id, scopes: [access.right], extra: caller },
+    });
   });
 };
 

@@ -425,6 +425,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await page.getByRole("button", { name: "Zugang anlegen" }).click();
   const tokenField = page.getByRole("textbox", { name: "Token", exact: true });
   await expect(tokenField).toHaveValue(/^zw_[A-Za-z0-9_-]{43}$/);
+  await expect(tokenField).toBeFocused();
   const token = await tokenField.inputValue();
   const endpoint = await page.getByLabel("Adresse des MCP-Endpunkts").inputValue();
   expect(endpoint).toBe("http://localhost:5188/mcp");
@@ -433,6 +434,9 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await expect(page.getByText("Token kopiert.")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
   await axe(page);
+  await page.getByRole("button", { name: "Token ausblenden" }).click();
+  await expect(tokenField).toHaveCount(0);
+  await expect(page.getByLabel("Name des Zugangs")).toBeFocused();
   await page.reload();
   await expect(tokenField).toHaveCount(0);
   await expect(page.getByText("Testsuche", { exact: true })).toBeVisible();
@@ -478,6 +482,8 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   page.once("dialog", (dialog) => void dialog.accept());
   await revoke.click();
   await expect(revoke).toHaveCount(0);
+  await expect(page.getByText("Zugang Testsuche gesperrt.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vorhandene Zugänge" })).toBeFocused();
   expect((await call("tools/list")).status()).toBe(401);
 
   const english = await context.browser()?.newContext({

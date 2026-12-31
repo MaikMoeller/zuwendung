@@ -1,4 +1,4 @@
-﻿import { randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { bearerToken, createApiToken, hashApiToken } from "@speicherstadt/auth-security/api-token";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";

@@ -151,6 +151,7 @@
   "access_last_used": "Last used on {date}",
   "access_revoke": "Revoke credential {name}",
   "access_revoke_confirm": "Revoke credential {name}? The token will stop working immediately.",
+  "access_revoked": "Credential {name} revoked.",
   "current_record": "Open the current record in a new tab",
   "no_notes": "There are no notes yet.",
   "funding_details": "Funding details",

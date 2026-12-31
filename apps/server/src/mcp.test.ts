@@ -206,18 +206,21 @@ it("withholds case matches and case identifiers from search and forbids duplicat
     isError: true,
     structuredContent: { matches: [{ id, group: "akten" }] },
   });
-  for (const extra of [{ confirmDuplicate: true }, { status: "verfolgt" }]) {
-    expect(await f.tool(search.token, "treffer_anlegen", { ...funding, ...extra })).toMatchObject({
-      isError: true,
-    });
-  }
-  expect(f.snapshot()).toEqual(before);
-
   const newLead = {
     ...funding,
     name: "Zweiter Fonds",
     sourceUrl: "https://example.invalid/zweiter",
   };
+  for (const rejected of [
+    { ...funding, confirmDuplicate: true },
+    { ...newLead, status: "verfolgt" },
+  ]) {
+    expect(await f.tool(search.token, "treffer_anlegen", rejected)).toMatchObject({
+      isError: true,
+    });
+  }
+  expect(f.snapshot()).toEqual(before);
+
   const result = await f.tool(search.token, "treffer_anlegen", newLead);
   const leadId = result.structuredContent.row.id;
   expect(await f.tool(search.token, "treffer_anlegen", newLead)).toMatchObject({

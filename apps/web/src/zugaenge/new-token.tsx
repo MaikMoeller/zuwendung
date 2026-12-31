@@ -31,6 +31,11 @@ export const NewToken = (props: { token: string; onClose: () => void }) => {
           spellcheck={false}
           aria-describedby="token-once"
           value={props.token}
+          ref={(input) =>
+            queueMicrotask(() => {
+              if (input.isConnected) input.focus();
+            })
+          }
           onFocus={(event) => event.currentTarget.select()}
         />
       </label>

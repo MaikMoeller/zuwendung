@@ -1,4 +1,4 @@
-﻿import { Hono } from "hono";
+import { Hono } from "hono";
 import { type AccessService, accessInput } from "./accesses.ts";
 import { type ApiEnv, data } from "./api-input.ts";
 

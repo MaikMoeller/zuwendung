@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "../api.ts";
 import { ErrorMessage } from "../forms.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -22,9 +22,16 @@ type Access = {
 };
 type Created = { id: string; token: string };
 
+const focus = (id: string) => {
+  flush();
+  document.getElementById(id)?.focus();
+};
+
 const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access) => void }) => (
   <section class="panel" aria-labelledby="access-list">
-    <h2 id="access-list">{m.access_existing()}</h2>
+    <h2 id="access-list" tabindex={-1}>
+      {m.access_existing()}
+    </h2>
     <Show when={props.rows.length} fallback={<p>{m.access_empty()}</p>}>
       <ul class="entries">
         <For each={props.rows}>
@@ -42,7 +49,11 @@ const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access
                   ? m.access_unused()
                   : m.access_last_used({ date: timestampLabel(row.lastUsedAt) })}
               </div>
-              <button type="button" disabled={props.busy} onClick={() => props.revoke(row)}>
+              <button
+                type="button"
+                aria-disabled={props.busy ? "true" : "false"}
+                onClick={() => props.revoke(row)}
+              >
                 {m.access_revoke({ name: row.name })}
               </button>
             </li>
@@ -57,7 +68,7 @@ const CreateAccess = (props: { busy: boolean; create: (event: SubmitEvent) => vo
   <form onSubmit={props.create}>
     <label>
       {m.access_name()}
-      <input type="text" name="name" required maxlength={120} />
+      <input id="access-name" type="text" name="name" required maxlength={120} />
     </label>
     <label>
       {m.access_right()}
@@ -75,7 +86,7 @@ const CreateAccess = (props: { busy: boolean; create: (event: SubmitEvent) => vo
         )}
       </For>
     </div>
-    <button class="primary" type="submit" disabled={props.busy}>
+    <button class="primary" type="submit" aria-disabled={props.busy ? "true" : "false"}>
       {m.access_create()}
     </button>
   </form>
@@ -85,12 +96,14 @@ const AccessPage = () => {
   const rows = Route.useLoaderData();
   const router = useRouter();
   const [fresh, setFresh] = createSignal<Created>();
+  const [notice, setNotice] = createSignal("");
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const run = async (operation: () => Promise<void>) => {
     if (busy()) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await operation();
       await router.invalidate();
@@ -118,7 +131,13 @@ const AccessPage = () => {
       const result = await api(`/zugaenge/${encodeURIComponent(row.id)}`, "DELETE");
       if (!result.ok) throw new Error("Access revocation failed");
       if (fresh()?.id === row.id) setFresh(undefined);
+      setNotice(m.access_revoked({ name: row.name }));
+      focus("access-list");
     });
+  };
+  const hide = () => {
+    setFresh(undefined);
+    focus("access-name");
   };
 
   return (
@@ -134,9 +153,10 @@ const AccessPage = () => {
         <CreateAccess create={create} busy={busy()} />
         <ErrorMessage text={error()} />
         <Show when={fresh()} keyed>
-          {(entry) => <NewToken token={entry.token} onClose={() => setFresh(undefined)} />}
+          {(entry) => <NewToken token={entry.token} onClose={hide} />}
         </Show>
       </section>
+      <p role="status">{notice()}</p>
       <AccessList rows={rows()} revoke={revoke} busy={busy()} />
     </>
   );
