@@ -185,3 +185,20 @@ test("shows the application status and falls back to the main text without a sum
   const short = await load(text("bodyText", "Lang") + text("summary", "Kurz"));
   expect(short?.zusammenfassung).toBe("Kurz");
 });
+
+test("leaves out empty shells but keeps an entry with only a title or a text", async () => {
+  const rich = (name: string, value: string) =>
+    `<property name="gsb:${name}" type="RichText"><text>&lt;![CDATA[&lt;div&gt;${value}&lt;/div&gt;]]&gt;</text></property>`;
+  const entry = (title: string, text: string) =>
+    `<document>${rich("title", title)}${rich("bodyText", text)}</document>`;
+  const zip = makeZip([
+    [path("Bund", "leer"), entry("", "")],
+    [path("Bund", "text"), entry("", "Nur Text")],
+    [path("Bund", "titel"), entry("Nur Titel", "")],
+  ]);
+  const result = await listExport(zip, folder, filter, time);
+  expect(result.value?.map(({ titel, zusammenfassung }) => [titel, zusammenfassung])).toEqual([
+    ["unklar", "Nur Text"],
+    ["Nur Titel", "unklar"],
+  ]);
+});
