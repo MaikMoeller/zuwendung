@@ -122,7 +122,9 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   const history = section(page, "Verlauf");
   await expect(history.getByText(task).first()).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Grund", exact: true }).fill("Testgrund für das Verwerfen");
+  await page
+    .getByRole("textbox", { name: "Grund", exact: true })
+    .fill("Testgrund für das Verwerfen");
   await button(page, "Entwurf verwerfen").click();
   await expect(entries(page).getByText("Die Akte ist verworfen.", { exact: false })).toBeVisible();
   await expect(newEntry(page)).toHaveCount(0);
