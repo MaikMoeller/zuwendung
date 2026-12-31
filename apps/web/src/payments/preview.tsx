@@ -3,16 +3,8 @@ import { dateLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
 import { expenseLabel } from "./label.ts";
+import type { Choices } from "./selection.ts";
 import type { CaseChoice, Expense, Preview, Row } from "./types.ts";
-
-/** What the person decided, by booking number. */
-export type Choices = {
-  confirmed: Record<string, boolean>;
-  /** "foerderung", "erstattung" or nothing */
-  role: Record<string, string>;
-  target: Record<string, string>;
-};
-export const noChoices: Choices = { confirmed: {}, role: {}, target: {} };
 
 const stateNames = { new: m.import_new, changed: m.import_changed, unchanged: m.import_same };
 

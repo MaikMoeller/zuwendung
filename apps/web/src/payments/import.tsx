@@ -5,7 +5,8 @@ import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
-import { blockedName, type Choices, noChoices, PreviewList } from "./preview.tsx";
+import { blockedName, PreviewList } from "./preview.tsx";
+import { type Choices, noChoices, selection } from "./selection.ts";
 import type { CaseChoice, Expense, ImportResult, Preview } from "./types.ts";
 
 const maxCsvBytes = 2_000_000;
@@ -33,24 +34,6 @@ const body = ({ bookings, receipts }: Files) => {
   data.set("bookings", bookings);
   if (receipts) data.set("receipts", receipts);
   return data;
-};
-
-/** Null if an income with a chosen kind has no target yet. */
-const selection = (preview: Preview, choices: Choices) => {
-  const income = [];
-  for (const { number } of preview.rows) {
-    const role = choices.role[number];
-    if (!role) continue;
-    const target = choices.target[number];
-    if (!target) return null;
-    if (role === "foerderung") income.push({ number, role, akteId: target });
-    else if (target.startsWith("id:")) income.push({ number, role, paymentId: target.slice(3) });
-    else income.push({ number, role, expenseNumber: target.slice("number:".length) });
-  }
-  const confirmed = preview.rows
-    .filter((row) => row.requiresConfirmation && choices.confirmed[row.number])
-    .map((row) => row.number);
-  return { checksum: preview.checksum, confirmed, income };
 };
 
 const createImport = (work: Work) => {

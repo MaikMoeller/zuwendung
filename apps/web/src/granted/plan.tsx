@@ -147,9 +147,7 @@ export const PlanSection = (props: { work: Work; plan: Plan }) => {
           <For each={props.plan.funding} keyed={(payment) => payment.id}>
             {(payment) => (
               <li class="record-text">
-                <span>
-                  {dateLabel(payment().date)} · {payment().name}
-                </span>
+                <span>{dateLabel(payment().date)}</span>
                 <span>{moneyLabel(payment().amountCents)}</span>
               </li>
             )}

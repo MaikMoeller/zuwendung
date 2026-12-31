@@ -220,3 +220,78 @@ it("does not confirm a proposal for an expense that left the import", async () =
     error: "payment_missing",
   });
 });
+
+const listed = (bookings: string, hash: string, match = "") =>
+  ["beleg.png", "2026-03-01", "Bon", "Testladen", "", "10,00", bookings, match, "", "", hash].join(
+    ";",
+  );
+const allocated = async (f: Awaited<ReturnType<typeof fixture>>) => {
+  const [expense] = await f.expenses();
+  const url = await f.propose("a", expense.id, await f.plan("a"), 9000, 9000);
+  await match(await f.api(`${url}/bestaetigung`, "PUT", { version: 1 }));
+  await match(
+    await f.form("/zahlungen/belege", { file: new File([new Uint8Array(png)], "beleg.png") }),
+    201,
+  );
+};
+
+it.each([
+  ["blocked", [booking(1, "-95,00"), booking(2, "-50,00")]],
+  ["missing", [booking(2, "-50,00")]],
+])("keeps the evidence of a %s booking when the list moves its receipt", async (_, rows) => {
+  const f = await fixture();
+  const hash = sha256(png);
+  await f.ingest(
+    csv(booking(1, "-100,00"), booking(2, "-50,00")),
+    {},
+    receiptList(listed("1", hash)),
+  );
+  await allocated(f);
+  await f.ingest(csv(...rows), {}, receiptList(listed("2", hash, "Beilage")));
+  const [first, second] = await f.expenses();
+  expect(first).toMatchObject({ number: "1", documented: true });
+  const detail = await match(await f.api(`/zahlungen/ausgaben/${second.id}`));
+  expect(detail.receipts).toMatchObject([{ sha256: hash }]);
+});
+
+it("takes a receipt from an imported booking when the list only names a blocked one", async () => {
+  const f = await fixture();
+  const hash = sha256(png);
+  await f.ingest(
+    csv(booking(1, "-100,00"), booking(2, "-50,00")),
+    {},
+    receiptList(listed("1 2", hash)),
+  );
+  await allocated(f);
+  await f.ingest(
+    csv(booking(1, "-95,00"), booking(2, "-50,00")),
+    {},
+    receiptList(listed("1", hash)),
+  );
+  expect(await f.expenses()).toMatchObject([
+    { number: "1", documented: true },
+    { number: "2", documented: false },
+  ]);
+});
+
+it("leaves an allocated expense alone when it turns into an income nobody has chosen", async () => {
+  const f = await fixture();
+  await f.ingest(csv(booking(1, "-100,00")));
+  await allocated(f);
+  const before = await f.expenses();
+  const { blocked } = await f.ingest(csv(booking(1, "100,00")));
+  expect(blocked).toEqual([{ number: "1", reason: "income_selection_required" }]);
+  expect(await f.expenses()).toEqual(before);
+});
+
+it("names the person who explained a missing receipt", async () => {
+  const f = await fixture();
+  await f.ingest(csv(booking(1, "-100,00")));
+  const [{ id, version }] = await f.expenses();
+  const { payment } = await match(
+    await f.api(`/zahlungen/ausgaben/${id}/begruendung`, "PUT", { version, reason: "Verloren" }),
+  );
+  expect(f.sqlite.query("SELECT name FROM user").all()).toContainEqual({
+    name: payment.noReceiptBy,
+  });
+});

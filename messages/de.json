@@ -512,7 +512,7 @@
   "import_income_kind": "Art der Einnahme {number}",
   "import_income_refund": "Erstattung",
   "import_invalid_selection": "Die Auswahl passt nicht zur Datei. Erstelle die Vorschau neu.",
-  "import_locked": "Gesperrt:",
+  "import_locked": "Ohne weitere Auswahl gesperrt:",
   "import_missing_hint": "Diese Buchungen fehlen in der Datei. Sie werden nicht gelöscht.",
   "import_missing_kept": "bleibt wegen Zuordnung oder Beleg",
   "import_new": "Neu",

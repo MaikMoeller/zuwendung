@@ -165,9 +165,9 @@ const reconcile = (tx: Tx, data: ImportData, state: ImportState, input: ImportSe
     const income = booking.amountCents > 0;
     const link = income ? (selected.links.get(number) ?? currentIncome(row)) : undefined;
     if (income && !link) {
-      if (row) missingPayment(tx, state, row, newRefunds);
       if (row && keepMissing(state, row))
         blocked.push({ number, reason: "income_selection_required" });
+      else if (row) missingPayment(tx, state, row, newRefunds);
       continue;
     }
     const fields = storedFields(booking, link);

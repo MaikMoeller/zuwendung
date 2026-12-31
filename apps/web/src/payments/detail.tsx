@@ -2,7 +2,7 @@ import { Link } from "@tanstack/solid-router";
 import { createEffect, For, Show, untrack } from "solid-js";
 import { uploadError } from "../antrag/action.ts";
 import { createField, sameTrimmed } from "../antrag/field.ts";
-import { FormState } from "../antrag/form-state.tsx";
+import { FormState, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages, sizeLabel } from "../antrag/parts.tsx";
 import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
@@ -22,19 +22,24 @@ export const loadDetail = async (id: string) => {
 /** A change to the expense shows up in its details and in the list behind them. */
 const createDetail = (work: Work, initial: () => ExpenseDetail, listed: () => unknown) => {
   const id = untrack(() => initial().payment.id);
-  const { data, reload } = createState(initial, () => loadDetail(id), work.inputs.remember);
+  const { data, outdated, reload } = createState(
+    initial,
+    () => loadDetail(id),
+    work.inputs.remember,
+  );
   const own: Work = {
     ...work,
     reload: async (settle) => {
-      const [first, second] = [await reload(), await work.reload(settle)];
+      const [first, second] = [await reload(settle), await work.reload()];
       return first && second;
     },
+    outdated: () => outdated() || work.outdated(),
   };
   // Something elsewhere on the page changed the list, for example an upload.
   createEffect(listed, (_, previous) => {
     if (previous !== undefined) void reload();
   });
-  return { own, data };
+  return { own, data, outdated };
 };
 
 const ReceiptItem = (props: {
@@ -181,7 +186,7 @@ export const Detail = (props: {
   listed: Expense;
   cases: CaseChoice[];
 }) => {
-  const { own, data } = createDetail(
+  const { own, data, outdated } = createDetail(
     props.work,
     () => props.initial,
     () => props.listed,
@@ -191,6 +196,7 @@ export const Detail = (props: {
     props.cases.find((entry) => entry.id === id)?.name ?? m.unknown();
   return (
     <>
+      <OutdatedNotice app={{ ...own, outdated }} focusId={`ausgabe-${data().payment.id}`} />
       <p>
         {m.expense_usage({
           paid: eurosLabel(data().usage.paidCents),

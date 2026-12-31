@@ -512,7 +512,7 @@
   "import_income_kind": "Kind of income {number}",
   "import_income_refund": "Refund",
   "import_invalid_selection": "The selection does not match the file. Create the preview again.",
-  "import_locked": "Blocked:",
+  "import_locked": "Blocked without another choice:",
   "import_missing_hint": "These bookings are missing from the file. They are not deleted.",
   "import_missing_kept": "kept because of an allocation or receipt",
   "import_new": "New",

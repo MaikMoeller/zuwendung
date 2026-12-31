@@ -106,7 +106,7 @@ export const explainReceipt = (
     tx.update(payment)
       .set({
         noReceiptReason: input.reason,
-        noReceiptBy: input.reason ? actor.id : null,
+        noReceiptBy: input.reason ? actor.name : null,
         version: row.version + 1,
       })
       .where(eq(payment.id, id))
