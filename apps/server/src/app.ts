@@ -1,13 +1,18 @@
 import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { checkSetupCode } from "@speicherstadt/auth-security/setup-code";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
+import { accessApi } from "./access-api.ts";
+import { accessBearer, accesses } from "./accesses.ts";
 import { acceptInput, accounts, inviteToken, setupInput } from "./accounts.ts";
 import { type ApiEnv, data } from "./api-input.ts";
 import { createAuth } from "./auth/auth.ts";
 import type { Db } from "./db/open.ts";
 import { fundingApi } from "./funding-api.ts";
+import { fundingTools } from "./mcp/funding-tools.ts";
+import { mcpRoutes } from "./mcp/routes.ts";
 import { serveWeb } from "./web.ts";
 
 const publicRoutes = new Set([
@@ -20,16 +25,16 @@ const publicRoutes = new Set([
   "GET /auth/passkey/generate-authenticate-options",
   "POST /auth/passkey/verify-authentication",
 ]);
-const authRoutes = new Set([
-  "POST /auth/sign-in/email",
-  "POST /auth/sign-out",
-  "GET /auth/passkey/generate-authenticate-options",
-  "POST /auth/passkey/verify-authentication",
-  "GET /auth/passkey/generate-register-options",
-  "POST /auth/passkey/verify-registration",
-  "GET /auth/passkey/list-user-passkeys",
-  "POST /auth/passkey/delete-passkey",
-]);
+const authRoutes = [
+  ["POST", "/auth/sign-in/email"],
+  ["POST", "/auth/sign-out"],
+  ["GET", "/auth/passkey/generate-authenticate-options"],
+  ["POST", "/auth/passkey/verify-authentication"],
+  ["GET", "/auth/passkey/generate-register-options"],
+  ["POST", "/auth/passkey/verify-registration"],
+  ["GET", "/auth/passkey/list-user-passkeys"],
+  ["POST", "/auth/passkey/delete-passkey"],
+] as const;
 
 type Options = {
   db: Db;
@@ -88,10 +93,12 @@ export const createApp = (options: Options) => {
   const { db, url, secret, webDir, setupCode, now = Date.now, rateLimit = true } = options;
   const auth = createAuth(db, url, secret, rateLimit);
   const checkOrigin = createOriginCheck({ allowed: [url], withoutOrigin: "deny" });
+  const access = accesses(db, now);
   const api = new Hono<ApiEnv>();
   api.use("*", async (c, next) => {
     c.header("Cache-Control", "no-store");
     if (!publicRoutes.has(`${c.req.method} ${c.req.path.slice(4)}`)) {
+      if (accessBearer(c.req.raw.headers)) return c.json({ error: "unauthorized" }, 401);
       const current = await auth.getSession(c.req.raw.headers);
       if (!current) return c.json({ error: "unauthorized" }, 401);
       c.set("actor", current.user.id);
@@ -100,13 +107,21 @@ export const createApp = (options: Options) => {
     await next();
     c.header("Cache-Control", "no-store");
   });
-  api.all("/auth/*", (c) => {
-    const route = `${c.req.method} ${c.req.path.slice(4)}`;
-    if (route === "POST /auth/sign-up/email") return c.json({ error: "registration_closed" }, 403);
-    return authRoutes.has(route) ? auth.handler(c.req.raw) : c.notFound();
-  });
+  api.use(
+    "*",
+    bodyLimit({
+      maxSize: 16_384,
+      onError: (c) => c.text("Payload Too Large", 413),
+    }),
+  );
+  api.post("/auth/sign-up/email", (c) => c.json({ error: "registration_closed" }, 403));
+  for (const [method, path] of authRoutes) {
+    api.on(method, path, (c) => auth.handler(c.req.raw));
+  }
+  api.all("/auth/*", (c) => c.notFound());
   api.route("/", accountsApi(accounts(db, now), setupCode));
   api.route("/", fundingApi(db, now));
+  api.route("/", accessApi(access));
 
   const app = new Hono();
   app.onError((error, c) => {
@@ -130,6 +145,7 @@ export const createApp = (options: Options) => {
   );
   app.get("/health", (c) => c.json({ ok: true }));
   app.route("/api", api);
+  app.route("/mcp", mcpRoutes(access, fundingTools(db, now), url, now));
   app.all("*", serveWeb(webDir));
   return app;
 };

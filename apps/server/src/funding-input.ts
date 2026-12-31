@@ -10,7 +10,9 @@ const link = text()
   .refine((value) => source(value) !== null);
 const cents = z.int().nonnegative().nullable();
 export const reason = text().trim().min(1).max(1000);
-export const notes = text().trim().max(2500);
+export const maxNotesLength = 2500;
+export const notes = text().trim().max(maxNotesLength);
+export const noteParagraph = notes.min(1);
 export const version = z.int().positive();
 
 const funding = z.strictObject({
@@ -48,6 +50,7 @@ const consistent = ({
 export const createTreffer = trefferFields
   .extend({ confirmDuplicate: z.boolean().optional() })
   .refine(consistent);
+export const createMcpTreffer = trefferFields.refine(consistent);
 export const updateTreffer = trefferFields.extend({ version }).refine(consistent);
 export const createAkte = funding
   .extend({
@@ -59,3 +62,5 @@ export const createAkte = funding
   })
   .refine(consistent);
 export const updateAkte = funding.extend({ notes, version }).refine(consistent);
+export const akteFields = funding.refine(consistent);
+export const patchAkte = funding.partial().extend({ version });

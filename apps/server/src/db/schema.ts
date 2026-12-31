@@ -28,7 +28,29 @@ export const invitation = sqliteTable("invitation", {
   usedAt: integer("used_at"),
 });
 
+export const accessRights = ["suche", "schreiben"] as const;
+
+export const mcpAccess = sqliteTable(
+  "mcp_access",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    right: text({ enum: accessRights }).notNull(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    hash: text().notNull().unique(),
+    display: text().notNull(),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    lastUsedAt: integer("last_used_at"),
+  },
+  (t) => [check("mcp_access_right", sql`${t.right} IN ('suche', 'schreiben')`)],
+);
+
 export type Details = {
+  accessName?: string;
+  accessRight?: (typeof accessRights)[number];
   reason?: string;
   trefferId?: string;
   akteId?: string;

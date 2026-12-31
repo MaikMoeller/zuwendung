@@ -13,7 +13,7 @@ export const input = () => ({
   password: randomBytes(20).toString("base64"),
 });
 
-export const fixture = () => {
+export const fixture = (now?: () => number) => {
   const { db, sqlite } = openDatabase(":memory:");
   const code = createSetupCode();
   const app = createApp({
@@ -23,6 +23,7 @@ export const fixture = () => {
     webDir: "",
     setupCode: code,
     rateLimit: false,
+    ...(now && { now }),
   });
   const api = (path: string, method = "GET", body?: object, cookie?: string, site = origin) =>
     app.request(path, {
@@ -43,5 +44,5 @@ export const fixture = () => {
       .map((entry) => entry.split(";")[0])
       .join("; ");
   };
-  return { api, sqlite, setup, signIn };
+  return { app, api, sqlite, setup, signIn };
 };

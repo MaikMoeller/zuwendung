@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { type akteStatuses, transition } from "@zuwendung/foerderung";
+import { type akteStatuses, berlinDay, transition } from "@zuwendung/foerderung";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "./db/open.ts";
-import { akte } from "./db/schema.ts";
+import { akte, type Details } from "./db/schema.ts";
 import { duplicateMatches } from "./duplicates.ts";
-import type { createAkte, updateAkte } from "./funding-input.ts";
+import {
+  akteFields,
+  type createAkte,
+  maxNotesLength,
+  type patchAkte,
+  type updateAkte,
+} from "./funding-input.ts";
 import { findActor, historyFor, log } from "./protocol.ts";
 
 export type AkteStatus = (typeof akteStatuses)[number];
@@ -50,35 +56,132 @@ export const aktenService = (db: Db, now: () => number) => ({
       },
       { behavior: "immediate" },
     ),
-  update: (actorId: string, id: string, { version, ...input }: z.infer<typeof updateAkte>) =>
-    db.transaction(
-      (tx) => {
-        const actor = findActor(tx, actorId);
-        if (!actor) return { error: "unauthorized" as const };
-        const current = tx.select().from(akte).where(eq(akte.id, id)).get();
-        if (!current) return { error: "not_found" as const };
-        if (current.version !== version) return { error: "stale_version" as const };
-        if (current.trefferId && (!input.sourceUrl || !input.checkedAt))
-          return { error: "invalid_input" as const };
-        const { notes, ...fields } = input;
-        const notesChanged = notes !== current.notes;
-        const fieldsChanged = Object.keys(fields).some(
-          (key) => fields[key as keyof typeof fields] !== current[key as keyof typeof fields],
-        );
-        if (!notesChanged && !fieldsChanged) return { row: current };
-        const row = tx
-          .update(akte)
-          .set({ ...input, version: version + 1 })
-          .where(eq(akte.id, id))
-          .returning()
-          .get();
-        log(tx, actor, now(), "akte_updated", id, { notesChanged, fieldsChanged });
-        return { row };
-      },
-      { behavior: "immediate" },
-    ),
+  update: (
+    actorId: string,
+    id: string,
+    { version, notes, ...fields }: z.infer<typeof updateAkte>,
+  ) =>
+    writeAkte(db, now, actorId, id, version, (current) => {
+      if (current.trefferId && (!fields.sourceUrl || !fields.checkedAt))
+        return { error: "invalid_input" };
+      const notesChanged = notes !== current.notes;
+      const fieldsChanged = hasChanges(current, fields);
+      return notesChanged || fieldsChanged
+        ? { changes: { ...fields, notes }, details: { notesChanged, fieldsChanged } }
+        : null;
+    }),
+  patch: (
+    actorId: string,
+    accessName: string,
+    id: string,
+    { version, ...patch }: z.infer<typeof patchAkte>,
+  ) =>
+    writeAkte(db, now, actorId, id, version, (current) => {
+      const fields = Object.fromEntries(
+        Object.entries(patch).filter(([, value]) => value !== undefined),
+      ) as Partial<Fields>;
+      if (!hasChanges(current, fields)) return null;
+      if (
+        evidenceFields.some((key) => key in fields && fields[key] !== current[key]) &&
+        (!fields.sourceUrl || !fields.checkedAt)
+      )
+        return { error: "evidence_required" };
+      const merged = { ...current, ...fields };
+      if (
+        !akteFields.safeParse(mergedFields(merged)).success ||
+        (current.trefferId && (!merged.sourceUrl || !merged.checkedAt))
+      )
+        return { error: "invalid_input" };
+      return { changes: fields, details: { accessName, fieldsChanged: true } };
+    }),
+  appendNote: (actorId: string, accessName: string, id: string, note: string) =>
+    writeAkte(db, now, actorId, id, undefined, (current, timestamp) => {
+      const paragraph = `${berlinDay(timestamp)} · ${accessName}\n${note}`;
+      const notes = current.notes ? `${current.notes}\n\n${paragraph}` : paragraph;
+      if (notes.length > maxNotesLength) return { error: "note_too_long" };
+      return { changes: { notes }, details: { accessName, notesChanged: true } };
+    }),
   changeStatus: changeStatus(db, now),
 });
+
+type Akte = typeof akte.$inferSelect;
+type Fields = z.infer<typeof akteFields>;
+type Changes = Partial<Fields & { notes: string }>;
+type PreparedWrite =
+  | { changes: Changes; details: Details }
+  | { error: "invalid_input" | "evidence_required" | "note_too_long" }
+  | null;
+
+const evidenceFields = [
+  "deadlineState",
+  "deadline",
+  "amountState",
+  "amountFromCents",
+  "amountToCents",
+] as const;
+
+const mergedFields = ({
+  name,
+  giver,
+  kind,
+  sourceUrl,
+  checkedAt,
+  deadlineState,
+  deadline,
+  amountState,
+  amountFromCents,
+  amountToCents,
+  rationale,
+}: Akte): Fields => ({
+  name,
+  giver,
+  kind,
+  sourceUrl,
+  checkedAt,
+  deadlineState,
+  deadline,
+  amountState,
+  amountFromCents,
+  amountToCents,
+  rationale,
+});
+
+const hasChanges = (current: Akte, changes: Changes) =>
+  Object.keys(changes).some(
+    (key) => changes[key as keyof Changes] !== current[key as keyof Changes],
+  );
+
+const writeAkte = (
+  db: Db,
+  now: () => number,
+  actorId: string,
+  id: string,
+  version: number | undefined,
+  prepare: (current: Akte, timestamp: number) => PreparedWrite,
+) =>
+  db.transaction(
+    (tx) => {
+      const actor = findActor(tx, actorId);
+      if (!actor) return { error: "unauthorized" as const };
+      const current = tx.select().from(akte).where(eq(akte.id, id)).get();
+      if (!current) return { error: "not_found" as const };
+      if (version !== undefined && current.version !== version)
+        return { error: "stale_version" as const };
+      const timestamp = now();
+      const prepared = prepare(current, timestamp);
+      if (!prepared) return { row: current };
+      if ("error" in prepared) return prepared;
+      const row = tx
+        .update(akte)
+        .set({ ...prepared.changes, version: current.version + 1 })
+        .where(eq(akte.id, id))
+        .returning()
+        .get();
+      log(tx, actor, timestamp, "akte_updated", id, prepared.details);
+      return { row };
+    },
+    { behavior: "immediate" },
+  );
 
 const changeStatus =
   (db: Db, now: () => number) =>

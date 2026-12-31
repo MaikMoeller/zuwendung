@@ -22,6 +22,13 @@
       "when": 1798710047953,
       "tag": "0002_funding-records",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798721519078,
+      "tag": "0003_tough_shard",
+      "breakpoints": true
     }
   ]
 }
