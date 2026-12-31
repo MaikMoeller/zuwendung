@@ -212,8 +212,11 @@ const updateOf =
       const moved = valid.url !== current.url;
       // The page of a programme is a source as long as the programme names it.
       if (moved && inUse(tx, current.url)) return { error: "source_in_use" as const };
+      const checkedAnew = data.checkedOn !== current.checkedOn;
       // A new rhythm counts from the last check, the date of the old one would delay it.
+      // The retry after a failed check belongs to no rhythm and stays.
       const plannedAnew =
+        (current.failures === 0 || checkedAnew) &&
         data.rhythm !== current.rhythm &&
         data.rhythm !== "aus" &&
         data.nextCheckOn === current.nextCheckOn;
@@ -232,7 +235,7 @@ const updateOf =
             lastResult: null,
             failures: 0,
           }),
-          ...(data.checkedOn !== current.checkedOn && { failures: 0 }),
+          ...(checkedAnew && { failures: 0 }),
           version: version + 1,
         })
         .where(eq(source.id, id))

@@ -24,6 +24,8 @@ const groupNames: Record<ChangeGroup, string> = {
   bedingung_entfallen: "Bedingung entfallen",
 };
 
+/** Only the morning mail about the search holds these marks. */
+export const searchMark = (key: string) => /^\["(?:change|run)",/.test(key);
 const changeMark = ({ id }: Pick<Change, "id">) => JSON.stringify(["change", id]);
 
 /** Nobody can accept an outdated proposal, so it stays silent until its old value is back. */
@@ -37,19 +39,6 @@ const deadline = (values: Record<string, unknown>) =>
 
 const runLine = (day: string, url: string) =>
   `Der letzte Suchlauf war am ${date(day)}. Seit mehr als zehn Tagen fehlt der nächste. · ${url}/suche`;
-
-/**
- * An unsent mail without the reminder of a missing run, null when it holds none. A line about a
- * programme always starts with its name and ends with its link, so the whole line decides.
- */
-export const withoutRunLine = (mail: { subject: string; body: string }, url: string) => {
-  const kept = mail.body.split("\n").filter((line) => {
-    const day = /^Der letzte Suchlauf war am (\d\d)\.(\d\d)\.(\d{4})\./.exec(line);
-    return !day || line !== runLine(`${day[3]}-${day[2]}-${day[1]}`, url);
-  });
-  const body = kept.join("\n").trim();
-  return body === mail.body ? null : { subject: mail.subject.replace(/, Lauf fehlt$/, ""), body };
-};
 
 /** Changed deadlines cannot wait for the weekly mail. A missing run is told once per run. */
 export const searchMorning = (

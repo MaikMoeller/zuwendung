@@ -1,5 +1,5 @@
 import { addDays, calendarDays, plusMonths } from "./deadlines.ts";
-import { source } from "./fields.ts";
+import { encodeSigns, source } from "./fields.ts";
 
 export const rhythms = ["woechentlich", "monatlich", "vierteljaehrlich", "aus"] as const;
 export type Rhythm = (typeof rhythms)[number];
@@ -40,20 +40,15 @@ export const manualOnly = (url: string) => onHost(url, manualHosts);
 /** Collections of programmes. They give hints, but never prove what a funder says. */
 export const aggregator = (url: string) => onHost(url, aggregatorHosts);
 
-/** Characters a shell would act on, although an address may contain them as they are. */
-const shellSigns = /['()$`\\]/g;
 /**
  * One spelling per page: no fragment, host in lower case. Null for anything but http and https.
  * Assistants pass addresses on, so no address can close a quotation or start a command.
  */
 export const sourceAddress = (value: string) => {
   const url = source(value);
-  if (!url || !/^[\w.:[\]-]+$/.test(url.host)) return null;
+  if (!url) return null;
   url.hash = "";
-  return url.href.replace(
-    shellSigns,
-    (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
+  return encodeSigns(url.href);
 };
 
 /** The day after which something with this rhythm is due again. */
