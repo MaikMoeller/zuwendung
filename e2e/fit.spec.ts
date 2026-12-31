@@ -75,7 +75,10 @@ const mergeGiver = async (page: Page) => {
   await expect(section(page, "Angaben zum Fördergeber")).toContainText(
     `Auch bekannt als: ${other}`,
   );
-  await expect(page.getByRole("link", { name: "Altfonds" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Altfonds", exact: true })).toBeVisible();
+  await expect(
+    section(page, "Quellen").getByRole("link", { name: "https://example.invalid/Altfonds" }),
+  ).toBeVisible();
 };
 
 const fillProfile = async (page: Page) => {
@@ -236,16 +239,16 @@ const maintainGiver = async (page: Page) => {
   await nav(page, "Fördergeber").click();
   await page.getByRole("link", { name: giver }).click();
   await expect(page.getByRole("heading", { level: 1, name: giver })).toBeVisible();
-  const details = section(page, "Angaben zum Fördergeber");
-  await details.getByRole("button", { name: "Quelle hinzufügen" }).click();
-  const url = details.getByRole("textbox", { name: "Adresse der Quelle" });
+  const sources = section(page, "Quellen");
+  await sources.getByRole("button", { name: "Quelle hinzufügen" }).click();
+  const url = sources.getByRole("textbox", { name: "Adresse der Quelle" });
   await expect(url).toBeFocused();
   await url.fill("https://example.invalid/stiftung");
-  await details.getByLabel("Nächste Prüfung am").fill("2020-01-01");
-  await details.getByRole("button", { name: "Fördergeber speichern" }).click();
-  await expect(details.getByText("Gespeichert.")).toBeVisible();
+  await sources.getByLabel("Nächste Prüfung am").fill("2020-01-01");
+  await sources.getByRole("button", { name: "Quelle speichern" }).click();
+  await expect(sources.getByText("Gespeichert.")).toBeVisible();
   await expect(page.getByText("Quellenprüfung überfällig")).toBeVisible();
-  const source = details.getByRole("link", { name: "https://example.invalid/stiftung" });
+  const source = sources.getByRole("link", { name: "https://example.invalid/stiftung" });
   await expect(source).toHaveAttribute("rel", /noopener/);
   await check(page);
   await nav(page, "Fördergeber").click();
