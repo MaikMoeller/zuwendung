@@ -14,6 +14,9 @@
       "path": "scripts"
     },
     {
+      "path": "skills/foerdersuche/scripts"
+    },
+    {
       "path": "e2e"
     }
   ]
