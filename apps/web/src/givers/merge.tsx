@@ -22,7 +22,7 @@ export const Merge = (props: { work: Work; data: GiverData; dirty: () => boolean
       `/foerdergeber/${encodeURIComponent(giver.id)}/zusammenfuehren`,
       "POST",
       { version: giver.version, sourceId: source.id, sourceVersion: source.version },
-      {},
+      { errors: { merge_text_too_long: m.giver_merge_too_long } },
       m.giver_merged({ source: source.name }),
     );
     if (!done) return;

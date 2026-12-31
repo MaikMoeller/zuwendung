@@ -778,6 +778,7 @@
   "giver_merged": "„{source}“ wurde zusammengeführt.",
   "giver_merge_title": "Fördergeber zusammenführen",
   "giver_merge_hint": "Alles vom gewählten Fördergeber zieht hierher um. Freie Texte in Programmen und Akten bleiben, wie sie sind. Das lässt sich nicht zurücknehmen.",
+  "giver_merge_too_long": "Schwerpunkte oder Fördergebiet beider Fördergeber passen zusammen nicht in das Feld. Kürze einen der beiden Texte und führe dann zusammen.",
   "giver_merge_none": "Es gibt keinen weiteren Fördergeber.",
   "giver_merge_choose": "Diesen Fördergeber hierher übernehmen",
   "giver_merge": "Zusammenführen",

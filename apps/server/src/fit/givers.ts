@@ -10,7 +10,7 @@ import { canReadNotice } from "../notice/service.ts";
 import { write } from "../payments/common.ts";
 import { historyFor, log } from "../protocol.ts";
 import { openObligations } from "../reports/read.ts";
-import { limits, type mergeGivers, type updateGiver } from "./input.ts";
+import { limits, type mergeGivers, updateGiver } from "./input.ts";
 
 type Giver = typeof giver.$inferSelect;
 const findGiver = (db: ReadDb, id: string) => db.select().from(giver).where(eq(giver.id, id)).get();
@@ -105,9 +105,15 @@ const updateOf =
       return { giver: row };
     });
 
+/** Different texts stand one below the other, the second one under the name it came from. */
+const appended = (own: string, added: string, name: string) => {
+  if (!added || added === own) return own;
+  return own ? `${own}\n\n${name}: ${added}` : added;
+};
+
 const joined = (target: Giver, other: Giver) => ({
-  focus: target.focus || other.focus,
-  region: target.region || other.region,
+  focus: appended(target.focus, other.focus, other.name),
+  region: appended(target.region, other.region, other.name),
   sources: [...target.sources, ...other.sources],
   persons: [...target.persons, ...other.persons],
   contacts: [...target.contacts, ...other.contacts],
@@ -127,6 +133,11 @@ const mergeOf =
       if (target.version !== data.version || other.version !== data.sourceVersion)
         return { error: "stale_version" as const };
       const lists = joined(target, other);
+      if (
+        !updateGiver.shape.focus.safeParse(lists.focus).success ||
+        !updateGiver.shape.region.safeParse(lists.region).success
+      )
+        return { error: "merge_text_too_long" as const };
       if (
         lists.sources.length > limits.sources ||
         lists.persons.length > limits.persons ||

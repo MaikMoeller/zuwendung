@@ -26,6 +26,7 @@ const statuses = {
   running_case: 409,
   exclusion: 409,
   invalid_input: 400,
+  merge_text_too_long: 400,
 } as const;
 type Failure = { error: keyof typeof statuses };
 

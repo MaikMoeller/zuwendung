@@ -778,6 +778,7 @@
   "giver_merged": "\"{source}\" has been merged.",
   "giver_merge_title": "Merge funders",
   "giver_merge_hint": "Everything from the chosen funder moves here. Free text in programmes and cases stays as it is. This cannot be undone.",
+  "giver_merge_too_long": "The focus or funding area of both funders does not fit into the field together. Shorten one of the two texts and then merge.",
   "giver_merge_none": "There is no other funder.",
   "giver_merge_choose": "Move this funder here",
   "giver_merge": "Merge",
