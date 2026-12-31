@@ -1,0 +1,36 @@
+import { passkeyClient } from "@better-auth/passkey/client";
+import { createAuthClient } from "better-auth/client";
+
+export type Session = { id: string; club: string };
+export type Member = { id: string; name: string; email: string };
+export type AccessKey = { id: string; name?: string | null };
+
+export const auth: {
+  signIn: {
+    email(input: { email: string; password: string }): Promise<{ error: unknown }>;
+    passkey(): Promise<{ error: unknown }>;
+  };
+  signOut(): Promise<{ error: unknown }>;
+  passkey: {
+    addPasskey(input: { name: string }): Promise<{ error: unknown }>;
+    deletePasskey(input: { id: string }): Promise<{ error: unknown }>;
+  };
+} = createAuthClient({ plugins: [passkeyClient()] });
+
+type Result<T> = { ok: true; data: T } | { ok: false; error: string; status: number };
+
+export const api = async <T>(path: string, method = "GET", body?: object): Promise<Result<T>> => {
+  try {
+    const response = await fetch(`/api${path}`, {
+      method,
+      ...(body && { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+    });
+    if (response.status === 204) return { ok: true, data: undefined as T };
+    const result = await response.json();
+    return response.ok
+      ? { ok: true, data: result as T }
+      : { ok: false, error: result.error, status: response.status };
+  } catch {
+    return { ok: false, error: "network", status: 0 };
+  }
+};
