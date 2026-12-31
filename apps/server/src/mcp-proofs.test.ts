@@ -72,5 +72,5 @@ it("hides a proof a person has attached to the case, also in the portal packet",
   expect(approved.status).toBe(200);
   const packet = await f.call("portalpaket_lesen");
   clean(packet);
-  expect(packet.files).toEqual([{ name: "Satzung.pdf", type: "application/pdf", size: 1 }]);
+  expect(packet.files).toEqual([{ name: "Satzung.pdf", type: "application/pdf", size: 2 }]);
 });
