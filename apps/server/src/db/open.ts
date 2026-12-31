@@ -1,0 +1,20 @@
+import { Database } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import { migrate } from "./migrate.ts";
+import { migrations } from "./migrations.gen.ts";
+
+export const openDatabase = (path: string) => {
+  const sqlite = new Database(path, { strict: true });
+  try {
+    sqlite.exec(
+      "PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA recursive_triggers = ON;",
+    );
+    migrate(sqlite, migrations);
+    return { sqlite, db: drizzle(sqlite) };
+  } catch (error) {
+    sqlite.close();
+    throw error;
+  }
+};
+
+export type Db = ReturnType<typeof openDatabase>["db"];
