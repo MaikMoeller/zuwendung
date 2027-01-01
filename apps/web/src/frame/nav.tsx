@@ -79,7 +79,7 @@ export const Sidebar = () => (
 
 /** The bar at the top of phones. Without a session it is the only one, on any screen. */
 export const TopBar = (props: { signedIn: boolean }) => {
-  const path = useLocation({ select: (location) => location.pathname });
+  const location = useLocation();
   return (
     <header
       class={cn(
@@ -87,7 +87,10 @@ export const TopBar = (props: { signedIn: boolean }) => {
         props.signedIn && "md:hidden",
       )}
     >
-      <Show when={props.signedIn && backOf(path())} fallback={<Brand />}>
+      <Show
+        when={props.signedIn && backOf(location().pathname, location().search)}
+        fallback={<Brand />}
+      >
         {(back) => (
           <Link
             to={back().to}

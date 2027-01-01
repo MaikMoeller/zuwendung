@@ -73,12 +73,20 @@ export const areaGroups: AreaGroup[] = [
 type Back = { to: string; label: () => string };
 const more: Back = { to: "/mehr", label: m.more };
 
+/** Pages whose parts are views of their own on phones, so the way back leads to their overview. */
+const overviews: Record<string, () => string> = {
+  antrag: m.application_page,
+  bericht: m.report_page,
+};
+
 /** Where the link back of a page leads on phones. Null for the pages of the tab bar. */
-export const backOf = (path: string): Back | null => {
+export const backOf = (path: string, search: object = {}): Back | null => {
   const [area, id, part] = path.split("/").filter(Boolean);
   if (!area || area === "mehr") return null;
   const own = `/${area}`;
   const main = mainAreas.find(({ to }) => to === own);
+  const overview = area === "akten" && part && overviews[part];
+  if (overview && "bereich" in search) return { to: path, label: overview };
   if (area === "akten" && id && part) return { to: `${own}/${id}`, label: m.case_record };
   if (main) return id ? main : null;
   const other = areaGroups.flatMap(({ areas }) => areas).find(({ to }) => to === own);
