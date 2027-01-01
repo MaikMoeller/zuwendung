@@ -35,7 +35,7 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | O-04 | DESIGN.md mit freigegebenem Entwurf | Standard | offen | 11 |  |  |
 | O-05 | Screenshots für Handy und Desktop, hell und dunkel | Standard | offen | 11 |  |  |
 | B-01 | Anmeldung mit Passwort oder Passkey | Vorgabe | übernommen | 1 | `apps/server/src/auth/auth.ts` |  |
-| B-02 | Zustandscheck (live und ready) | Standard | offen | 14 |  |  |
+| B-02 | Zustandscheck (live und ready) | Standard | übernommen | 14 | `apps/server/src/app.ts`, `apps/server/src/health.test.ts` | |
 | B-03 | Backup mit getesteter Rücksicherung | Vorgabe | übernommen | 9 | `scripts/restore-test.sh`, `docs/betrieb.md`; der Test im Betrieb gehört zu Paket 9, Schritt 4 |  |
 | B-04 | Gespeicherte Geheimnisse verschlüsselt | Standard | abweichend |  | Die App speichert keine Zugangsdaten für andere Dienste, sie stehen nur in der Laufzeitumgebung. Kommt eines dazu, wird der Baustein secrets genommen |  |
 | B-05 | Mailversand | Vorgabe | übernommen | 4 | `apps/server/src/application/mail.ts` |  |
