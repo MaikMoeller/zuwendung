@@ -54,6 +54,7 @@ export const createStatusChange = (
     if (busy()) return;
     setBusy(true);
     clear();
+    const before = document.activeElement;
     try {
       const result = await api<{ openObligations?: { title: string }[] }>(
         `${endpoint()}/status`,
@@ -72,8 +73,9 @@ export const createStatusChange = (
       if (!(await work.reload(settle))) return void setError(m.saved_not_loaded());
       setForm("");
       flush();
-      // Input that just lost its field has the focus and must keep it.
-      if (document.activeElement?.id !== "eingaben") focus("funding-heading");
+      // Whoever went on in the meantime keeps the focus, as does input that just lost its field.
+      const now = document.activeElement;
+      if (now === before || now === document.body) focus("funding-heading");
     } catch {
       setError(m.error_generic());
     } finally {

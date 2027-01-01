@@ -200,6 +200,33 @@ test("Ohne offene Pflicht bietet die Karte das Abschließen an", async ({ page }
   await expect(nextStep(page)).toContainText("Diese Akte ist abgeschlossen");
 });
 
+test("Nach einem neuen Status bleibt ein Menü offen, das du inzwischen geöffnet hast", async ({
+  page,
+}) => {
+  await setUp(page);
+  const id = await addRecord(page, "akten", "Gartenfest", { status: "eingereicht" });
+  await page.goto(`/akten/${id}`);
+  const granted = nextStep(page).getByRole("button", { name: "Als bewilligt markieren" });
+  await granted.waitFor();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/api/akten/${id}`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const saved = page.waitForResponse(`**/api/akten/${id}/status`);
+  await granted.click();
+  await saved;
+  const menu = page.getByRole("button", { name: "Weitere Aktionen" });
+  await menu.click();
+  release();
+  await expect(nextStep(page)).toContainText("Pflichten aus dem Bescheid eintragen");
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+});
+
 test("Eine Idee zu lösen fragt nach", async ({ page }) => {
   await setUp(page);
   const lead = await addRecord(page, "treffer", "Wiesenfonds");
