@@ -826,7 +826,7 @@
   "giver_merge_choose": "Move this funder here",
   "giver_merge": "Merge",
   "giver_records": "Programmes, cases and duties",
-  "giver_granted": "Granted in total: {amount} euros",
+  "giver_granted": "Granted in total: {amount}",
   "giver_grants_unknown": "Cases without a known granted amount: {count}",
   "giver_programs": "Programmes",
   "giver_no_programs": "No programmes.",

@@ -826,7 +826,7 @@
   "giver_merge_choose": "Diesen Fördergeber hierher übernehmen",
   "giver_merge": "Zusammenführen",
   "giver_records": "Programme, Akten und Pflichten",
-  "giver_granted": "Bewilligt insgesamt: {amount} Euro",
+  "giver_granted": "Bewilligt insgesamt: {amount}",
   "giver_grants_unknown": "Akten ohne bekannten Bewilligungsbetrag: {count}",
   "giver_programs": "Programme",
   "giver_no_programs": "Keine Programme.",

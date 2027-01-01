@@ -3,13 +3,13 @@ import { buttonClass, hintClass, List, linkTargetClass, StateMessage } from "@zu
 import { ClipboardList, Folder, Inbox } from "lucide";
 import { For, Show } from "solid-js";
 import { Section } from "../antrag/parts.tsx";
-import { dateLabel, germanEuros, statusLabel } from "../funding.ts";
+import { dateLabel, eurosLabel, statusLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import type { GiverData } from "./load.ts";
 
 export const GiverRecords = (props: { data: GiverData }) => (
   <Section id="geber-vorgaenge" title={m.giver_records()}>
-    <p>{m.giver_granted({ amount: germanEuros(props.data.grantedCents) || "0,00" })}</p>
+    <p>{m.giver_granted({ amount: eurosLabel(props.data.grantedCents) })}</p>
     <Show when={props.data.grantsUnknown}>
       <p>
         <strong>{m.unknown()}</strong>:{" "}

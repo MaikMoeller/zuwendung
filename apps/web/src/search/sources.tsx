@@ -113,13 +113,6 @@ const SourceEntry = (props: {
     <SourceFacts source={props.source} showGiver={Boolean(props.givers)} />
     <ErrorMessage text={props.list.errorAt(props.source.id)} />
     <div class="flex flex-wrap items-start gap-2">
-      <Button
-        aria-disabled={busyState(props.list.action)}
-        aria-label={m.entry_remove_short_name({ name: props.source.url })}
-        onClick={() => void props.list.remove(props.source)}
-      >
-        {m.delete_action()}
-      </Button>
       <OpenForm
         id={`edit-source-${props.source.id}`}
         label={m.entry_edit_short()}
@@ -142,6 +135,13 @@ const SourceEntry = (props: {
           />
         )}
       </OpenForm>
+      <Button
+        aria-disabled={busyState(props.list.action)}
+        aria-label={m.entry_remove_short_name({ name: props.source.url })}
+        onClick={() => void props.list.remove(props.source)}
+      >
+        {m.delete_action()}
+      </Button>
     </div>
   </li>
 );

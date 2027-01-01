@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/solid-router";
 import { Button } from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import type { Work } from "../deadlines/work.ts";
-import { focus } from "../forms.tsx";
+import { focus, holdFocus } from "../forms.tsx";
 import type { Case, Lead } from "../funding.ts";
 import { FundingForm } from "../funding-form.tsx";
 import { m } from "../paraglide/messages.js";
@@ -37,11 +37,12 @@ export const createDetails = (work: Work) => {
       open();
     },
     saved: async (_id: string, approvalRevoked?: boolean) => {
+      const giveFocus = holdFocus();
       // A failed reload is explained by the page itself.
       await work.reload();
       setNotice(approvalRevoked ? `${m.saved()} ${m.approval_revoked_notice()}` : m.saved());
       setEditing(false);
-      focus("funding-heading");
+      giveFocus("funding-heading");
     },
   };
 };

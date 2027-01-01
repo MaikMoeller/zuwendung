@@ -4,7 +4,7 @@ import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction } from "../deadlines/work.ts";
 import { createPage } from "../fit/page.ts";
-import { focus } from "../forms.tsx";
+import { holdFocus } from "../forms.tsx";
 import { HistoryEntries } from "../history.tsx";
 import { m } from "../paraglide/messages.js";
 import { IdeaForm } from "./form.tsx";
@@ -21,8 +21,9 @@ export const IdeaPage = (props: { loaded: IdeaData }) => {
   const archived = () => data().idea.archivedAt !== null;
   const archive = async () => {
     const body = { version: data().idea.version, archived: !archived() };
+    const giveFocus = holdFocus();
     if (await action.send(`/ideen/${encodeURIComponent(id)}/archivieren`, "POST", body))
-      focus("idea-heading");
+      giveFocus("idea-heading");
   };
   return (
     <>
