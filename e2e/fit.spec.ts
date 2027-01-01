@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { headers, press, section, setUp } from "./application-steps.ts";
+import { headers, section, setUp } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 
