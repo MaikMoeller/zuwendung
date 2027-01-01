@@ -1,4 +1,6 @@
+import { applicationError } from "../antrag/action.ts";
 import { api } from "../api.ts";
+import { m } from "../paraglide/messages.js";
 
 export const receiptTypes = ["application/pdf", "image/jpeg", "image/png"];
 export const maxReceiptBytes = 10_000_000;
@@ -31,7 +33,15 @@ const batches = <T extends { file: File }>(files: T[]) => {
 };
 
 export type Upload = { file: File; paymentId?: string };
-export type Uploaded = { stored: number; unknown: File[]; error: string | null };
+/** A receipt without a booking, known by its content */
+export type Unlinked = { file: File; sha256: string };
+export type Uploaded = { stored: number; unknown: Unlinked[]; error: string | null };
+
+/** Receipts allow fewer kinds of files than other uploads. */
+export const receiptError = (error: string) =>
+  error === "invalid_input" || error === "too_large"
+    ? m.receipt_rejected()
+    : applicationError(error);
 
 /** Stores receipts in as many requests as needed and stops at the first rejected one. */
 export const uploadReceipts = async (uploads: Upload[]): Promise<Uploaded> => {
@@ -54,7 +64,9 @@ export const uploadReceipts = async (uploads: Upload[]): Promise<Uploaded> => {
     if (!result.ok) return { ...done, error: result.error };
     done.stored += result.data.receipts.length;
     done.unknown.push(
-      ...hashed.filter((entry) => result.data.unknown.includes(entry.sha256)).map((e) => e.file),
+      ...hashed
+        .filter((entry) => result.data.unknown.includes(entry.sha256))
+        .map(({ file, sha256: hash }) => ({ file, sha256: hash })),
     );
   }
   return done;

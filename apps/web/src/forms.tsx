@@ -9,9 +9,35 @@ export const focus = (id: string) => {
   document.getElementById(id)?.focus();
 };
 
-export const ErrorMessage = (props: { text: string }) => (
+const focusFirst = (ids: string[]) =>
+  ids
+    .map((id) => document.getElementById(id))
+    .find((element) => element !== null)
+    ?.focus();
+
+/** Gives the focus to the first id that exists, if the element that had it is gone. */
+export const rescueFocus = (...ids: string[]) => {
+  flush();
+  if (document.activeElement === document.body) focusFirst(ids);
+};
+
+/**
+ * Call before waiting for an answer. The returned function moves the focus to the first id that
+ * exists, unless the person went on to something else in the meantime.
+ */
+export const holdFocus = () => {
+  const before = document.activeElement;
+  return (...ids: string[]) => {
+    flush();
+    const now = document.activeElement;
+    if (now === before || now === document.body) focusFirst(ids);
+  };
+};
+
+/** With an id the message can take the focus. */
+export const ErrorMessage = (props: { text: string; id?: string | undefined }) => (
   <Show when={props.text}>
-    <p class={errorClass} role="alert">
+    <p class={errorClass} role="alert" id={props.id} tabindex={props.id ? -1 : undefined}>
       {props.text}
     </p>
   </Show>

@@ -42,8 +42,16 @@ const SignIn = () => {
         <form class={formClass} onSubmit={submit}>
           <Credentials />
           <ErrorMessage text={error()} />
-          <SaveButton variant="primary" label={m.sign_in()} busyLabel={m.saving()} busy={busy()} />
-          <Button disabled={busy()} onClick={() => void run(() => auth.signIn.passkey())}>
+          <SaveButton
+            variant="primary"
+            label={m.sign_in()}
+            busyLabel={m.signing_in()}
+            busy={busy()}
+          />
+          <Button
+            aria-disabled={busy() ? "true" : "false"}
+            onClick={() => void run(() => auth.signIn.passkey())}
+          >
             {m.sign_in_passkey()}
           </Button>
         </form>

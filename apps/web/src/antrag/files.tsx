@@ -17,33 +17,43 @@ export const pickedFile = (form: HTMLFormElement) => {
   const file = fileInput(form)?.files?.[0];
   return file && file.size > 0 && file.size <= maxFileBytes ? file : null;
 };
-/** Empties the file input unless another file was picked during the upload. */
-export const clearPicked = (form: HTMLFormElement, sent: File) => {
+/** Empties the file input unless something else was picked during the upload. */
+export const clearPicked = (form: HTMLFormElement, ...sent: File[]) => {
   const input = fileInput(form);
-  if (input?.files?.[0] !== sent) return false;
+  const now = [...(input?.files ?? [])];
+  if (!input || now.length !== sent.length || now.some((file, index) => file !== sent[index]))
+    return false;
   input.value = "";
   return true;
 };
 
 /** A picked file counts as unsaved until it is uploaded. */
-export const createPick = (app: Pick<App, "inputs">) => {
+export const createPick = (
+  app: Pick<App, "inputs">,
+  label = m.file_upload_label(),
+  part?: string,
+) => {
   const [picked, setPicked] = createSignal<HTMLInputElement>();
-  const input = app.inputs.track(m.file_upload_label(), {
-    dirty: () => picked() !== undefined,
-    // A picked file cannot be shown again without its form. It is still on the computer.
-    typed: () => null,
-    discard: () => {
-      const current = untrack(picked);
-      if (current) current.value = "";
-      setPicked(undefined);
+  const input = app.inputs.track(
+    label,
+    {
+      dirty: () => picked() !== undefined,
+      // A picked file cannot be shown again without its form. It is still on the computer.
+      typed: () => null,
+      discard: () => {
+        const current = untrack(picked);
+        if (current) current.value = "";
+        setPicked(undefined);
+      },
     },
-  });
+    part,
+  );
   return {
     dirty: input.dirty,
     discard: input.discard,
     pick: (input: HTMLInputElement) => setPicked(input.files?.length ? input : undefined),
-    uploaded: (form: HTMLFormElement, file: File) => {
-      if (clearPicked(form, file)) setPicked(undefined);
+    uploaded: (form: HTMLFormElement, ...files: File[]) => {
+      if (clearPicked(form, ...files)) setPicked(undefined);
     },
   };
 };

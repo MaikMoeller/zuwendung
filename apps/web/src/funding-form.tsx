@@ -13,7 +13,7 @@ import {
 import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
 import { euroToCents } from "../../../packages/foerderung/src/fields.ts";
 import { api } from "./api.ts";
-import { ErrorMessage, focus } from "./forms.tsx";
+import { ErrorMessage, focus, rescueFocus } from "./forms.tsx";
 import {
   type Case,
   type CaseStatus,
@@ -106,6 +106,23 @@ const CaseFields = (props: { record: Lead | Case | undefined }) => (
   </>
 );
 
+const Cancel = (props: {
+  group: "treffer" | "akten";
+  creating: boolean;
+  onCancel: (() => void) | undefined;
+}) => (
+  <>
+    <Show when={props.onCancel}>
+      <Button onClick={props.onCancel}>{m.cancel()}</Button>
+    </Show>
+    <Show when={props.creating}>
+      <Link class={buttonClass({ variant: "ghost" })} to={`/${props.group}`}>
+        {m.cancel()}
+      </Link>
+    </Show>
+  </>
+);
+
 /** Read hidden fields too, so selecting “unknown” does not silently discard a draft. */
 const snapshot = (form: HTMLFormElement) =>
   JSON.stringify(
@@ -130,6 +147,7 @@ export const FundingForm = (props: {
   const isCase = !isLead;
   const requireSource = isLead || Boolean(initial && "trefferId" in initial && initial.trefferId);
   const formId = createUniqueId();
+  const errorId = `${formId}-error`;
   const amountId = (field: AmountField) => `${formId}-${field}`;
   const [invalidAmount, setInvalidAmount] = createSignal<AmountField>();
   let initialValues = "";
@@ -153,13 +171,21 @@ export const FundingForm = (props: {
     const form = new FormData(event.currentTarget as HTMLFormElement);
     const { fields, invalid } = values(form);
     setConflict(false);
-    setMatches([]);
     setError("");
     setInvalidAmount(invalid);
-    if (invalid) return focus(amountId(invalid));
+    if (invalid) {
+      setMatches([]);
+      return focus(amountId(invalid));
+    }
     const fingerprint = JSON.stringify(fields);
     const confirmDuplicate =
       event.submitter?.getAttribute("value") === "confirm" && checked() === fingerprint;
+    // The button to confirm stays for another try, unless the answer was about other fields.
+    const fail = (text: string) => {
+      if (!confirmDuplicate) setMatches([]);
+      setError(text);
+      rescueFocus(errorId);
+    };
     setBusy(true);
     try {
       const result = await api<Saved, { matches?: Candidate[] }>(
@@ -182,10 +208,10 @@ export const FundingForm = (props: {
         setMatches(result.details?.matches ?? []);
         return void setError(m.duplicates());
       }
-      setError(writeError(result.error));
+      fail(writeError(result.error));
       setConflict(result.error === "stale_version" || result.error === "invalid_transition");
     } catch {
-      setError(m.error_generic());
+      fail(m.error_generic());
     } finally {
       setBusy(false);
     }
@@ -215,7 +241,7 @@ export const FundingForm = (props: {
       <Show when={isCase}>
         <CaseFields record={initial} />
       </Show>
-      <ErrorMessage text={error()} />
+      <ErrorMessage text={error()} id={errorId} />
       <Show when={conflict() && initial}>
         <a class={linkTargetClass} href={endpoint} target="_blank" rel="noopener">
           {m.current_record()}
@@ -233,14 +259,7 @@ export const FundingForm = (props: {
             busy={busy()}
           />
         </Show>
-        <Show when={props.onCancel}>
-          <Button onClick={props.onCancel}>{m.cancel()}</Button>
-        </Show>
-        <Show when={!initial}>
-          <Link class={buttonClass({ variant: "ghost" })} to={isLead ? "/treffer" : "/akten"}>
-            {m.cancel()}
-          </Link>
-        </Show>
+        <Cancel group={props.group} creating={!initial} onCancel={props.onCancel} />
       </div>
     </form>
   );

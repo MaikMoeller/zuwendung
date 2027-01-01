@@ -602,7 +602,7 @@
   "receipt_list": "List of receipts",
   "receipt_none_reason": "No receipt: {reason}",
   "receipt_position": "Receipt {number}",
-  "receipt_rejected": "Choose PDF, JPG or PNG files of at most 10 MB that are not empty.",
+  "receipt_rejected": "Choose PDF, JPG or PNG files of at most 10 MB that are not empty or damaged.",
   "receipt_unlink": "Unlink {name}",
   "receipt_unlink_confirm": "Unlink {name} from this expense?",
   "receipts_booking_for": "Expense for {name}",
@@ -1213,5 +1213,6 @@
   "entry_edit_short_name": "Edit: {name}",
   "entry_remove_short_name": "Delete: {name}",
   "access_revoke_short": "Revoke",
-  "access_revoke_name": "Revoke: credential {name}"
+  "access_revoke_name": "Revoke: credential {name}",
+  "signing_in": "Signing in …"
 }

@@ -3,6 +3,8 @@ import { createSignal } from "solid-js";
 import { ErrorMessage } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 
+export const tokenId = "new-mcp-token";
+
 export const NewToken = (props: { token: string; onClose: () => void }) => {
   const [copied, setCopied] = createSignal(false);
   const [error, setError] = createSignal("");
@@ -12,7 +14,7 @@ export const NewToken = (props: { token: string; onClose: () => void }) => {
       setError("");
       setCopied(true);
     } catch {
-      const input = document.getElementById("new-mcp-token");
+      const input = document.getElementById(tokenId);
       if (input instanceof HTMLInputElement) input.focus();
       setError(m.access_copy_error());
     }
@@ -25,17 +27,12 @@ export const NewToken = (props: { token: string; onClose: () => void }) => {
       </p>
       <TextField
         label={m.access_token()}
-        id="new-mcp-token"
+        id={tokenId}
         type="text"
         readonly
         spellcheck={false}
         aria-describedby="token-once"
         value={props.token}
-        ref={(input) =>
-          queueMicrotask(() => {
-            if (input.isConnected) input.focus();
-          })
-        }
         onFocus={(event) => event.currentTarget.select()}
       />
       <div class={actionsClass}>

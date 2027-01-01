@@ -79,7 +79,7 @@ export const createForm = <K extends string>(fields: Record<K, Field<string>>) =
   };
 };
 
-type Entry = { label: string; input: Input };
+type Entry = { label: string; input: Input; part: string | undefined };
 
 /** Knows every input of the page that is not saved yet. */
 export const createInputs = () => {
@@ -94,8 +94,9 @@ export const createInputs = () => {
     setGone([]);
   };
   return {
-    track: <T extends Input>(label: string, input: T) => {
-      const entry = { label, input };
+    /** The part says which entry of a list the input belongs to. */
+    track: <T extends Input>(label: string, input: T, part?: string) => {
+      const entry = { label, input, part };
       setShown((current) => [...current, entry]);
       onCleanup(() => {
         setShown((current) => current.filter((other) => other !== entry));
@@ -112,6 +113,9 @@ export const createInputs = () => {
     left,
     /** The names of what is typed but not saved yet, so it can be found in another part */
     unsavedLabels: () => shown().flatMap(({ label, input }) => (input.dirty() ? [label] : [])),
+    /** The entries of a list that must stay on screen, because something in them is not saved */
+    unsavedParts: () =>
+      shown().flatMap(({ part, input }) => (part !== undefined && input.dirty() ? [part] : [])),
     unsaved: () => shown().some(({ input }) => input.dirty()) || left().length > 0,
     discardLeft,
     discard: () => {

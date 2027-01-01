@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/solid-router";
 import { Button, factsClass, List, linkTargetClass, StateMessage } from "@zuwendung/ui";
 import { Link2, Pencil } from "lucide";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { nextCheck } from "../../../../packages/foerderung/src/search.ts";
-import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { busyState, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { ExternalLink } from "../fit/fields.tsx";
-import { focus } from "../forms.tsx";
+import { ErrorMessage, holdFocus, rescueFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { dateLabel } from "../funding.ts";
@@ -71,46 +71,104 @@ const SourceFacts = (props: { source: Source; showGiver: boolean }) => (
   </>
 );
 
-export const Sources = (props: {
-  work: Work;
-  sources: Source[];
-  giverId?: string;
-  givers?: GiverOption[];
-}) => {
+type ListProps = { work: Work; sources: Source[]; giverId?: string; givers?: GiverOption[] };
+const errorId = `${sourcesHeading}-error`;
+
+const createList = (props: ListProps) => {
   const action = createWorkAction(props.work);
+  /** The source whose deletion was tried last. The error stands there while the source does. */
+  const [tried, setTried] = createSignal("");
+  const clear = () => {
+    action.setError("");
+    action.setNotice("");
+  };
   const remove = async (source: Source) => {
     if (action.busy()) return;
     if (!(await ask(m.entry_remove_confirm({ name: source.url }), m.delete_action()))) return;
-    if (
-      await action.send(
-        `${sourcesPath}/${encodeURIComponent(source.id)}`,
-        "DELETE",
-        { version: source.version },
-        { errors: sourceErrors },
-        m.entry_removed(),
-      )
-    )
-      focus(sourcesHeading);
+    const move = holdFocus();
+    setTried(source.id);
+    const removed = await action.send(
+      `${sourcesPath}/${encodeURIComponent(source.id)}`,
+      "DELETE",
+      { version: source.version },
+      { errors: sourceErrors },
+      m.entry_removed(),
+    );
+    if (removed) move(sourcesHeading);
+    else rescueFocus(errorId, sourcesHeading);
   };
+  const errorAt = (id: string) => (tried() === id ? action.error() : "");
+  const lostError = () => (props.sources.some(({ id }) => id === tried()) ? "" : action.error());
+  return { action, clear, remove, errorAt, lostError };
+};
+
+const SourceEntry = (props: {
+  list: ReturnType<typeof createList>;
+  source: Source;
+  work: Work;
+  giverId: string | undefined;
+  givers: GiverOption[] | undefined;
+}) => (
+  <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
+    <SourceFacts source={props.source} showGiver={Boolean(props.givers)} />
+    <ErrorMessage text={props.list.errorAt(props.source.id)} />
+    <div class="flex flex-wrap items-start gap-2">
+      <Button
+        aria-disabled={busyState(props.list.action)}
+        aria-label={m.entry_remove_short_name({ name: props.source.url })}
+        onClick={() => void props.list.remove(props.source)}
+      >
+        {m.delete_action()}
+      </Button>
+      <OpenForm
+        id={`edit-source-${props.source.id}`}
+        label={m.entry_edit_short()}
+        name={m.entry_edit_short_name({ name: props.source.url })}
+        icon={Pencil}
+        onOpen={props.list.clear}
+      >
+        {(close) => (
+          <SourceForm
+            work={props.work}
+            source={props.source}
+            giverId={props.giverId}
+            givers={props.givers}
+            saved={props.list.action.setNotice}
+            close={() => {
+              close();
+              // With a new address this entry is gone.
+              rescueFocus(sourcesHeading);
+            }}
+          />
+        )}
+      </OpenForm>
+    </div>
+  </li>
+);
+
+export const Sources = (props: ListProps) => {
+  const list = createList(props);
   return (
     <Section id={sourcesHeading} title={m.giver_sources()}>
       <OpenForm
         id="add-search-source"
         label={m.giver_add_source()}
         variant={props.giverId ? "outline" : "primary"}
+        onOpen={list.clear}
       >
         {(close) => (
           <SourceForm
             work={props.work}
             source={undefined}
-            action={action}
             giverId={props.giverId}
             givers={props.givers}
+            saved={list.action.setNotice}
             close={close}
           />
         )}
       </OpenForm>
-      <Messages action={action} />
+      <ErrorMessage text={list.lostError()} id={errorId} />
+      <p role="status">{list.action.notice()}</p>
       <Show
         when={props.sources.length}
         fallback={
@@ -120,39 +178,13 @@ export const Sources = (props: {
         <List>
           <For each={props.sources} keyed={(source) => source.id}>
             {(source) => (
-              <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
-                <SourceFacts source={source()} showGiver={Boolean(props.givers)} />
-                <div class="flex flex-wrap items-start gap-2">
-                  <Button
-                    aria-disabled={busyState(action)}
-                    aria-label={m.entry_remove_short_name({ name: source().url })}
-                    onClick={() => void remove(source())}
-                  >
-                    {m.delete_action()}
-                  </Button>
-                  <OpenForm
-                    id={`edit-source-${source().id}`}
-                    label={m.entry_edit_short()}
-                    name={m.entry_edit_short_name({ name: source().url })}
-                    icon={Pencil}
-                  >
-                    {(close) => (
-                      <SourceForm
-                        work={props.work}
-                        source={source()}
-                        action={action}
-                        giverId={props.giverId}
-                        givers={props.givers}
-                        close={() => {
-                          close();
-                          if (!props.sources.some(({ id }) => id === source().id))
-                            focus(sourcesHeading);
-                        }}
-                      />
-                    )}
-                  </OpenForm>
-                </div>
-              </li>
+              <SourceEntry
+                list={list}
+                source={source()}
+                work={props.work}
+                giverId={props.giverId}
+                givers={props.givers}
+              />
             )}
           </For>
         </List>
