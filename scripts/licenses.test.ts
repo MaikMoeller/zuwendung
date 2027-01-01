@@ -50,11 +50,33 @@ it("keeps license and notice texts", () => {
   expect(notice).not.toContain("code");
 });
 
-it("says so when a package ships no license file and fails without a license", () => {
-  expect(packageNotice(addPackage("bare", { name: "bare", license: "MIT" }))).toContain(
-    "ships no license file",
+it("finds texts in subfolders and in comments of copied code", () => {
+  const dir = addPackage("lib", { name: "lib", license: "MIT" }, { LICENSE: "Main terms" });
+  addPackage(
+    "lib/vendor",
+    {},
+    {
+      "CopyrightNotice.txt": "Vendor terms",
+      "a.js": "/* Copyright Testperson Beta */\ncode();\n/* plain comment */",
+      "b.mjs": "// (C) 2014 Testperson Gamma\n// Provided as is\ncode();",
+    },
   );
-  expect(() => packageNotice(addPackage("unknown", { name: "unknown" }))).toThrow(
-    "unknown does not name a license",
-  );
+  addPackage("lib/node_modules/other", { name: "other" }, { LICENSE: "Other terms" });
+  const notice = packageNotice(dir);
+  for (const text of ["Main terms", "Vendor terms", "Testperson Beta", "Testperson Gamma"]) {
+    expect(notice).toContain(text);
+  }
+  expect(notice).toContain("Provided as is");
+  expect(notice).not.toContain("plain comment");
+  expect(notice).not.toContain("Other terms");
+  expect(packageNotice(dir, { embedded: false })).not.toContain("Testperson Beta");
+});
+
+it("prints the standard terms when a package ships none", () => {
+  const notice = (license?: string) =>
+    packageNotice(addPackage("bare", { name: "bare", ...(license ? { license } : {}) }));
+  expect(notice("MIT")).toContain("Permission is hereby granted");
+  expect(notice("Apache-2.0")).toContain("TERMS AND CONDITIONS FOR USE");
+  expect(() => notice("BSD-3-Clause")).toThrow("has no standard text here");
+  expect(() => notice()).toThrow("bare does not name a license");
 });

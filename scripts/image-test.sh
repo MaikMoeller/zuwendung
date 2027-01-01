@@ -9,7 +9,9 @@ start_app -e ZUWENDUNG_SETUP_CODE
 docker cp "$container:/usr/share/licenses/zuwendung" "$scratch/licenses" >/dev/null
 cmp LICENSE "$scratch/licenses/LICENSE"
 cmp NOTICE "$scratch/licenses/NOTICE"
-grep -q '^better-auth ' "$scratch/licenses/THIRD-PARTY-LICENSES.txt"
+for notice in '^better-auth ' '^vite ' '^@inlang/paraglide-js ' 'Mathias Bynens' 'Jean-loup Gailly'; do
+    grep -q "$notice" "$scratch/licenses/THIRD-PARTY-LICENSES.txt"
+done
 echo "Image carries its license texts"
 stop_app
 docker start "$container" >/dev/null
