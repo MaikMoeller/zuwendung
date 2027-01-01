@@ -11,9 +11,9 @@ import {
   writeError,
 } from "./funding.ts";
 import { FundingForm } from "./funding-form.tsx";
-import { RecordFacts } from "./funding-list.tsx";
 import { HistoryEntries } from "./history.tsx";
 import { m } from "./paraglide/messages.js";
+import { RecordFacts } from "./record-facts.tsx";
 
 const focusHeading = () => {
   flush();
@@ -226,7 +226,9 @@ export const FundingDetail = (props: {
       <Show when={entry()}>
         {(current) => (
           <section class="panel" aria-labelledby="record-notes">
-            <h2 id="record-notes">{m.notes()}</h2>
+            <h2 id="record-notes" tabindex={-1}>
+              {m.notes()}
+            </h2>
             <p class="record-text">{current().notes || m.no_notes()}</p>
           </section>
         )}
