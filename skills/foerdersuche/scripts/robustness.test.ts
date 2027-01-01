@@ -1,7 +1,7 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { type ExportFilter, listExport, loadExport } from "./export.ts";
+import { type ExportFilter, listExport } from "./export.ts";
 import { fetchPinned } from "./network.ts";
 import { checkPages } from "./pages.ts";
 import { hash } from "./result.ts";
@@ -61,14 +61,6 @@ test("a damaged state file shows the entry again", async () => {
   await writeFile(join(folder, `export-${hash(id("b"))}.sha256`), "x".repeat(64));
   const result = await listExport(makeZip([entry("a"), entry("b")]), folder, filter);
   expect(result.value?.map(({ ergebnis }) => ergebnis)).toEqual(["neu", "neu"]);
-});
-
-test("reuses a fresh download", async () => {
-  const zip = makeZip([entry("a")]);
-  await writeFile(join(folder, "export.zip"), zip);
-  expect((await loadExport(folder)).value?.equals(zip)).toBe(true);
-  await mkdir(join(folder, "leer"));
-  expect((await loadExport(folder, join(folder, "leer"))).error).toMatch(/Exportdatei/);
 });
 
 test("robots.txt groups accept every agent name", () => {

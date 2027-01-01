@@ -218,7 +218,9 @@ const cacheMs = 24 * 60 * 60 * 1000;
 export async function loadExport(folder: string, file?: string): Promise<Result<Buffer>> {
   if (file) return readExport(file);
   const cache = join(folder, "export.zip");
-  const age = Date.now() - ((await stat(cache).catch(() => null))?.mtimeMs ?? 0);
+  const info = await stat(cache).catch(() => null);
+  // File times have fractions of a millisecond, Date.now() does not.
+  const age = Date.now() - Math.floor(info?.mtimeMs ?? 0);
   if (age >= 0 && age < cacheMs) {
     const saved = await readExport(cache);
     if (saved.value && !readZip(saved.value, () => false).error) return saved;

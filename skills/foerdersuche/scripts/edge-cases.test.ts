@@ -1,4 +1,4 @@
-import { rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type ExportFilter, listExport, loadExport } from "./export.ts";
@@ -143,5 +143,29 @@ it("the daily cache expires after 24 hours with download stubbed locally", async
     expect(fake).toHaveBeenCalledTimes(1);
   } finally {
     fake.mockReset();
+  }
+});
+
+it("reuses a fresh download", async () => {
+  const zip = makeZip([entry("a")]);
+  await writeFile(join(folder, "export.zip"), zip);
+  expect((await loadExport(folder)).value?.equals(zip)).toBe(true);
+  await mkdir(join(folder, "leer"));
+  expect((await loadExport(folder, join(folder, "leer"))).error).toMatch(/Exportdatei/);
+});
+
+it("reuses a download from the same millisecond", async () => {
+  const zip = makeZip([entry("a")]);
+  const file = join(folder, "export.zip");
+  await writeFile(file, zip);
+  const now = Date.parse("2030-01-01");
+  // File times are finer than Date.now(), so the file seems to come from the future.
+  await utimes(file, (now + 0.5) / 1000, (now + 0.5) / 1000);
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  try {
+    expect((await loadExport(folder)).value?.equals(zip)).toBe(true);
+    expect(download).not.toHaveBeenCalled();
+  } finally {
+    clock.mockRestore();
   }
 });
