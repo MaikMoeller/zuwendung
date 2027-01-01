@@ -5,8 +5,8 @@ import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import { ConditionForm, ConditionList } from "./conditions.tsx";
+import { countsText } from "./counts.ts";
 import type { ProgramData } from "./load.ts";
-import { countsText } from "./summary.tsx";
 
 type Props = { work: Work; data: ProgramData };
 

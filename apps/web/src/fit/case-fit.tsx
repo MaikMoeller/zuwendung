@@ -3,7 +3,7 @@ import { For, Show } from "solid-js";
 import { Section, validLabel } from "../antrag/parts.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { countsText } from "./summary.tsx";
+import { countsText } from "./counts.ts";
 import type { Assessment, CaseFit, Condition } from "./types.ts";
 import { documentLabels, kindLabels, ratingLabels } from "./words.ts";
 

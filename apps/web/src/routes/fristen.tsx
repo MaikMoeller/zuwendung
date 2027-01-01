@@ -1,46 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import { buttonClass, PageHead, SectionHead, SelectField, StateMessage } from "@zuwendung/ui";
+import { CircleCheck } from "lucide";
 import { For, Show } from "solid-js";
-import { Section } from "../antrag/parts.tsx";
 import { Channels } from "../deadlines/channels.tsx";
+import { loadDetails } from "../deadlines/load-details.ts";
 import { loadSchedule } from "../deadlines/load-schedule.ts";
-import { filterRows, nobody } from "../deadlines/model.ts";
-import { Due, personName } from "../deadlines/people.tsx";
-import type { Row } from "../deadlines/types.ts";
+import { byUrgency, filterRows, nobody } from "../deadlines/model.ts";
+import { OpenList, TickMessages } from "../deadlines/open-list.tsx";
+import { createTicks } from "../deadlines/tick.ts";
+import { loadError } from "../frame/states.tsx";
 import { m } from "../paraglide/messages.js";
-
-const kindName: Record<Row["kind"], () => string> = {
-  antragsfrist: m.entry_application,
-  frist: m.entry_frist,
-  aufgabe: m.entry_task,
-};
-
-const ScheduleRow = (props: { row: Row; today: string }) => (
-  <li>
-    <div>
-      <Link to="/akten/$id" params={{ id: props.row.akteId }}>
-        {props.row.akteName}
-      </Link>
-      <p class="record-text">{props.row.title ?? kindName[props.row.kind]()}</p>
-      <p class="hint">
-        {kindName[props.row.kind]()} · {m.assignee()}: {personName(props.row.assignee)}
-      </p>
-    </div>
-    <Due day={props.row.due} today={props.today} />
-  </li>
-);
 
 const Deadlines = () => {
   const data = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const ticks = createTicks("offen");
   const rows = () => filterRows(data().rows, search().person);
   return (
-    <>
-      <h1>{m.schedule_title()}</h1>
-      <Section id="offen" title={m.schedule_open()}>
-        <label>
-          {m.assignee()}
-          <select
+    <div data-page>
+      <PageHead title={m.schedule_title()} />
+      <section aria-labelledby="offen">
+        <SectionHead id="offen" title={m.schedule_open()} />
+        <div class="mb-3 max-w-72">
+          <SelectField
+            label={m.assignee()}
             value={search().person ?? ""}
             onChange={(event) => {
               const person = event.currentTarget.value;
@@ -52,25 +36,55 @@ const Deadlines = () => {
             <For each={data().people} keyed={(person) => person.id}>
               {(person) => <option value={person().id}>{person().name}</option>}
             </For>
-          </select>
-        </label>
-        <p role="status">{m.schedule_count({ count: rows().length })}</p>
-        <Show when={rows().length} fallback={<p>{m.schedule_empty()}</p>}>
-          <ul class="entries">
-            <For each={rows()} keyed={(row) => `${row.kind} ${row.id}`}>
-              {(row) => <ScheduleRow row={row()} today={data().today} />}
-            </For>
-          </ul>
+          </SelectField>
+        </div>
+        <p role="status" class="mb-2 text-muted-foreground text-sm">
+          {m.schedule_count({ count: rows().length })}
+        </p>
+        <Show
+          when={rows().length}
+          fallback={
+            <StateMessage
+              icon={CircleCheck}
+              title={m.todo_empty()}
+              text={search().person ? m.schedule_filter_empty() : m.schedule_empty_text()}
+            >
+              <Show when={!search().person}>
+                <Link to="/akten" class={buttonClass()}>
+                  {m.schedule_open_cases()}
+                </Link>
+              </Show>
+            </StateMessage>
+          }
+        >
+          <OpenList
+            rows={rows()}
+            details={data().details}
+            today={data().today}
+            person
+            ticks={ticks}
+          />
         </Show>
-      </Section>
+      </section>
+      <div class="mt-3">
+        <TickMessages ticks={ticks} />
+      </div>
       <Channels status={data().status} />
-    </>
+    </div>
   );
 };
 
 export const Route = createFileRoute("/fristen")({
   component: Deadlines,
+  errorComponent: loadError(m.load_failed_schedule),
   validateSearch: (search: Record<string, unknown>): { person?: string } =>
     typeof search.person === "string" && search.person ? { person: search.person } : {},
-  loader: loadSchedule,
+  loader: async () => {
+    const schedule = await loadSchedule();
+    return {
+      ...schedule,
+      rows: byUrgency(schedule.rows),
+      details: await loadDetails(schedule.rows),
+    };
+  },
 });

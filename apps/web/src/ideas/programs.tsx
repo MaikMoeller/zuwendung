@@ -2,7 +2,7 @@ import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { countsText } from "../fit/summary.tsx";
+import { countsText } from "../fit/counts.ts";
 import { focus } from "../forms.tsx";
 import { statusLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";

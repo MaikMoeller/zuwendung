@@ -1,5 +1,15 @@
 import { expect, it } from "vitest";
-import { filterRows, isOverdue, nobody, noticeBody, sameAmount, upcoming } from "./model.ts";
+import {
+  byUrgency,
+  daysUntil,
+  filterRows,
+  isOverdue,
+  nobody,
+  noticeBody,
+  originOf,
+  sameAmount,
+  tickOf,
+} from "./model.ts";
 import type { Row } from "./types.ts";
 
 const row = (id: string, changes: Partial<Row> = {}): Row => ({
@@ -28,23 +38,43 @@ it("filters by person, also by nobody", () => {
   expect(ids("gone")).toEqual([]);
 });
 
-it("merges entries into the next dates without repeating the application date", () => {
-  const records = {
-    leads: [{ id: "l", name: "Treffer", deadline: "2027-03-01" }],
-    cases: [{ id: "a", name: "Testwiese", deadline: "2027-02-01" }],
-  };
+it("puts overdue entries first and those without a date last", () => {
   const rows = [
-    row("application", { kind: "antragsfrist", title: null }),
-    row("task", { kind: "aufgabe", due: "2027-01-15" }),
-    row("past", { due: "2026-12-01" }),
     row("undated", { kind: "aufgabe", due: null }),
+    row("application", { kind: "antragsfrist", title: null, due: "2027-02-01" }),
+    row("task", { kind: "aufgabe", due: "2027-01-15" }),
+    row("today", { due: "2027-01-01" }),
+    row("past", { due: "2026-12-01" }),
   ];
-  expect(upcoming(records, rows, "2027-01-01").map(({ day, title }) => [day, title])).toEqual([
-    ["2027-01-15", "task"],
-    ["2027-02-01", null],
-    ["2027-03-01", null],
+  expect(byUrgency(rows).map(({ id }) => id)).toEqual([
+    "past",
+    "today",
+    "task",
+    "application",
+    "undated",
   ]);
-  expect(upcoming(records, rows, "2027-01-01", 1)).toHaveLength(1);
+  expect(rows[0]?.id).toBe("undated");
+});
+
+it("counts whole days, also over the change to summer time", () => {
+  expect(daysUntil("2027-01-08", "2027-01-01")).toBe(7);
+  expect(daysUntil("2026-12-29", "2027-01-01")).toBe(-3);
+  expect(daysUntil("2027-03-29", "2027-03-27")).toBe(2);
+});
+
+it("names whose date it is and never guesses", () => {
+  const application = row("application", { kind: "antragsfrist", title: null });
+  expect(originOf(application, undefined)).toBe("giver");
+  expect(originOf(row("own"), { version: 1 })).toBe("own");
+  expect(originOf(row("duty"), { version: 1, obligationId: "o" })).toBe("giver");
+  expect(originOf(row("lost"), undefined)).toBe("unknown");
+});
+
+it("offers to tick off only what the existing call completes", () => {
+  expect(tickOf(row("own"), { version: 3 })).toEqual({ version: 3 });
+  expect(tickOf(row("duty"), { version: 3, obligationId: "o" })).toBeNull();
+  expect(tickOf(row("lost"), undefined)).toBeNull();
+  expect(tickOf(row("application", { kind: "antragsfrist" }), { version: 3 })).toBeNull();
 });
 
 const empty = { granted: "", date: "", reference: "  ", periodFrom: "", periodTo: "" };
