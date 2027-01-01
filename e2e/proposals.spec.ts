@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { headers, section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
+import { webOrigin } from "./ports.ts";
 
 /** An assistant with the right to write, it can only ever propose. */
 const assistant = async (page: Page, request: APIRequestContext) => {
@@ -11,7 +12,7 @@ const assistant = async (page: Page, request: APIRequestContext) => {
   expect(response.status()).toBe(201);
   const { token } = await response.json();
   return async (name: string, args: object) => {
-    const answer = await request.post("http://localhost:5188/mcp", {
+    const answer = await request.post(`${webOrigin}/mcp`, {
       headers: {
         authorization: `Bearer ${token}`,
         accept: "application/json, text/event-stream",

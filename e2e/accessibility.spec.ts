@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { onOverview } from "./application-steps.ts";
 import { axe } from "./axe.ts";
+import { apiOrigin, webOrigin } from "./ports.ts";
 
 const invitationPage = "/einladung";
 const club = "Sternwiesenrunde";
@@ -45,7 +47,7 @@ const passwordSignIn = async (guest: Page, entry: ReturnType<typeof person>) => 
   await guest.getByLabel("E-Mail-Adresse").fill(entry.email);
   await guest.getByLabel("Passwort", { exact: true }).fill(entry.password);
   await guest.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+  await onOverview(guest, club);
 };
 
 const authenticator = {
@@ -68,7 +70,7 @@ const passkeySignIn = async (guest: Page) => {
   await expect(guest.getByText("Passkey gespeichert.")).toBeVisible();
   await signOut(guest);
   await guest.getByRole("button", { name: "Mit Passkey anmelden" }).click();
-  await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+  await onOverview(guest, club);
 };
 
 test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
@@ -77,7 +79,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
   browser,
   request,
 }) => {
-  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  expect((await request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   const other = await browser.newContext({ locale: "de" });
   try {
     const guest = await other.newPage();
@@ -88,11 +90,11 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
       await page.getByLabel("Einrichtungscode").fill(process.env.ZUWENDUNG_E2E_SETUP ?? "");
       await fillCredentials(page, owner);
       await page.getByRole("button", { name: "Verein einrichten" }).click();
-      await expect(page.getByRole("heading", { name: club })).toBeVisible();
+      await onOverview(page, club);
       await page.goto("/");
       await axe(page);
       const closed = await request.post("/api/auth/sign-up/email", {
-        headers: { origin: "http://localhost:5188" },
+        headers: { origin: webOrigin },
         data: first,
       });
       expect(closed.status()).toBe(403);
@@ -103,7 +105,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
     });
     const rejectInvitation = async (hash: string) => {
       const response = await request.post("/api/invitations/accept", {
-        headers: { origin: "http://localhost:5188" },
+        headers: { origin: webOrigin },
         data: { ...person("Testperson Delta", "delta"), token: hash.slice(1) },
       });
       expect(response.status()).toBe(410);
@@ -121,7 +123,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
         );
         await guest.getByRole("button", { name: "Einladung annehmen" }).click();
         expect((await loggedIn).status()).toBe(200);
-        await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+        await onOverview(guest, club);
         if (member === first)
           await test.step("Mit Passwort anmelden", () => passwordSignIn(guest, member));
         else await test.step("Mit Passkey anmelden", () => passkeySignIn(guest));
@@ -135,7 +137,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
         await expect(page.getByText(member.name, { exact: true })).toBeVisible();
       const expired = await issue(page);
       await axe(page);
-      const clock = await request.post("http://127.0.0.1:28210/__e2e/expire-invitations");
+      const clock = await request.post(`${apiOrigin}/__e2e/expire-invitations`);
       expect(clock.status()).toBe(204);
       await guest.goto(invitationPage + expired);
       await expect(guest.getByRole("alert")).toContainText("abgelaufen");
@@ -188,7 +190,7 @@ const login = async (page: Page) => {
   await page.getByLabel("E-Mail-Adresse").fill("wiese@example.invalid");
   await page.getByLabel("Passwort", { exact: true }).fill(randomBytes(20).toString("base64"));
   await page.getByRole("button", { name: "Verein einrichten" }).click();
-  await expect(page.getByRole("heading", { name: fundingClub })).toBeVisible();
+  await onOverview(page, fundingClub);
 };
 
 const fields = async (page: Page, name: string) => {
@@ -202,7 +204,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   page,
   request,
 }) => {
-  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  expect((await request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   await page.goto("/treffer");
   await expect(page).toHaveURL(/\/anmelden$/);
   await expect(page.getByRole("link", { name: "Verein einrichten" })).toBeVisible();
@@ -229,6 +231,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/ideen/keine-idee",
       "/foerdergeber",
       "/foerdergeber/kein-geber",
+      "/mehr",
       "/intern",
     ]) {
       await anonymous.goto(path);
@@ -240,6 +243,11 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
 
   await test.step("Leere Zahlungsseite", async () => {
     await page.goto("/zahlungen");
+    await axe(page);
+  });
+
+  await test.step("Weitere Bereiche", async () => {
+    await page.goto("/mehr");
     await axe(page);
   });
 
@@ -417,9 +425,10 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     ).toBeVisible();
     const detail = page.url();
     await page.goto("/");
+    // Already submitted, so its date stays in view with the case and is nothing left to do.
     await expect(
-      page.getByRole("region", { name: "Nächste Fristen" }).getByRole("link", { name: manualName }),
-    ).toBeVisible();
+      page.getByRole("region", { name: "Laufende Akten" }).getByRole("link", { name: manualName }),
+    ).toContainText("31.12.2099");
     await axe(page);
     await page.goto(detail);
     await actions(page, "Als bewilligt markieren").click();
@@ -451,7 +460,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
 });
 
 test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context, request }) => {
-  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  expect((await request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   await page.goto("/zugaenge");
   await expect(page).toHaveURL(/\/anmelden$/);
   await login(page);
@@ -466,7 +475,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await expect(tokenField).toBeFocused();
   const token = await tokenField.inputValue();
   const endpoint = await page.getByLabel("Adresse des MCP-Endpunkts").inputValue();
-  expect(endpoint).toBe("http://localhost:5188/mcp");
+  expect(endpoint).toBe(`${webOrigin}/mcp`);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Token kopieren" }).click();
   await expect(page.getByText("Token kopiert.")).toBeVisible();

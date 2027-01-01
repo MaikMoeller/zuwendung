@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 export const axe = async (page: Page) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const before = page.viewportSize();
   for (const [width, height] of [
     [1280, 900],
     [390, 844],
@@ -19,4 +20,6 @@ export const axe = async (page: Page) => {
       );
     }
   }
+  // The navigation differs per width, so the steps after this go on where they were.
+  if (before) await page.setViewportSize(before);
 };

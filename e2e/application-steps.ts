@@ -1,11 +1,17 @@
 import { randomBytes } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { apiOrigin, webOrigin } from "./ports.ts";
 
-const api = "http://127.0.0.1:28210";
-export const headers = { origin: "http://localhost:5188" };
+export const headers = { origin: webOrigin };
+
+/** The first page after signing in, which names the club below its heading */
+export const onOverview = async (page: Page, club: string) => {
+  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+  await expect(page.getByText(club, { exact: false })).toBeVisible();
+};
 
 export const setUp = async (page: Page) => {
-  expect((await page.request.post(`${api}/__e2e/reset`)).status()).toBe(204);
+  expect((await page.request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   await page.goto("/einrichtung");
   await page.getByLabel("Name des Vereins").fill("Testverein Wiesenkreis");
   await page.getByLabel("Einrichtungscode").fill(process.env.ZUWENDUNG_E2E_SETUP ?? "");
@@ -13,7 +19,7 @@ export const setUp = async (page: Page) => {
   await page.getByLabel("E-Mail-Adresse").fill("alpha@example.invalid");
   await page.getByLabel("Passwort", { exact: true }).fill(randomBytes(20).toString("base64"));
   await page.getByRole("button", { name: "Verein einrichten" }).click();
-  await expect(page.getByRole("heading", { name: "Testverein Wiesenkreis" })).toBeVisible();
+  await onOverview(page, "Testverein Wiesenkreis");
 };
 
 export const createCase = async (page: Page, name: string) => {
@@ -105,6 +111,6 @@ export const send = async (page: Page) => {
 };
 
 export const mails = async (page: Page) =>
-  (await (await page.request.get(`${api}/__e2e/mails`)).json()).recipients as string[];
+  (await (await page.request.get(`${apiOrigin}/__e2e/mails`)).json()).recipients as string[];
 
 export const pdf = (note: string) => Buffer.from(`%PDF-1.4\n% ${note}\nstartxref\n0\n%%EOF\n`);

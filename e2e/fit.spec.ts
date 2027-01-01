@@ -82,7 +82,7 @@ const mergeGiver = async (page: Page) => {
 };
 
 const fillProfile = async (page: Page) => {
-  await nav(page, "Verein").click();
+  await nav(page, "Vereinsdaten").click();
   const purposes = section(page, "Satzungszwecke");
   await expect(purposes.getByText("Noch nichts eingetragen.")).toBeVisible();
   const text = purposes.getByRole("textbox", { name: "Text zu Satzungszwecke" });
@@ -272,7 +272,8 @@ test("Verein, Ideen, Passung, Priorität und Fördergeber pflegen", async ({ pag
   });
   await test.step("Trefferliste", async () => {
     await nav(page, "Treffer").click();
-    await expect(page.getByText("Priorität: hoch")).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Priorität" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "hoch", exact: true })).toBeVisible();
     await check(page);
   });
   await test.step("Fördergeber", () => maintainGiver(page));

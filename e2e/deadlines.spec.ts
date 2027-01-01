@@ -77,9 +77,11 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   await add(page, "aufgabe", task, "");
 
   await page.goto("/");
-  const next = section(page, "Nächste Fristen");
+  const next = section(page, "Zu erledigen");
   await expect(next.getByText(report)).toBeVisible();
-  await expect(next.getByRole("link", { name: caseName })).toBeVisible();
+  await expect(
+    next.getByRole("link", { name: new RegExp(`${report}.*${caseName}`) }),
+  ).toBeVisible();
   await axe(page);
 
   await page.goto(`/akten/${id}`);
@@ -87,8 +89,9 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   await expect(entries(page).getByText("Abgelaufen am", { exact: false })).toBeVisible();
   await axe(page);
   await page.goto("/");
-  await expect(next).toBeVisible();
-  await expect(next.getByText(report)).toHaveCount(0);
+  // Overdue entries used to vanish here. They come first, until someone takes care of them.
+  await expect(next.getByRole("listitem").first()).toContainText(report);
+  await expect(next.getByText("Seit 01.04.2020 überfällig")).toBeVisible();
 
   await page.getByRole("navigation").getByRole("link", { name: "Fristen" }).click();
   const open = section(page, "Offene Fristen und Aufgaben");
