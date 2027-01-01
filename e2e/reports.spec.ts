@@ -1,5 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
-import { approve, chooseWay, headers, pdf, press, section, setUp } from "./application-steps.ts";
+import {
+  addText,
+  approve,
+  chooseWay,
+  headers,
+  openPoints,
+  pdf,
+  press,
+  section,
+  setUp,
+} from "./application-steps.ts";
 import { axe } from "./axe.ts";
 
 const caseName = "Sommerwerkstatt";
@@ -128,14 +138,17 @@ const allocate = async (page: Page) => {
 
 const approveReport = async (page: Page) => {
   await page.getByRole("link", { name: `Bericht zu ${duty}` }).click();
-  await expect(page.getByRole("heading", { level: 1, name: `Bericht: ${duty}` })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bericht", exact: true })).toBeVisible();
+  await expect(page.getByText(`${duty} · ${caseName}`)).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Abschnitte" })
+      .getByRole("link", { name: /^Berichtszeitraum/ }),
+  ).toContainText("Unklar");
   await chooseWay(page, "post");
-  const texts = section(page, "Texte des Berichts").getByRole("form", { name: "Neuer Text" });
-  await texts.getByLabel("Überschrift").fill("Verlauf");
-  await texts.getByRole("textbox", { name: "Text", exact: true }).fill("Alles hat stattgefunden.");
-  await texts.getByRole("button", { name: "Text hinzufügen" }).click();
-  await expect(page.getByRole("form", { name: "Verlauf", exact: true })).toBeVisible();
-  await expect(section(page, "Offene Punkte").getByRole("link")).toHaveCount(0);
+  await addText(page, "Verlauf", "Alles hat stattgefunden.", "Texte des Berichts");
+  await expect(openPoints(page)).toContainText("Es gibt keine offenen Punkte.");
+  await expect(openPoints(page).getByRole("link")).toHaveCount(0);
   await approve(page);
   await axe(page);
 };

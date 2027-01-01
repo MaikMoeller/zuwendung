@@ -1,17 +1,17 @@
 import {
-  Button,
   controlClass,
   fieldGridClass,
   formClass,
   hintClass,
   labelClass,
+  SaveButton,
   typedTextClass,
 } from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import { type App, createChange } from "../antrag/action.ts";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
-import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { Messages, Section } from "../antrag/parts.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { deviationName } from "./describe.ts";
@@ -74,9 +74,7 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
             { label: m.period_to(), field: to, stored: () => label(stored.to()) },
           ]}
         />
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.period_save()}
-        </Button>
+        <SaveButton label={m.period_save()} busyLabel={m.saving()} busy={action.busy()} />
         <Messages action={action} />
       </form>
     </Section>
@@ -117,9 +115,12 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
           />
         </label>
         <FormState focusId={id()} entries={[{ label: m.explanation(), field, stored }]} />
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.explanation_save()}
-        </Button>
+        <SaveButton
+          variant="outline"
+          label={m.explanation_save()}
+          busyLabel={m.saving()}
+          busy={action.busy()}
+        />
         <Messages action={action} />
       </form>
     </li>

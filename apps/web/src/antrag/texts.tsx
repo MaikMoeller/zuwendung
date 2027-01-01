@@ -1,11 +1,21 @@
-import { actionsClass, Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  errorClass,
+  formClass,
+  hintClass,
+  labelClass,
+  SaveButton,
+} from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
 import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
-import { type App, createChange } from "./action.ts";
+import { type App, type Change, createChange } from "./action.ts";
 import { createField, createForm, sameTrimmed } from "./field.ts";
-import { FormState } from "./form-state.tsx";
+import { FormActions, FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { ApplicationText, Draft } from "./types.ts";
 
@@ -89,7 +99,7 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.text.set(event.currentTarget.value)}
         />
       </label>
-      <p class={limit() && count() > limit() ? "error" : "hint"} id={`${props.id}-count`}>
+      <p class={limit() && count() > limit() ? errorClass : hintClass} id={`${props.id}-count`}>
         {limit()
           ? m.characters_of({ count: count(), limit: limit() })
           : m.characters({ count: count() })}
@@ -159,9 +169,12 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
       <form class={formClass} onSubmit={save} aria-labelledby={headingId()}>
         <TextFields id={headingId()} form={form} locked={removing()} />
         <div class={actionsClass}>
-          <Button type="submit" aria-disabled={busyState(action)}>
-            {m.text_save()}
-          </Button>
+          <SaveButton
+            variant="outline"
+            label={m.text_save()}
+            busyLabel={m.saving()}
+            busy={action.busy()}
+          />
           <Button
             id={`${headingId()}-up`}
             aria-disabled={action.busy() || props.index === 0 ? "true" : "false"}
@@ -186,13 +199,19 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
   );
 };
 
-const NewText = (props: { app: App }) => {
-  const action = createChange(props.app);
+const NewText = (props: { app: App; action: Change; close: () => void }) => {
   const form = createTextForm(props.app, () => undefined);
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
     const values = form.values();
-    await action.change("/texte", "PUT", body(values), { settle: () => form.settle(values) });
+    const settle = () => form.settle(values);
+    const added = await props.action.change("/texte", "PUT", body(values), { settle });
+    // What was typed while saving stays in the form.
+    if (added && !form.dirty()) props.close();
+  };
+  const cancel = () => {
+    form.discard();
+    props.close();
   };
   return (
     <>
@@ -201,31 +220,34 @@ const NewText = (props: { app: App }) => {
       </h3>
       <form class={formClass} onSubmit={add} aria-labelledby="text-new">
         <TextFields id="text-new" form={form} />
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.text_add()}
-        </Button>
-        <Messages action={action} />
+        <FormActions label={m.text_add()} action={props.action} cancel={cancel} />
       </form>
     </>
   );
 };
 
-export const TextsSection = (props: { app: App; draft: Pick<Draft, "texts"> }) => (
-  <Section id="texte" title={props.app.words.texts()}>
-    <Show when={props.draft.texts.length}>
-      <ol class="grid grid-cols-1">
-        <For each={props.draft.texts} keyed={(text) => text.id}>
-          {(text, index) => (
-            <TextEntry
-              app={props.app}
-              text={text()}
-              index={index()}
-              total={props.draft.texts.length}
-            />
-          )}
-        </For>
-      </ol>
-    </Show>
-    <NewText app={props.app} />
-  </Section>
-);
+export const TextsSection = (props: { app: App; draft: Pick<Draft, "texts"> }) => {
+  const adding = createChange(props.app);
+  return (
+    <Section id="texte" title={props.app.words.texts()}>
+      <Show when={props.draft.texts.length}>
+        <ol class="grid grid-cols-1">
+          <For each={props.draft.texts} keyed={(text) => text.id}>
+            {(text, index) => (
+              <TextEntry
+                app={props.app}
+                text={text()}
+                index={index()}
+                total={props.draft.texts.length}
+              />
+            )}
+          </For>
+        </ol>
+      </Show>
+      <OpenForm id="text-add" label={m.text_add()}>
+        {(close) => <NewText app={props.app} action={adding} close={close} />}
+      </OpenForm>
+      <Messages action={adding} />
+    </Section>
+  );
+};

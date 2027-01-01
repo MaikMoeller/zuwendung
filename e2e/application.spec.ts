@@ -2,10 +2,13 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   addText,
   approve,
+  backToCase,
   chooseWay,
   createCase,
   mails,
   openApplication,
+  openPart,
+  openPoints,
   pdf,
   press,
   section,
@@ -18,17 +21,26 @@ import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 
 const writeCosts = async (page: Page) => {
+  await openPart(page, "Kosten und Finanzierung");
   const costs = section(page, "Kosten und Finanzierung");
+  const add = costs.getByRole("button", { name: "Position hinzufügen" });
   for (const [number, kind, label] of [
     [1, "ausgabe", "Material"],
     [2, "foerderung", "Zuschuss"],
   ] as const) {
-    await costs.getByRole("button", { name: "Position hinzufügen" }).click();
-    const row = costs.getByRole("group", { name: `Position ${number}` });
+    await add.click();
+    const row = costs.getByRole("group", { name: "Neue Position" });
     await expect(row.getByRole("combobox", { name: "Art" })).toBeFocused();
     await row.getByRole("combobox", { name: "Art" }).selectOption(kind);
     await row.getByLabel("Bezeichnung").fill(label);
     await row.getByLabel("Betrag (Euro)").fill("1.234,56");
+    await add.click();
+    await expect(costs.getByRole("status")).toHaveText("Gespeichert.");
+    await expect(row).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await expect(
+      costs.getByRole("group", { name: `Position ${number}` }).getByLabel("Bezeichnung"),
+    ).toHaveValue(label);
   }
   await expect(costs.getByText("Ausgeglichen.", { exact: true })).toBeVisible();
   await press(costs.getByRole("button", { name: "Kostenplan speichern" }));
@@ -68,12 +80,17 @@ const uploadDocument = async (page: Page) => {
 };
 
 const attach = async (page: Page) => {
+  await openPart(page, "Anlagen");
   const files = section(page, "Anlagen");
+  const add = files.getByRole("button", { name: "Anlage hinzufügen" });
+  await add.click();
   await files
     .getByRole("combobox", { name: "Aus den Vereinsunterlagen" })
     .selectOption({ index: 1 });
-  await press(files.getByRole("button", { name: "Unterlage anhängen" }));
+  await files.getByRole("button", { name: "Unterlage anhängen" }).click();
   await expect(files.getByRole("link", { name: "bescheid.pdf" })).toBeVisible();
+  await expect(add).toBeFocused();
+  await add.click();
   await files.getByLabel("Datei").setInputFiles({
     name: "plan.pdf",
     mimeType: "application/pdf",
@@ -88,12 +105,14 @@ const attach = async (page: Page) => {
 };
 
 const answerQuestion = async (page: Page) => {
+  await openPart(page, "Fragen");
   const questions = section(page, "Fragen");
+  const add = questions.getByRole("button", { name: "Neue Frage" });
+  await add.click();
   await questions.getByLabel("Neue Frage").fill("Wie viele Plätze gibt es?");
-  await press(questions.getByRole("button", { name: "Frage festhalten" }));
-  await expect(
-    section(page, "Offene Punkte und Hinweise").getByRole("link", { name: /^Offene Frage/ }),
-  ).toBeVisible();
+  await questions.getByRole("button", { name: "Frage festhalten" }).click();
+  await expect(openPoints(page).getByRole("link", { name: /^Offene Frage/ })).toBeVisible();
+  await expect(add).toBeFocused();
   await questions.getByRole("textbox", { name: "Antwort", exact: true }).fill("Zwölf.");
   await questions.getByRole("button", { name: "Als beantwortet speichern" }).click();
   await expect(questions.getByText("Beantwortet", { exact: true })).toBeVisible();
@@ -113,7 +132,9 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
     await addText(page, "Ablauf", "Drei Nachmittage.");
     const flow = page.getByRole("form", { name: "Ablauf" });
     await flow.getByRole("button", { name: "Nach oben" }).click();
-    await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText("Ablauf");
+    await expect(
+      section(page, "Antragstexte").getByRole("heading", { level: 3 }).first(),
+    ).toHaveText("Ablauf");
     await expect(flow.getByRole("button", { name: "Nach oben" })).toBeFocused();
     await writeCosts(page);
     await answerQuestion(page);
@@ -123,12 +144,14 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
 
   await test.step("Freigeben, ändern und gesperrtes Senden", async () => {
     await approve(page);
+    await openPart(page, "Antragstexte");
     const goal = page.getByRole("form", { name: "Ziel" });
     await goal
       .getByRole("textbox", { name: "Text", exact: true })
       .fill("Wir bauen zwölf Nistkästen.");
     await press(goal.getByRole("button", { name: "Text speichern" }));
     await expect(goal.getByRole("status")).toContainText("Die Freigabe ist erloschen.");
+    await openPart(page, "Prüfen und freigeben");
     const button = section(page, "Versand").getByRole("button", { name: "Antrag senden" });
     await expect(button).toHaveAttribute("aria-disabled", "true");
     // The button is only marked as unavailable, so a press must do nothing.
@@ -150,7 +173,7 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
   });
 
   await test.step("Akte nach dem Einreichen", async () => {
-    await page.getByRole("link", { name: "Zurück zur Akte" }).click();
+    await backToCase(page, "Sommerwerkstatt").click();
     await expect(page.getByRole("button", { name: "Als bewilligt markieren" })).toBeVisible();
     await expect(page.getByText("E-Mail gesendet")).toBeVisible();
     await expect(page.getByText("Antrag freigegeben").first()).toBeVisible();

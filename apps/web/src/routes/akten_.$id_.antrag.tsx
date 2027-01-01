@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/solid-router";
 import { For } from "solid-js";
 import { loadApplication } from "../antrag/load.ts";
 import { ApplicationPage } from "../antrag/page.tsx";
+import { oncePerVisit } from "../frame/tab-state.ts";
 
 const Application = () => {
   const data = Route.useLoaderData();
@@ -15,4 +16,5 @@ export const Route = createFileRoute("/akten_/$id_/antrag")({
   // The page reloads itself. The router only loads when someone opens it, never behind typed text.
   staleTime: Number.POSITIVE_INFINITY,
   gcTime: 0,
+  shouldReload: oncePerVisit,
 });

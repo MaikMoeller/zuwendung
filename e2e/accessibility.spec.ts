@@ -381,7 +381,14 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     const record = new URL(page.url()).pathname.split("/").at(-1);
     await page.goto(`/akten/${record}/antrag`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await axe(page);
+    for (const part of await page
+      .getByRole("navigation", { name: "Abschnitte" })
+      .getByRole("link")
+      .all()) {
+      await part.click();
+      await expect(part).toHaveAttribute("aria-current", "page");
+      await axe(page);
+    }
     await page.goto("/vereinsunterlagen");
     await expect(page.getByRole("heading", { name: "Vereinsunterlagen", level: 1 })).toBeVisible();
     await axe(page);

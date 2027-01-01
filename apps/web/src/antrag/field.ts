@@ -74,6 +74,7 @@ export const createForm = <K extends string>(fields: Record<K, Field<string>>) =
     discard: () => {
       for (const [, field] of entries) field.discard();
     },
+    dirty: () => entries.some(([, field]) => field.dirty()),
     conflict: () => entries.some(([, field]) => field.conflict()),
   };
 };
@@ -109,6 +110,8 @@ export const createInputs = () => {
       state.unsaved = new Set(dirty.map(({ input }) => input));
     },
     left,
+    /** The names of what is typed but not saved yet, so it can be found in another part */
+    unsavedLabels: () => shown().flatMap(({ label, input }) => (input.dirty() ? [label] : [])),
     unsaved: () => shown().some(({ input }) => input.dirty()) || left().length > 0,
     discardLeft,
     discard: () => {

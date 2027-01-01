@@ -72,7 +72,7 @@ const describers = {
   }),
   allocation_unconfirmed: () => ({ href: caseHref, label: m.point_allocation_unconfirmed() }),
   deviation_unexplained: ({ key }, report) => ({
-    href: "#erklaerungen",
+    href: `#deviation-${key}`,
     label: m.point_deviation({ name: deviationName(key, report) }),
   }),
 } satisfies Describers;

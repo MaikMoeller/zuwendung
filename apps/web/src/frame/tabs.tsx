@@ -12,16 +12,10 @@ export type Tab = {
   content: () => Element;
 };
 
-/**
- * Parts of one page, each with its own address. All of them stay in the document, so typed input
- * survives the change, and each is built only once. A target in the address opens the part it is in.
- */
-export const Tabs = (props: { tabs: readonly Tab[] }) => {
+/** Opens the part that hides the target in the address, and then moves the focus to the target. */
+export const openTargets = (search: (key: string) => object) => {
   const location = useRouterState({ select: (state) => state.location });
   const navigate = useNavigate();
-  const keys = () => props.tabs.map(({ key }) => key);
-  const active = () => activeTab(keys(), location().search);
-  const search = (key: string) => ({ bereich: key === keys()[0] ? undefined : key }) as never;
   createEffect(
     () => location().hash && { hash: location().hash, visit: location().state },
     (target) => {
@@ -31,13 +25,25 @@ export const Tabs = (props: { tabs: readonly Tab[] }) => {
       if (!tab) return;
       void navigate({
         to: ".",
-        search: search(tab),
+        search: search(tab) as never,
         hash: target.hash,
         replace: true,
         resetScroll: false,
       }).then(() => element?.focus());
     },
   );
+};
+
+/**
+ * Parts of one page, each with its own address. All of them stay in the document, so typed input
+ * survives the change, and each is built only once. A target in the address opens the part it is in.
+ */
+export const Tabs = (props: { tabs: readonly Tab[] }) => {
+  const location = useRouterState({ select: (state) => state.location });
+  const keys = () => props.tabs.map(({ key }) => key);
+  const active = () => activeTab(keys(), location().search);
+  const search = (key: string) => ({ bereich: key === keys()[0] ? undefined : key }) as never;
+  openTargets(search);
   return (
     <>
       <nav aria-label={m.tabs_label()} class="mt-6 overflow-x-auto border-border border-b">
