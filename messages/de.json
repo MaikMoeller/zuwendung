@@ -1083,6 +1083,7 @@
   "due_tomorrow": "morgen",
   "due_in_days": "in {count} Tagen",
   "due_none": "Ohne Datum",
+  "due_unknown": "Datum unklar",
   "row_deadline": "Frist {date}",
   "row_deadline_expired": "Frist abgelaufen am {date}",
   "row_deadline_ongoing": "Laufend möglich",

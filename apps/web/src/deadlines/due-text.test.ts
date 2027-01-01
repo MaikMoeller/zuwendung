@@ -27,3 +27,9 @@ it("writes the year of far dates", () => {
 it("does not invent a date", () => {
   expect(text(null)).toBe("Ohne Datum");
 });
+
+it("a missing date is only fine for an own entry, otherwise it is unknown", () => {
+  expect(dueText(null, "own", "2027-01-01").lead).toBe("Ohne Datum");
+  expect(dueText(null, "giver", "2027-01-01").lead).toBe("Datum unklar");
+  expect(dueText(null, "unknown", "2027-01-01").lead).toBe("Datum unklar");
+});

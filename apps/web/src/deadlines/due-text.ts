@@ -20,7 +20,8 @@ const shortDate = (day: string) =>
 
 /** Whose date it is, when it is and how long that takes */
 export const dueText = (due: string | null, origin: Origin, today: string) => {
-  if (!due) return { overdue: false, lead: m.due_none(), rest: "" };
+  if (!due)
+    return { overdue: false, lead: origin === "own" ? m.due_none() : m.due_unknown(), rest: "" };
   const days = daysUntil(due, today);
   const date = Math.abs(days) <= near ? shortDate(due) : dateLabel(due);
   if (days < 0)
