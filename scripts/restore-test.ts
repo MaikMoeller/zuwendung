@@ -50,9 +50,9 @@ const signIn = async (credentials: Credentials) => {
   return cookie;
 };
 
-const createHit = async (cookie: string, name: string) => {
+const createHit = async (cookie: string, details: { name: string; sourceUrl?: string }) => {
   const { row } = (await (
-    await api("/treffer", 201, { ...funding, name }, cookie)
+    await api("/treffer", 201, { ...funding, ...details }, cookie)
   ).json()) as RecordResult;
   return row.id;
 };
@@ -75,7 +75,7 @@ const seed = async () => {
     code: process.env.ZUWENDUNG_SETUP_CODE,
   });
   const cookie = await signIn(credentials);
-  const hitId = await createHit(cookie, "Testprogramm vor der Sicherung");
+  const hitId = await createHit(cookie, { name: "Testprogramm vor der Sicherung" });
   const { row } = (await (
     await api(
       "/akten",
@@ -102,7 +102,10 @@ const afterBackup = async (phase: "later" | "verify") => {
   const state = (await Bun.file(stateFile).json()) as State;
   const cookie = await signIn(state.credentials);
   if (phase === "later") {
-    const id = await createHit(cookie, "Testprogramm nach der Sicherung");
+    const id = await createHit(cookie, {
+      name: "Testprogramm nach der Sicherung",
+      sourceUrl: "https://example.invalid/zweite-foerderung",
+    });
     await api(`/treffer/${id}`, 200, undefined, cookie);
     await Bun.write(laterFile, JSON.stringify(id));
     return;
