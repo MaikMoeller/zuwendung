@@ -19,18 +19,20 @@ import { timestampLabel } from "../funding.ts";
 import { kindLabels } from "../granted/labels.ts";
 import type { ObligationKind } from "../granted/types.ts";
 import { m } from "../paraglide/messages.js";
+import { type Close, Editable, noticeOf } from "./editing.tsx";
 import { Area, Input, Select } from "./fields.tsx";
 import { createTracked } from "./tracked.ts";
 import type { ExpectedDuty } from "./types.ts";
 
 type Props = { work: Work; duty: ExpectedDuty; action: WorkAction };
+type FormProps = Omit<Props, "action"> & { close: Close };
 
 const heading = (duty: ExpectedDuty) => `abgleich-${duty.id}`;
 const path = (duty: ExpectedDuty, verb: string) =>
   `/erwartete-pflichten/${encodeURIComponent(duty.id)}/${verb}`;
 
 /** Date and source come from the notice and start empty, the rest starts as announced. */
-const createAdopt = (props: Props) => {
+const createAdopt = (props: FormProps) => {
   const duty = () => props.duty;
   const name = untrack(() => `${m.matching_title()}: ${duty().title}`);
   return createTracked(props.work, name, {
@@ -72,7 +74,8 @@ const Changes = (props: { fields: ReturnType<typeof createAdopt>["fields"] }) =>
   </>
 );
 
-const Adopt = (props: Props) => {
+const Adopt = (props: FormProps) => {
+  const action = createWorkAction(props.work);
   const form = createAdopt(props);
   const f = form.fields;
   const [changing, setChanging] = createSignal(false);
@@ -87,14 +90,13 @@ const Adopt = (props: Props) => {
     const { receipts, due, ...fields } = sent;
     const { version } = props.duty;
     const body = { ...fields, due: due || null, includeReceipts: receipts === "ja", version };
-    const target = heading(props.duty);
     const options = {
       conflict: form.conflict,
       settle: () => form.settle(sent),
       errors: { duplicate: m.matching_duplicate },
     };
-    if (await props.action.send(path(props.duty, "uebernehmen"), "POST", body, options))
-      focus(target);
+    if (await action.send(path(props.duty, "uebernehmen"), "POST", body, options))
+      props.close(noticeOf(action));
   };
   const label = () =>
     changing()
@@ -113,18 +115,28 @@ const Adopt = (props: Props) => {
       </Show>
       <FormState focusId={heading(props.duty)} entries={form.states()} />
       <div class={actionsClass}>
-        <Button type="submit" aria-disabled={busyState(props.action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {label()}
         </Button>
         <Button aria-expanded={changing() ? "true" : "false"} onClick={toggle}>
           {m.matching_change({ name: props.duty.title })}
         </Button>
+        <Button
+          onClick={() => {
+            form.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
       </div>
+      <Messages action={action} />
     </form>
   );
 };
 
-const Discard = (props: Props) => {
+const Discard = (props: FormProps) => {
+  const action = createWorkAction(props.work);
   const form = createTracked(
     props.work,
     untrack(() => `${m.matching_title()}: ${props.duty.title}`),
@@ -133,11 +145,10 @@ const Discard = (props: Props) => {
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
-    const target = heading(props.duty);
     const options = { settle: () => form.settle(sent) };
     const body = { ...sent, version: props.duty.version };
-    if (await props.action.send(path(props.duty, "verwerfen"), "POST", body, options))
-      focus(target);
+    if (await action.send(path(props.duty, "verwerfen"), "POST", body, options))
+      props.close(noticeOf(action));
   };
   return (
     <form
@@ -153,9 +164,20 @@ const Discard = (props: Props) => {
         rows={2}
       />
       <FormState focusId={heading(props.duty)} entries={form.states()} />
-      <Button type="submit" aria-disabled={busyState(props.action)}>
-        {m.matching_discard({ name: props.duty.title })}
-      </Button>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
+          {m.matching_discard({ name: props.duty.title })}
+        </Button>
+        <Button
+          onClick={() => {
+            form.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
+      </div>
+      <Messages action={action} />
     </form>
   );
 };
@@ -193,9 +215,15 @@ const Decided = (props: Props & { match: NonNullable<ExpectedDuty["match"]> }) =
         }
       >
         <p class={typedTextClass}>{props.match.reason}</p>
-        <Button aria-disabled={busyState(props.action)} onClick={() => void reopen()}>
-          {m.matching_reopen({ name: props.duty.title })}
-        </Button>
+        <div class={actionsClass}>
+          <Button
+            aria-label={m.matching_reopen({ name: props.duty.title })}
+            aria-disabled={busyState(props.action)}
+            onClick={() => void reopen()}
+          >
+            {m.reopen_action()}
+          </Button>
+        </div>
       </Show>
     </>
   );
@@ -236,8 +264,22 @@ const Item = (props: Props & { trefferId: string | null }) => (
             </p>
           }
         >
-          <Adopt work={props.work} duty={props.duty} action={props.action} />
-          <Discard work={props.work} duty={props.duty} action={props.action} />
+          <Editable
+            headingId={heading(props.duty)}
+            action={props.action}
+            forms={[
+              {
+                label: m.adopt_action(),
+                name: m.matching_adopt({ name: props.duty.title }),
+                children: (close) => <Adopt work={props.work} duty={props.duty} close={close} />,
+              },
+              {
+                label: m.discard_action(),
+                name: m.matching_discard({ name: props.duty.title }),
+                children: (close) => <Discard work={props.work} duty={props.duty} close={close} />,
+              },
+            ]}
+          />
         </Show>
       }
     >

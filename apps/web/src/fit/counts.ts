@@ -1,9 +1,19 @@
 import { m } from "../paraglide/messages.js";
-import type { Counts } from "./types.ts";
+import type { Condition, Counts } from "./types.ts";
 
 /** Whether any condition counts. Suggestions are not a check. */
 export const isChecked = ({ erfuellt, unklar, ausschluss }: Counts) =>
   erfuellt + unklar + ausschluss > 0;
+
+/** What needs attention comes first: exclusions, then what is unclear, then what is met. */
+export const conditionRank = (condition: Condition, ideaId: string | null) => {
+  if (condition.state === "vorschlag") return 1;
+  const subject = condition.kind === "verein" ? null : ideaId;
+  const rating = condition.assessments.find(
+    (entry) => entry.state === "bestaetigt" && entry.ideaId === subject,
+  )?.rating;
+  return { nicht_erfuellt: 0, unklar: 1, erfuellt: 2 }[rating ?? "unklar"];
+};
 
 export const counted = (
   count: number,

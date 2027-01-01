@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { countsText } from "./counts.ts";
+import { conditionRank, countsText } from "./counts.ts";
+import type { Condition } from "./types.ts";
 
 const none = { erfuellt: 0, unklar: 0, ausschluss: 0, vorschlaege: 0 };
 
@@ -15,4 +16,32 @@ it("does not show zeros as a result if there are only suggestions", () => {
   expect(countsText({ ...none, unklar: 1, vorschlaege: 2 })).toMatch(
     /unklar.* Offene Vorschläge: 2$/,
   );
+});
+
+it("puts exclusions and open conditions before what is met", () => {
+  const entry = {
+    id: "1",
+    version: 1,
+    conditionVersion: 1,
+    subjectVersion: 1,
+    reason: "",
+    authorName: "",
+    accessName: null,
+    assessedAt: 1,
+    changedSince: false,
+    state: "bestaetigt" as const,
+  };
+  const condition = (kind: "verein" | "projekt", ...assessments: Condition["assessments"]) => ({
+    ...{ id: "a", text: "", source: "", accessName: null, version: 1, contentVersion: 1 },
+    ...{ kind, state: "bestaetigt" as const, assessments },
+  });
+  const met = { ...entry, ideaId: "idee", rating: "erfuellt" as const };
+  const unmet = { ...entry, ideaId: null, rating: "nicht_erfuellt" as const };
+  expect(conditionRank(condition("verein", unmet), "idee")).toBe(0);
+  expect(conditionRank(condition("projekt"), "idee")).toBe(1);
+  expect(conditionRank(condition("projekt", met), "idee")).toBe(2);
+  // The rating of another idea, or a mere suggestion, does not count.
+  expect(conditionRank(condition("projekt", met), "andere")).toBe(1);
+  expect(conditionRank(condition("projekt", { ...met, state: "vorschlag" }), "idee")).toBe(1);
+  expect(conditionRank({ ...condition("projekt", met), state: "vorschlag" }, "idee")).toBe(1);
 });

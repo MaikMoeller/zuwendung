@@ -1,5 +1,5 @@
 import { actionsClass, Button, formClass, hintClass, typedTextClass } from "@zuwendung/ui";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
@@ -42,15 +42,26 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
     },
     reason: { label: m.justification(), stored: () => fit().priority?.reason ?? "" },
   });
+  const [editing, setEditing] = createSignal(false);
+  const open = () => {
+    action.setNotice("");
+    setEditing(true);
+    focus("priority-value");
+  };
+  const close = () => {
+    setEditing(false);
+    focus("prioritaet-edit");
+  };
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
-    await action.send(
+    const saved = await action.send(
       path(),
       "PUT",
       { ...sent, version: fit().priority?.version ?? null },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
+    if (saved && !form.dirty()) close();
   };
   const confirm = async ({ id, version }: PriorityEntry) => {
     if (await action.send(`${path()}/bestaetigen`, "POST", { id, version })) focus("prioritaet");
@@ -59,7 +70,7 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
   const adopt = (proposal: PriorityEntry) => {
     form.fields.priority.set(proposal.priority);
     form.fields.reason.set(proposal.reason);
-    focus("priority-value");
+    open();
   };
   return (
     <Section id="prioritaet" title={m.priority_title()}>
@@ -80,26 +91,45 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
           </div>
         )}
       </Show>
-      <form class={formClass} onSubmit={submit} aria-label={m.priority_set()}>
-        <Select
-          id="priority-value"
-          label={m.priority_title()}
-          field={form.fields.priority}
-          options={options()}
-        />
-        <Area
-          label={m.justification()}
-          field={form.fields.reason}
-          required
-          maxlength={1000}
-          rows={2}
-        />
-        <FormState focusId="prioritaet" entries={form.states()} />
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.priority_set()}
-        </Button>
-        <Messages action={action} />
-      </form>
+      <Show
+        when={editing()}
+        fallback={
+          <Button id="prioritaet-edit" onClick={open}>
+            {m.priority_edit()}
+          </Button>
+        }
+      >
+        <form class={formClass} onSubmit={submit} aria-label={m.priority_set()}>
+          <Select
+            id="priority-value"
+            label={m.priority_title()}
+            field={form.fields.priority}
+            options={options()}
+          />
+          <Area
+            label={m.justification()}
+            field={form.fields.reason}
+            required
+            maxlength={1000}
+            rows={2}
+          />
+          <FormState focusId="prioritaet" entries={form.states()} />
+          <div class={actionsClass}>
+            <Button type="submit" aria-disabled={busyState(action)}>
+              {m.priority_set()}
+            </Button>
+            <Button
+              onClick={() => {
+                form.discard();
+                close();
+              }}
+            >
+              {m.cancel()}
+            </Button>
+          </div>
+        </form>
+      </Show>
+      <Messages action={action} />
     </Section>
   );
 };

@@ -6,7 +6,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { sameAmount } from "../deadlines/model.ts";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { focus } from "../forms.tsx";
+import { type Close, noticeOf } from "../fit/editing.tsx";
 import { germanEuros } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -18,7 +18,7 @@ type Props = {
   granted: Granted;
   /** Missing for a new allocation. */
   allocation?: Allocation;
-  close?: () => void;
+  close: Close;
 };
 
 const createAllocationForm = (props: Props) => {
@@ -185,21 +185,12 @@ export const AllocationForm = (props: Props) => {
             options,
           )
         : await action.send(path, "PUT", { ...values, version: current.version }, options);
-    if (!saved || !props.close || states().some(({ field }) => field.dirty())) return;
-    const next = target();
-    props.close();
-    focus(next);
+    if (saved && !states().some(({ field }) => field.dirty())) props.close(noticeOf(action));
   };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     const confirm = (event.submitter as HTMLButtonElement | null)?.value === "confirm";
     void save(confirm);
-  };
-  const cancel = () => {
-    const next = `allocation-edit-${props.allocation?.id}`;
-    form.discard();
-    props.close?.();
-    focus(next);
   };
   return (
     <form
@@ -222,9 +213,14 @@ export const AllocationForm = (props: Props) => {
             {m.allocation_save_confirm()}
           </Button>
         </Show>
-        <Show when={props.close}>
-          <Button onClick={cancel}>{m.cancel()}</Button>
-        </Show>
+        <Button
+          onClick={() => {
+            form.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
       </div>
       <Messages action={action} />
     </form>

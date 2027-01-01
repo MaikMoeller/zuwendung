@@ -1,8 +1,16 @@
 import { Link } from "@tanstack/solid-router";
-import { Button, factsClass, formClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import {
+  actionsClass,
+  Button,
+  factsClass,
+  formClass,
+  linkClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { type Close, Editable } from "../fit/editing.tsx";
 import { Area, ExternalLink } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
@@ -44,56 +52,41 @@ const changeName = ({ group, conditionKind, old, new: next }: Change) => {
   return `${label}${conditionKind ? `, ${kindLabels[conditionKind]()}` : ""}: ${text}`;
 };
 
-const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
+type ReviewProps = { change: Change; work: Work; action: WorkAction };
+const path = ({ id }: Change, choice: string) =>
+  `/suche/aenderungen/${encodeURIComponent(id)}/${choice}`;
+
+/** The reason is asked for only when someone rejects the proposal. */
+const Reject = (props: ReviewProps & { close: Close }) => {
   const name = () => changeName(props.change);
   const form = createTracked(props.work, untrack(name), {
     reason: { label: m.search_optional_reason(), stored: () => "" },
   });
-  const decide = async (choice: "annehmen" | "verwerfen") => {
+  const reject = async () => {
     const sent = form.values();
-    const reason = choice === "verwerfen" && sent.reason.trim();
-    const done = await props.action.send(
-      `/suche/aenderungen/${encodeURIComponent(props.change.id)}/${choice}`,
-      "POST",
-      { version: props.change.version, ...(reason && { reason }) },
-      {
-        errors: choice === "annehmen" ? acceptErrors : proposalErrors,
-        settle: () => form.settle(sent),
-      },
-      choice === "annehmen" ? m.search_accepted() : m.search_rejected(),
-    );
+    const reason = sent.reason.trim();
+    const body = { version: props.change.version, ...(reason && { reason }) };
+    const options = { errors: proposalErrors, settle: () => form.settle(sent) };
+    const url = path(props.change, "verwerfen");
+    const done = await props.action.send(url, "POST", body, options, m.search_rejected());
     if (done || document.activeElement === document.body) focus(heading);
   };
   return (
     <form
       class={formClass}
-      aria-label={name()}
+      aria-label={`${m.search_discard()}: ${name()}`}
       onSubmit={(event) => {
         event.preventDefault();
-        void decide("verwerfen");
+        void reject();
       }}
     >
-      <div>
-        <Button
-          type="button"
-          variant="primary"
-          aria-label={`${m.search_accept()}: ${name()}`}
-          // A really disabled button would lose the focus when the proposal turns out to be outdated.
-          aria-disabled={props.change.outdated ? "true" : busyState(props.action)}
-          onClick={() => {
-            if (!props.change.outdated) void decide("annehmen");
-          }}
-        >
-          {m.search_accept()}
-        </Button>
-      </div>
       <Area
         field={form.fields.reason}
         label={m.search_optional_reason()}
         maxlength={1000}
         rows={2}
       />
-      <div>
+      <div class={actionsClass}>
         <Button
           type="submit"
           aria-label={`${m.search_discard()}: ${name()}`}
@@ -101,8 +94,50 @@ const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
         >
           {m.search_discard()}
         </Button>
+        <Button
+          onClick={() => {
+            form.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
       </div>
     </form>
+  );
+};
+
+const Review = (props: ReviewProps) => {
+  const name = () => changeName(props.change);
+  const accept = async () => {
+    if (props.change.outdated) return;
+    const body = { version: props.change.version };
+    const url = path(props.change, "annehmen");
+    const options = { errors: acceptErrors };
+    const done = await props.action.send(url, "POST", body, options, m.search_accepted());
+    if (done || document.activeElement === document.body) focus(heading);
+  };
+  return (
+    <Editable
+      action={props.action}
+      before={
+        <Button
+          aria-label={`${m.search_accept()}: ${name()}`}
+          // A really disabled button would lose the focus when the proposal turns out to be outdated.
+          aria-disabled={props.change.outdated ? "true" : busyState(props.action)}
+          onClick={() => void accept()}
+        >
+          {m.search_accept()}
+        </Button>
+      }
+      forms={[
+        {
+          label: m.search_discard(),
+          name: `${m.search_discard()}: ${name()}`,
+          children: (close) => <Reject {...props} close={close} />,
+        },
+      ]}
+    />
   );
 };
 

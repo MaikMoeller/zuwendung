@@ -10,11 +10,13 @@ import {
   linkClass,
   typedTextClass,
 } from "@zuwendung/ui";
-import { createSignal, Show } from "solid-js";
+import { Upload } from "lucide";
+import { Show } from "solid-js";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { accept, createPick, pickedFile } from "../antrag/files.tsx";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section, sizeLabel } from "../antrag/parts.tsx";
+import { type Close, Editable, NewEntry, noticeOf } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { dateLabel, eurosLabel, germanEuros } from "../funding.ts";
@@ -85,14 +87,10 @@ const createNoticeForm = (work: Work, notice: () => Notice) => {
   return { form, states };
 };
 
-const NoticeForm = (props: { work: Work; notice: Notice; close: () => void }) => {
+const NoticeForm = (props: { work: Work; notice: Notice; close: Close }) => {
   const action = createWorkAction(props.work);
   const { form, states } = createNoticeForm(props.work, () => props.notice);
   const { granted, date, reference, periodFrom, periodTo } = form.fields;
-  const close = () => {
-    props.close();
-    focus("bescheid-edit");
-  };
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
@@ -106,7 +104,7 @@ const NoticeForm = (props: { work: Work; notice: Notice; close: () => void }) =>
     const body = { ...result.body, version: props.notice.version };
     const settle = () => form.settle(sent);
     const saved = await action.send("/bescheid", "PUT", body, { conflict: form.conflict, settle });
-    if (saved && !states().some(({ field }) => field.dirty())) close();
+    if (saved && !states().some(({ field }) => field.dirty())) props.close(noticeOf(action));
   };
   return (
     <form class={formClass} onSubmit={save} aria-label={m.notice_edit()}>
@@ -166,7 +164,7 @@ const NoticeForm = (props: { work: Work; notice: Notice; close: () => void }) =>
         <Button
           onClick={() => {
             form.discard();
-            close();
+            props.close();
           }}
         >
           {m.cancel()}
@@ -177,7 +175,7 @@ const NoticeForm = (props: { work: Work; notice: Notice; close: () => void }) =>
   );
 };
 
-const NoticeFile = (props: { work: Work; notice: Notice }) => {
+const UploadForm = (props: { work: Work; notice: Notice; close: Close }) => {
   const action = createWorkAction(props.work);
   const { pick, uploaded } = createPick(props.work);
   const upload = async (event: SubmitEvent) => {
@@ -191,8 +189,40 @@ const NoticeFile = (props: { work: Work; notice: Notice }) => {
     const data = new FormData();
     data.set("file", file);
     data.set("version", String(props.notice.version));
-    await action.send("/bescheid/datei", "POST", data, { settle: () => uploaded(form, file) });
+    const settle = () => uploaded(form, file);
+    if (await action.send("/bescheid/datei", "POST", data, { settle }))
+      props.close(noticeOf(action));
   };
+  return (
+    <form class={formClass} onSubmit={upload}>
+      <label class={labelClass}>
+        {m.notice_file_choose()}
+        <input
+          class={controlClass}
+          type="file"
+          name="file"
+          accept={accept}
+          required
+          aria-describedby="notice-file-hint"
+          onChange={(event) => pick(event.currentTarget)}
+        />
+      </label>
+      <p class={hintClass} id="notice-file-hint">
+        {m.file_hint()}
+      </p>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
+          {m.file_upload()}
+        </Button>
+        <Button onClick={() => props.close()}>{m.cancel()}</Button>
+      </div>
+      <Messages action={action} />
+    </form>
+  );
+};
+
+const NoticeFile = (props: { work: Work; notice: Notice }) => {
+  const action = createWorkAction(props.work);
   const remove = async () => {
     const name = props.notice.file?.name ?? "";
     if (!(await ask(m.notice_file_remove_confirm({ name }), m.remove_action()))) return;
@@ -212,54 +242,37 @@ const NoticeFile = (props: { work: Work; notice: Notice }) => {
               ({sizeLabel(file().size)})
             </p>
             <div class={actionsClass}>
-              <Button aria-disabled={busyState(action)} onClick={() => void remove()}>
-                {m.file_remove({ name: file().name })}
+              <Button
+                variant="ghost"
+                aria-label={m.file_remove({ name: file().name })}
+                aria-disabled={busyState(action)}
+                onClick={() => void remove()}
+              >
+                {m.remove_action()}
               </Button>
             </div>
           </>
         )}
       </Show>
-      <form class={formClass} onSubmit={upload}>
-        <label class={labelClass}>
-          {m.notice_file_choose()}
-          <input
-            class={controlClass}
-            type="file"
-            name="file"
-            accept={accept}
-            required
-            aria-describedby="notice-file-hint"
-            onChange={(event) => pick(event.currentTarget)}
-          />
-        </label>
-        <p class={hintClass} id="notice-file-hint">
-          {m.file_hint()}
-        </p>
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.file_upload()}
-        </Button>
-        <Messages action={action} />
-      </form>
+      <Messages action={action} />
+      <NewEntry id="bescheid-datei" icon={Upload} label={m.notice_file_add()}>
+        {(close) => <UploadForm {...props} close={close} />}
+      </NewEntry>
     </>
   );
 };
 
-export const NoticeSection = (props: { work: Work; notice: Notice }) => {
-  const [editing, setEditing] = createSignal(false);
-  return (
-    <Section id="bescheid" title={m.notice_title()}>
-      <NoticeFacts notice={props.notice} />
-      <Show
-        when={editing()}
-        fallback={
-          <Button id="bescheid-edit" onClick={() => setEditing(true)}>
-            {m.notice_edit()}
-          </Button>
-        }
-      >
-        <NoticeForm work={props.work} notice={props.notice} close={() => setEditing(false)} />
-      </Show>
-      <NoticeFile work={props.work} notice={props.notice} />
-    </Section>
-  );
-};
+export const NoticeSection = (props: { work: Work; notice: Notice }) => (
+  <Section id="bescheid" title={m.notice_title()}>
+    <NoticeFacts notice={props.notice} />
+    <Editable
+      forms={[
+        {
+          label: m.notice_edit(),
+          children: (close) => <NoticeForm {...props} close={close} />,
+        },
+      ]}
+    />
+    <NoticeFile work={props.work} notice={props.notice} />
+  </Section>
+);

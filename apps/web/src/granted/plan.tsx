@@ -8,7 +8,7 @@ import {
   labelClass,
   typedTextClass,
 } from "@zuwendung/ui";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { createField } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -104,6 +104,17 @@ const createPlanForm = (work: Work, plan: () => Plan) => {
       amount: germanEuros(item.plannedCents),
     }));
   const rows = work.inputs.track(m.plan_title(), createField(stored, sameRows, rowsText));
+  const [editing, setEditing] = createSignal(false);
+  const open = () => {
+    action.setNotice("");
+    setEditing(true);
+    const [first] = rows.value();
+    focus(first ? `plan-${first.key}` : "plan-add");
+  };
+  const close = () => {
+    setEditing(false);
+    focus("plan-edit");
+  };
   const state = { added: 0 };
   const add = () => {
     const key = `new-${++state.added}`;
@@ -124,12 +135,13 @@ const createPlanForm = (work: Work, plan: () => Plan) => {
       action.setNotice("");
       return void action.setError(m.cost_error());
     }
-    await action.send(
+    const saved = await action.send(
       "/kostenplan",
       "PUT",
       { version: plan().version, items },
       { conflict: rows.conflict, settle: () => rows.settle(sent) },
     );
+    if (saved && !rows.dirty()) close();
   };
   const copy = async () => {
     if (rows.dirty()) {
@@ -144,14 +156,78 @@ const createPlanForm = (work: Work, plan: () => Plan) => {
       applicationVersion: draft.data.version,
     });
   };
-  return { action, rows, stored, add, edit, remove, save, copy };
+  return { action, rows, stored, editing, open, close, add, edit, remove, save, copy };
 };
+
+const PlanForm = (props: { form: ReturnType<typeof createPlanForm> }) => (
+  <>
+    <p class={hintClass}>{m.cost_hint()}</p>
+    <form class={formClass} onSubmit={props.form.save} aria-label={m.plan_edit()}>
+      <For each={props.form.rows.value()} keyed={(row) => row.key}>
+        {(row, index) => (
+          <PlanRow
+            row={row()}
+            number={index() + 1}
+            edit={(changes) => props.form.edit(row().key, changes)}
+            remove={() => props.form.remove(row().key)}
+          />
+        )}
+      </For>
+      <FormState
+        focusId="kostenplan"
+        entries={[
+          {
+            label: m.plan_title(),
+            field: props.form.rows,
+            stored: () => rowsText(props.form.stored()),
+          },
+        ]}
+      />
+      <div class={actionsClass}>
+        <Button id="plan-add" onClick={props.form.add}>
+          {m.cost_add()}
+        </Button>
+        <Button type="submit" aria-disabled={busyState(props.form.action)}>
+          {m.cost_save()}
+        </Button>
+        <Button
+          onClick={() => {
+            props.form.rows.discard();
+            props.form.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
+      </div>
+    </form>
+  </>
+);
 
 export const PlanSection = (props: { work: Work; plan: Plan }) => {
   const form = createPlanForm(props.work, () => props.plan);
   return (
     <Section id="kostenplan" title={m.plan_title()}>
       <Positions items={props.plan.items} />
+      <Show
+        when={form.editing()}
+        fallback={
+          <div class={actionsClass}>
+            <Button id="plan-edit" onClick={form.open}>
+              {m.plan_edit()}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-disabled={busyState(form.action)}
+              onClick={() => void form.copy()}
+            >
+              {m.plan_copy()}
+            </Button>
+          </div>
+        }
+      >
+        <PlanForm form={form} />
+      </Show>
+      <Messages action={form.action} />
       <h3 class="font-semibold wrap-anywhere">{m.funding_received()}</h3>
       <Show when={props.plan.funding.length} fallback={<p>{m.funding_none()}</p>}>
         <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
@@ -165,38 +241,6 @@ export const PlanSection = (props: { work: Work; plan: Plan }) => {
           </For>
         </ul>
       </Show>
-      <h3 class="font-semibold wrap-anywhere">{m.plan_edit()}</h3>
-      <p class={hintClass}>{m.cost_hint()}</p>
-      <form class={formClass} onSubmit={form.save} aria-label={m.plan_edit()}>
-        <For each={form.rows.value()} keyed={(row) => row.key}>
-          {(row, index) => (
-            <PlanRow
-              row={row()}
-              number={index() + 1}
-              edit={(changes) => form.edit(row().key, changes)}
-              remove={() => form.remove(row().key)}
-            />
-          )}
-        </For>
-        <FormState
-          focusId="kostenplan"
-          entries={[
-            { label: m.plan_title(), field: form.rows, stored: () => rowsText(form.stored()) },
-          ]}
-        />
-        <div class={actionsClass}>
-          <Button id="plan-add" onClick={form.add}>
-            {m.cost_add()}
-          </Button>
-          <Button type="submit" aria-disabled={busyState(form.action)}>
-            {m.cost_save()}
-          </Button>
-          <Button aria-disabled={busyState(form.action)} onClick={() => void form.copy()}>
-            {m.plan_copy()}
-          </Button>
-        </div>
-      </form>
-      <Messages action={form.action} />
     </Section>
   );
 };

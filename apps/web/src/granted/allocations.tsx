@@ -1,7 +1,8 @@
-import { actionsClass, Button, hintClass, typedTextClass } from "@zuwendung/ui";
-import { createSignal, For, Show } from "solid-js";
+import { Button, hintClass, typedTextClass } from "@zuwendung/ui";
+import { For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { Editable, NewEntry } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { eurosLabel } from "../funding.ts";
@@ -14,7 +15,6 @@ import type { Allocation, Granted } from "./types.ts";
 type Props = { work: Work; granted: Granted; allocation: Allocation; action: WorkAction };
 
 const Item = (props: Props) => {
-  const [editing, setEditing] = createSignal(false);
   const heading = () => `allocation-${props.allocation.id}`;
   const path = () => `/zuordnungen/${encodeURIComponent(props.allocation.id)}`;
   const expense = () =>
@@ -69,35 +69,49 @@ const Item = (props: Props) => {
       <Show when={props.allocation.note}>
         <p class={typedTextClass}>{props.allocation.note}</p>
       </Show>
-      <Show
-        when={editing()}
-        fallback={
-          <div class={actionsClass}>
-            <Show when={proposal()}>
-              <Button aria-disabled={busyState(props.action)} onClick={() => void confirm()}>
-                {m.allocation_confirm({ name: name() })}
-              </Button>
-            </Show>
-            <Button id={`allocation-edit-${props.allocation.id}`} onClick={() => setEditing(true)}>
-              {proposal()
-                ? m.allocation_correct({ name: name() })
-                : m.entry_edit_name({ name: name() })}
+      <Editable
+        headingId={heading()}
+        action={props.action}
+        before={
+          <Show when={proposal()}>
+            <Button
+              aria-label={m.allocation_confirm({ name: name() })}
+              aria-disabled={busyState(props.action)}
+              onClick={() => void confirm()}
+            >
+              {m.confirm_action()}
             </Button>
-            <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
-              {proposal()
-                ? m.allocation_reject({ name: name() })
-                : m.entry_remove({ name: name() })}
-            </Button>
-          </div>
+          </Show>
         }
-      >
-        <AllocationForm
-          work={props.work}
-          granted={props.granted}
-          allocation={props.allocation}
-          close={() => setEditing(false)}
-        />
-      </Show>
+        forms={[
+          {
+            label: proposal() ? m.correct_action() : m.edit_action(),
+            name: proposal()
+              ? m.allocation_correct({ name: name() })
+              : m.entry_edit_name({ name: name() }),
+            children: (close) => (
+              <AllocationForm
+                work={props.work}
+                granted={props.granted}
+                allocation={props.allocation}
+                close={close}
+              />
+            ),
+          },
+        ]}
+        after={
+          <Button
+            variant="ghost"
+            aria-label={
+              proposal() ? m.allocation_reject({ name: name() }) : m.entry_remove({ name: name() })
+            }
+            aria-disabled={busyState(props.action)}
+            onClick={() => void remove()}
+          >
+            {proposal() ? m.reject_action() : m.delete_action()}
+          </Button>
+        }
+      />
     </li>
   );
 };
@@ -126,12 +140,13 @@ export const AllocationsSection = (props: { work: Work; granted: Granted }) => {
         </ul>
       </Show>
       <Messages action={action} />
-      <h3 class="font-semibold wrap-anywhere">{m.allocation_new()}</h3>
       <Show
         when={props.granted.plan.items.length && props.granted.expenses.length}
         fallback={<p>{m.allocation_needs()}</p>}
       >
-        <AllocationForm work={props.work} granted={props.granted} />
+        <NewEntry id="zuordnung-neu" label={m.allocation_new()}>
+          {(close) => <AllocationForm work={props.work} granted={props.granted} close={close} />}
+        </NewEntry>
       </Show>
     </Section>
   );

@@ -3,7 +3,7 @@ import { Show, untrack } from "solid-js";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
-import { focus } from "../forms.tsx";
+import { type Close, noticeOf } from "../fit/editing.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { PersonSelect, personLabel } from "./people.tsx";
@@ -22,7 +22,7 @@ type Props = {
   entry?: Entry | undefined;
   /** Preselected for a new entry. */
   assignee?: Person | null;
-  close?: () => void;
+  close: Close;
 };
 
 const createEntryForm = (props: Props) => {
@@ -108,16 +108,7 @@ export const EntryForm = (props: Props) => {
           { conflict: form.conflict, settle, creating: true },
         );
     // Keep the form open if something was typed while saving.
-    if (!saved || !props.close || states().some(({ field }) => field.dirty())) return;
-    const target = heading();
-    props.close();
-    focus(target);
-  };
-  const cancel = () => {
-    const target = `edit-${props.entry?.id}`;
-    form.discard();
-    props.close?.();
-    focus(target);
+    if (saved && !states().some(({ field }) => field.dirty())) props.close(noticeOf(action));
   };
   return (
     <form
@@ -181,9 +172,15 @@ export const EntryForm = (props: Props) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {props.entry ? m.entry_save() : m.entry_add()}
         </Button>
-        <Show when={props.close}>
-          <Button onClick={cancel}>{m.cancel()}</Button>
-        </Show>
+        <Button
+          onClick={() => {
+            form.discard();
+            kind.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
       </div>
       <Messages action={action} />
     </form>
