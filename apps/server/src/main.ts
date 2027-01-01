@@ -3,10 +3,13 @@ import { serve } from "./serve.ts";
 
 if (process.argv[2] === "health") {
   const port = process.env.ZUWENDUNG_PORT ?? "8210";
-  const response = await fetch(`http://127.0.0.1:${port}/health`, {
+  // The SPA answers unknown paths with 200 as well, so only the JSON proves the route.
+  const healthy = await fetch(`http://127.0.0.1:${port}/health`, {
     signal: AbortSignal.timeout(3000),
-  }).catch(() => null);
-  process.exit(response?.ok ? 0 : 1);
+  })
+    .then(async (response) => response.status === 200 && (await response.json()).status === "ok")
+    .catch(() => false);
+  process.exit(healthy ? 0 : 1);
 }
 
 const { server, close } = serve(readEnv(process.env));
