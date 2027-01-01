@@ -85,6 +85,22 @@ test("Ein Logo ersetzt das neutrale Zeichen, bis es entfernt wird", async ({ pag
   await axe(page);
   if (size) await page.setViewportSize(size);
 
+  // An operator's title font may be wider than the neutral one. The name still keeps to one line.
+  const name = await mark(page).evaluate((image) => {
+    document.documentElement.style.setProperty("--logo-filter", "invert(1)");
+    const text = image.nextElementSibling as HTMLElement;
+    text.style.letterSpacing = "3px";
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const frame = image.closest("a")?.parentElement?.getBoundingClientRect().right ?? 0;
+    return {
+      lines: range.getClientRects().length,
+      inside: range.getBoundingClientRect().right <= frame,
+    };
+  });
+  expect(name).toEqual({ lines: 1, inside: true });
+  await expect(mark(page)).toHaveCSS("filter", "invert(1)");
+
   await page.goto("/verein");
   await button(page, "Logo entfernen").click();
   await answer(page, false, "wieder das neutrale Zeichen");

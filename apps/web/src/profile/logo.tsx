@@ -58,7 +58,7 @@ export const LogoEntry = (props: { work: Work }) => {
           <img
             src={address()}
             alt={m.logo_alt()}
-            class="h-24 max-w-full justify-self-start rounded-md border border-border bg-logo-surface object-contain p-2"
+            class="h-24 max-w-full justify-self-start rounded-md border border-border bg-logo-surface object-contain [filter:var(--logo-filter)] p-2"
           />
         )}
       </Show>

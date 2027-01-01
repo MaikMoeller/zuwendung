@@ -147,6 +147,7 @@ Diese Tokens kannst du setzen:
 | `--danger`, `--danger-surface` | Fehler und überfällig |
 | `--info`, `--info-surface` | Eingereicht, Vorschläge |
 | `--logo-surface` | Fläche hinter dem Logo des Vereins |
+| `--logo-filter` | CSS-Filter für das Logo, zum Beispiel um ein einfarbiges Logo im dunklen Modus aufzuhellen. Er wirkt auch auf die Fläche dahinter |
 | `--overlay` | Abdunklung hinter Dialogen |
 | `--font-body`, `--font-heading`, `--font-code` | Text, Seitentitel und App-Name, Kennungen |
 

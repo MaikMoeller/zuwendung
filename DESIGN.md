@@ -31,6 +31,7 @@ Symbol kommen dazu. Hell und dunkel folgen der Einstellung des Geräts.
 | `--tint`, `--accent-surface` | nächster Schritt und aktive Navigation, Hover und neutrale Statuszeichen |
 | `--success`, `--warning`, `--danger`, `--info`, je mit `-surface` | erfüllt, unklar oder offen, Fehler und überfällig, eingereicht |
 | `--logo-surface` | Fläche hinter dem Logo des Vereins, im dunklen Modus hell |
+| `--logo-filter` | CSS-Filter für das Logo, neutral `none` |
 | `--font-body`, `--font-heading`, `--font-code` | Text, Seitentitel und App-Name, Kennungen |
 
 ### Eigenes Aussehen je Instanz

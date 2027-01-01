@@ -9,7 +9,7 @@ import { logoAddress } from "./logo.ts";
 import { signOut } from "./sign-out.ts";
 
 const Brand = () => (
-  <Link to="/" class="inline-flex min-h-11 items-center gap-2.5 rounded-md">
+  <Link to="/" class="inline-flex min-h-11 max-w-full items-center gap-2.5 rounded-md">
     <Show
       when={logoAddress()}
       fallback={
@@ -25,11 +25,11 @@ const Brand = () => (
         <img
           src={address()}
           alt=""
-          class="h-10 max-w-20 rounded-md bg-logo-surface object-contain p-1"
+          class="h-10 min-w-0 max-w-20 rounded-md bg-logo-surface object-contain p-1 [filter:var(--logo-filter)]"
         />
       )}
     </Show>
-    <span class="font-semibold font-title text-xl" translate="no">
+    <span class="shrink-0 whitespace-nowrap font-semibold font-title text-xl" translate="no">
       {m.app_name()}
     </span>
   </Link>

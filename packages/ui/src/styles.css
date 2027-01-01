@@ -33,6 +33,7 @@
     --info: #1d4ed8;
     --info-surface: #eff6ff;
     --logo-surface: transparent;
+    --logo-filter: none;
     --overlay: rgb(0 0 0 / 0.4);
     --font-body: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --font-code: "Geist Mono Variable", ui-monospace, monospace;
