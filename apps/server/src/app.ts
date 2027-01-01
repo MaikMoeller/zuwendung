@@ -20,6 +20,7 @@ import { mcpRoutes } from "./mcp/routes.ts";
 import { noticeApi } from "./notice/api.ts";
 import { paymentsApi } from "./payments/api.ts";
 import { reportsApi } from "./reports/api.ts";
+import { loadSkin, type Skin, serveSkin } from "./skin.ts";
 import { searchApi } from "./suche/api.ts";
 import { serveWeb } from "./web.ts";
 
@@ -54,6 +55,7 @@ type Options = {
   rateLimit?: boolean;
   mailer?: Mailer;
   calendarTarget?: string;
+  skin?: Skin;
 };
 
 const accountsApi = (service: ReturnType<typeof accounts>, setupCode: string | undefined) => {
@@ -162,6 +164,9 @@ export const createApp = (options: Options) => {
   app.get("/health", (c) => c.json({ ok: true }));
   app.route("/api", api);
   app.route("/mcp", mcpRoutes(access, fundingTools(db, now), url, now));
+  // Public like the web app itself: the sign-in page needs the look before there is a session.
+  app.all("/skin/:name", serveSkin(options.skin ?? loadSkin(undefined)));
+  app.all("/skin/*", (c) => c.notFound());
   app.all("*", serveWeb(webDir));
   return app;
 };

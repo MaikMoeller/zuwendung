@@ -8,9 +8,11 @@ import { clientIpResolver, parseProxies, withClientIp } from "./auth/client-ip.t
 import { openDatabase } from "./db/open.ts";
 import type { readEnv } from "./env.ts";
 import { backgroundTick } from "./reminders/runtime.ts";
+import { loadSkin } from "./skin.ts";
 
 export const serve = (env: ReturnType<typeof readEnv>) => {
   const clientIp = clientIpResolver(parseProxies(env.proxies));
+  const skin = loadSkin(env.skinDir);
   mkdirSync(env.dataDir, { recursive: true });
   const { sqlite, db } = openDatabase(join(env.dataDir, "zuwendung.sqlite"));
   try {
@@ -20,6 +22,7 @@ export const serve = (env: ReturnType<typeof readEnv>) => {
     const app = createApp({
       ...env,
       db,
+      skin,
       ...(mailer && { mailer }),
       ...(env.calendar && { calendarTarget: env.calendar.target }),
     });
