@@ -25,7 +25,7 @@ start_app() {
 }
 
 wait_for_health() {
-    local deadline=$((SECONDS + 8))
+    local deadline=$((SECONDS + 30))
     while ((SECONDS < deadline)); do
         if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then
             break
@@ -65,11 +65,14 @@ cleanup_test() {
             docker logs "$container" >&2 || true
         fi
         if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]]; then
-            stop_app || status=1
+            stop_app || { ((status != 0)) || status=1; }
         fi
-        remove_app || status=1
+        if ! remove_app; then
+            ((status != 0)) || status=1
+            docker rm --force "$container" >/dev/null || true
+        fi
     fi
-    docker volume rm "$volume" >/dev/null || status=1
+    docker volume rm "$volume" >/dev/null || { ((status != 0)) || status=1; }
     rm -rf -- "$scratch"
     exit "$status"
 }

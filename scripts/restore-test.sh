@@ -20,6 +20,23 @@ api_test() {
         "$tools_image" --no-env-file run - "$@" < "$script_dir/restore-test.ts"
 }
 
+check_database() {
+    docker run --rm --network none --user 65532:65532 --entrypoint bun \
+        --mount "type=volume,src=$volume,dst=/data" \
+        "$tools_image" --no-env-file -e '
+        import { Database } from "bun:sqlite";
+        const db = new Database("/data/zuwendung.sqlite", { readwrite: true });
+        try {
+            const rows = db.query("PRAGMA integrity_check").values();
+            if (rows.length !== 1 || rows[0][0] !== "ok") {
+                throw new Error(JSON.stringify(rows));
+            }
+        } finally {
+            db.close();
+        }
+    '
+}
+
 restore() {
     archive_tool -eu -c '
         archive="/backup/$1"
@@ -33,7 +50,11 @@ restore() {
         fi
         tar --extract --gzip --file "$archive" --directory /data \
             --numeric-owner --same-owner --same-permissions
-    ' sh "$1"
+    ' sh "$1" || return
+    if ! check_database; then
+        echo "SQLite integrity check failed" >&2
+        return 1
+    fi
 }
 
 expect_restore_failure() {
@@ -62,8 +83,16 @@ docker volume rm "$volume" >/dev/null
 docker volume create "$volume" >/dev/null
 printf 'corrupt backup\n' > "$scratch/damaged.tar.gz"
 archive_tool -eu -c 'tar -czf /backup/no-database.tar.gz --files-from /dev/null'
+archive_tool -eu -c '
+    mkdir /tmp/damaged-db
+    printf "not a SQLite database\n" > /tmp/damaged-db/zuwendung.sqlite
+    tar --numeric-owner --owner=65532 --group=65532 -czf /backup/damaged-db.tar.gz -C /tmp/damaged-db .
+'
 expect_restore_failure damaged.tar.gz "Invalid backup archive"
 expect_restore_failure no-database.tar.gz "Backup archive is missing zuwendung.sqlite"
+expect_restore_failure damaged-db.tar.gz "SQLITE_NOTADB"
+docker volume rm "$volume" >/dev/null
+docker volume create "$volume" >/dev/null
 restore backup.tar.gz
 
 start_app
