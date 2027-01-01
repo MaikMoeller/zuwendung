@@ -70,7 +70,16 @@ it("serves the stylesheet and the fonts of the folder without a session", async 
     const head = await get("/skin/skin.css", { method: "HEAD" });
     expect(head.status).toBe(200);
     expect(await head.text()).toBe("");
+    expect(head.headers.get("content-length")).toBe(String(css.length));
     expect((await get("/skin/skin.css", { method: "POST" })).status).toBe(404);
+  });
+});
+
+it("finds fonts whatever the case of their ending", async () => {
+  writeFileSync(join(folder, "skin.css"), css);
+  writeFileSync(join(folder, "Body.WOFF2"), woff2());
+  await withApp(folder, async (get) => {
+    expect((await get("/skin/Body.WOFF2")).status).toBe(200);
   });
 });
 
@@ -122,13 +131,13 @@ it("refuses a folder that is missing, a file or has no stylesheet", () => {
   expect(() => loadSkin(folder)).toThrow("skin.css");
 });
 
-it("refuses links that leave the folder", () => {
-  const outside = join(root, "outside");
-  mkdirSync(outside);
+it.each(["outside", "skin/nested"])("refuses a link to %s", (place) => {
+  const target = join(root, place);
+  mkdirSync(target);
   writeFileSync(join(folder, "skin.css"), css);
   // A junction needs no extra rights on Windows; elsewhere it is an ordinary symbolic link.
-  symlinkSync(outside, join(folder, "font.woff2"), "junction");
-  expect(() => loadSkin(folder)).toThrow("font.woff2");
+  symlinkSync(target, join(folder, "font.woff2"), "junction");
+  expect(() => loadSkin(folder)).toThrow("font.woff2 is a link");
 });
 
 it("limits size and number of files and checks fonts", () => {

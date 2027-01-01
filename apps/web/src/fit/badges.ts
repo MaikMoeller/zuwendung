@@ -5,17 +5,18 @@ import type { Counts, Summary } from "./types.ts";
 
 export type FitBadge = { tone: Tone; icon?: IconNode; text: string };
 
-const rated = (counts: Counts) => counts.erfuellt + counts.ausschluss > 0;
+export const hasCounts = ({ counts }: { counts: Counts }) =>
+  Object.values(counts).some((count) => count > 0);
 const counted = (count: number, one: () => string, many: (input: { count: number }) => string) =>
   count === 1 ? one() : many({ count });
 
 /**
  * How a programme fits, for a row of the list. The server counts conditions without a rating as
- * unclear, so a programme without any other rating says that nobody checked it yet.
+ * unclear, like those rated as unclear. So only a programme without any number was not checked yet.
  */
 export const fitBadges = (fit: Summary): FitBadge[] => {
   const { erfuellt, unklar, ausschluss, vorschlaege } = fit.counts;
-  const unchecked = !rated(fit.counts) && !fit.ideas.some((idea) => rated(idea.counts));
+  const unchecked = !hasCounts(fit) && !fit.ideas.some(hasCounts);
   const badges: (FitBadge | false)[] = [
     unchecked && { tone: "neutral", text: m.fit_unchecked() },
     ausschluss > 0 && {

@@ -1,5 +1,5 @@
 import { type Dirent, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import type { Context } from "hono";
 
 const stylesheet = "skin.css";
@@ -36,16 +36,17 @@ const isWoff2 = (data: Buffer) =>
   data.readUInt32BE(8) === data.length &&
   data.readUInt16BE(12) > 0;
 
+/** Links are refused, even inside of the folder: only what really is there counts. */
 const readInside = (folder: string, name: string, limit: number): Buffer => {
   const path = join(folder, name);
   try {
-    const target = lstatSync(path).isSymbolicLink() ? realpathSync(path) : path;
-    if (!target.startsWith(folder.endsWith(sep) ? folder : folder + sep))
-      return fail(`${name} links to a place outside the folder`);
-    const stats = statSync(target);
+    const stats = lstatSync(path);
+    if (stats.isSymbolicLink()) return fail(`${name} is a link`);
     if (!stats.isFile()) return fail(`${name} is not a file`);
-    if (stats.size > limit) return fail(`${name} is larger than ${limit / 1024} KiB`);
-    return readFileSync(target);
+    const data = stats.size > limit ? null : readFileSync(path);
+    // The file may have grown since its size was read.
+    if (!data || data.length > limit) return fail(`${name} is larger than ${limit / 1024} KiB`);
+    return data;
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("ZUWENDUNG_SKIN_DIR")) throw error;
     return fail(`${name} is missing or cannot be read`);
@@ -60,7 +61,9 @@ export const loadSkin = (directory: string | undefined): Skin => {
   if (!directory) return neutral;
   const { folder, entries } = openFolder(directory);
   const css = readInside(folder, stylesheet, maxStylesheet);
-  const names = entries.map((entry) => entry.name).filter((name) => name.endsWith(".woff2"));
+  const names = entries
+    .map((entry) => entry.name)
+    .filter((name) => name.toLowerCase().endsWith(".woff2"));
   if (names.length > maxFonts) fail(`more than ${maxFonts} fonts`);
   const fonts = names.map((name): [string, SkinFile] => {
     const data = readInside(folder, name, maxFont);
@@ -77,6 +80,10 @@ export const serveSkin = (skin: Skin) => (c: Context) => {
   const file = skin.get(c.req.param("name") ?? "");
   if (!file || !["GET", "HEAD"].includes(c.req.method)) return c.notFound();
   return new Response(c.req.method === "HEAD" ? null : file.body, {
-    headers: { "content-type": file.type, "cache-control": "no-cache" },
+    headers: {
+      "content-type": file.type,
+      "content-length": String(file.body.byteLength),
+      "cache-control": "no-cache",
+    },
   });
 };

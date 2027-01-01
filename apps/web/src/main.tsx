@@ -8,6 +8,7 @@ import "./styles.css";
 
 const router = createRouter({
   routeTree,
+  scrollRestoration: true,
   defaultErrorComponent: loadError(m.load_failed),
 });
 

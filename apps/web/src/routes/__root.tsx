@@ -6,6 +6,7 @@ import {
   useRouterState,
 } from "@tanstack/solid-router";
 import { cn, Skeleton } from "@zuwendung/ui";
+import type { Element } from "solid-js";
 import { onSettled, Show } from "solid-js";
 import { api, type Session } from "../api.ts";
 import { CaptureDialog } from "../capture/dialog.tsx";
@@ -32,6 +33,15 @@ const Loading = () => {
   );
 };
 
+const SkipLink = () => (
+  <a
+    href="#content"
+    class="fixed top-2 left-2 z-30 -translate-y-20 rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground focus:translate-y-0"
+  >
+    {m.skip()}
+  </a>
+);
+
 const Shell = () => {
   const context = Route.useRouteContext();
   const router = useRouter();
@@ -40,12 +50,7 @@ const Shell = () => {
   onSettled(() => (content ? followPage(router, content) : undefined));
   return (
     <>
-      <a
-        href="#content"
-        class="fixed top-2 left-2 z-30 -translate-y-20 rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground focus:translate-y-0"
-      >
-        {m.skip()}
-      </a>
+      <SkipLink />
       <Loading />
       <div class={cn(signedIn() && "md:grid md:grid-cols-[14.5rem_minmax(0,1fr)]")}>
         <Show when={signedIn()}>
@@ -86,20 +91,47 @@ const Shell = () => {
   );
 };
 
-const bare = "mx-auto w-full max-w-[72.5rem] px-4 py-16 md:px-10";
+/** The frame while nobody knows who is signed in: still loading, or the session did not load */
+const Bare = (props: { failed?: boolean; children: Element }) => {
+  const router = useRouter();
+  let content: HTMLElement | undefined;
+  onSettled(() => {
+    if (!content) return;
+    // What had the focus went away with the whole page.
+    if (props.failed && document.activeElement === document.body) content.focus();
+    return followPage(router, content);
+  });
+  return (
+    <>
+      <SkipLink />
+      <div class="flex min-h-dvh flex-col">
+        <TopBar signedIn={false} />
+        <main
+          id="content"
+          tabindex={-1}
+          ref={(element) => {
+            content = element;
+          }}
+          class="mx-auto w-full max-w-[72.5rem] px-4 py-8 outline-none md:px-10"
+        >
+          {props.children}
+        </main>
+        <LegalFooter />
+      </div>
+    </>
+  );
+};
 
 export const Route = createRootRoute({
   component: Shell,
   pendingComponent: () => (
-    <main class={bare}>
+    <Bare>
       <div data-page>
         <Skeleton label={m.loading()} />
       </div>
-    </main>
+    </Bare>
   ),
-  errorComponent: (props) => (
-    <main class={bare}>{loadError(m.load_failed)({ reset: props.reset })}</main>
-  ),
+  errorComponent: (props) => <Bare failed>{loadError(m.load_failed)({ reset: props.reset })}</Bare>,
   notFoundComponent: NotFound,
   beforeLoad: async ({ location }) => {
     const result = await api<Session>("/session");

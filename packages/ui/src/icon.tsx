@@ -25,6 +25,9 @@ export const Icon = (props: { icon: IconNode; size?: number; class?: string }) =
         if (tag === "circle") return <circle {...attrs} />;
         if (tag === "rect") return <rect {...attrs} />;
         if (tag === "line") return <line {...attrs} />;
+        if (tag === "polyline") return <polyline {...attrs} />;
+        if (tag === "polygon") return <polygon {...attrs} />;
+        if (tag === "ellipse") return <ellipse {...attrs} />;
         return <path {...attrs} />;
       }}
     </For>

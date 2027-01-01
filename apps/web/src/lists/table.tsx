@@ -44,65 +44,67 @@ export const RecordTable = (props: {
 }) => {
   const leads = () => props.group === "treffer";
   return (
-    <table class="w-full border-collapse text-sm">
-      <thead>
-        <tr>
-          <Head>{leads() ? m.table_lead() : m.table_case()}</Head>
-          <Show when={props.status}>
-            <Head>{m.status()}</Head>
-          </Show>
-          <Show when={leads()}>
-            <Head>{m.fit_title()}</Head>
-            <Head>{m.priority_title()}</Head>
-          </Show>
-          <Head>{m.deadline()}</Head>
-          <Head end>{m.amount()}</Head>
-        </tr>
-      </thead>
-      <tbody>
-        <For each={props.rows} keyed={(row) => row.id}>
-          {(row) => (
-            <tr>
-              <td class={`w-2/5 ${cell}`}>
-                <RecordLink
-                  group={props.group}
-                  id={row().id}
-                  class="block min-h-11 rounded-sm hover:underline"
-                >
-                  <span class="block font-semibold text-base">{row().name}</span>
-                  <span class="block text-muted-foreground">
-                    {row().giver ?? m.giver_unknown()}
-                  </span>
-                </RecordLink>
-              </td>
-              <Show when={props.status}>
-                <td class={cell}>
-                  <StatusBadge status={row().status} />
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-sm">
+        <thead>
+          <tr>
+            <Head>{leads() ? m.table_lead() : m.table_case()}</Head>
+            <Show when={props.status}>
+              <Head>{m.status()}</Head>
+            </Show>
+            <Show when={leads()}>
+              <Head>{m.fit_title()}</Head>
+              <Head>{m.priority_title()}</Head>
+            </Show>
+            <Head>{m.deadline()}</Head>
+            <Head end>{m.amount()}</Head>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={props.rows} keyed={(row) => row.id}>
+            {(row) => (
+              <tr class="hover:bg-muted">
+                <td class={`w-2/5 ${cell}`}>
+                  <RecordLink
+                    group={props.group}
+                    id={row().id}
+                    class="block min-h-11 rounded-sm hover:underline"
+                  >
+                    <span class="block font-semibold text-base">{row().name}</span>
+                    <span class="block text-muted-foreground">
+                      {row().giver ?? m.giver_unknown()}
+                    </span>
+                  </RecordLink>
                 </td>
-              </Show>
-              <Show when={leads()}>
-                <td class={cell}>
-                  <Show when={row().fit}>
-                    {(fit) => (
-                      <>
-                        <span class="flex flex-wrap gap-1.5">
-                          <FitBadges fit={fit()} />
-                        </span>
-                        <IdeaCounts fit={fit()} />
-                      </>
-                    )}
-                  </Show>
-                </td>
-                <td class={cell}>
-                  <Priority row={row()} />
-                </td>
-              </Show>
-              <td class={`tabular-nums ${cell}`}>{deadlineLabel(row(), props.today)}</td>
-              <td class={`text-right tabular-nums ${cell}`}>{shortAmount(row())}</td>
-            </tr>
-          )}
-        </For>
-      </tbody>
-    </table>
+                <Show when={props.status}>
+                  <td class={cell}>
+                    <StatusBadge status={row().status} />
+                  </td>
+                </Show>
+                <Show when={leads()}>
+                  <td class={cell}>
+                    <Show when={row().fit}>
+                      {(fit) => (
+                        <>
+                          <span class="flex flex-wrap gap-1.5">
+                            <FitBadges fit={fit()} />
+                          </span>
+                          <IdeaCounts fit={fit()} />
+                        </>
+                      )}
+                    </Show>
+                  </td>
+                  <td class={cell}>
+                    <Priority row={row()} />
+                  </td>
+                </Show>
+                <td class={`tabular-nums ${cell}`}>{deadlineLabel(row(), props.today)}</td>
+                <td class={`text-right tabular-nums ${cell}`}>{shortAmount(row())}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
   );
 };

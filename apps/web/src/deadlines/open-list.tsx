@@ -3,6 +3,7 @@ import { Icon, List } from "@zuwendung/ui";
 import { Calendar, ChevronRight, CircleAlert } from "lucide";
 import { For, Show } from "solid-js";
 import { busyState } from "../antrag/parts.tsx";
+import { RetryButton } from "../frame/states.tsx";
 import { m } from "../paraglide/messages.js";
 import { dueText } from "./due-text.ts";
 import { type Detail, originOf, type Tick, tickOf } from "./model.ts";
@@ -14,7 +15,7 @@ const DueLine = (props: { row: Row; detail: Detail | undefined; today: string })
   const text = () => dueText(props.row.due, originOf(props.row, props.detail), props.today);
   const giver = () => originOf(props.row, props.detail) === "giver";
   return (
-    <span class="block text-sm">
+    <span class="block text-sm tabular-nums">
       <Show
         when={text().overdue}
         fallback={
@@ -111,6 +112,16 @@ export const OpenList = (props: {
       )}
     </For>
   </List>
+);
+
+/** Without their case, entries have no known origin and no box. That must not look intended. */
+export const Incomplete = (props: { when: boolean }) => (
+  <Show when={props.when}>
+    <div class="mb-3">
+      <p class="mb-2 text-sm">{m.details_incomplete()}</p>
+      <RetryButton />
+    </div>
+  </Show>
 );
 
 /** What came of the last tick. The line is always there, so screen readers notice the change. */

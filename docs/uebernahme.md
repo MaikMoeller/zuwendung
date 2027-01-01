@@ -33,7 +33,7 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | O-02 | Schrift Geist, selbst ausgeliefert | Standard | übernommen | 11 | `packages/ui/package.json`, `packages/ui/src/styles.css` |  |
 | O-03 | Symbole aus lucide | Standard | übernommen | 11 | `packages/ui/src/icon.tsx` |  |
 | O-04 | DESIGN.md mit freigegebenem Entwurf | Standard | übernommen | 11 | `DESIGN.md` |  |
-| O-05 | Screenshots für Handy und Desktop, hell und dunkel | Standard | übernommen | 11 | `e2e/design.spec.ts`, Bilder im Pull Request |  |
+| O-05 | Screenshots für Handy und Desktop, hell und dunkel | Standard | übernommen | 11 | Bilder im Pull Request; das Layout beider Größen prüft `e2e/design.spec.ts` |  |
 | B-01 | Anmeldung mit Passwort oder Passkey | Vorgabe | übernommen | 1 | `apps/server/src/auth/auth.ts` |  |
 | B-02 | Zustandscheck (live und ready) | Standard | übernommen | 14 | `apps/server/src/app.ts`, `apps/server/src/health.test.ts` | |
 | B-03 | Backup mit getesteter Rücksicherung | Vorgabe | übernommen | 9 | `scripts/restore-test.sh`, `docs/betrieb.md`; der Test im Betrieb gehört zu Paket 9, Schritt 4 |  |

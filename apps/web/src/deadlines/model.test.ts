@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   byUrgency,
+  type Detail,
   daysUntil,
   filterRows,
   isOverdue,
@@ -10,7 +11,7 @@ import {
   sameAmount,
   tickOf,
 } from "./model.ts";
-import type { Row } from "./types.ts";
+import type { Entry, Row } from "./types.ts";
 
 const row = (id: string, changes: Partial<Row> = {}): Row => ({
   id,
@@ -20,6 +21,16 @@ const row = (id: string, changes: Partial<Row> = {}): Row => ({
   title: id,
   due: "2027-02-01",
   assignee: null,
+  ...changes,
+});
+
+/** The entry as its case knows it, unchanged since the list was loaded */
+const detail = (of: Row, changes: Partial<Entry> = {}): Detail => ({
+  title: of.title ?? "",
+  due: of.due,
+  assignee: of.assignee,
+  doneAt: null,
+  version: 3,
   ...changes,
 });
 
@@ -65,16 +76,32 @@ it("counts whole days, also over the change to summer time", () => {
 it("names whose date it is and never guesses", () => {
   const application = row("application", { kind: "antragsfrist", title: null });
   expect(originOf(application, undefined)).toBe("giver");
-  expect(originOf(row("own"), { version: 1 })).toBe("own");
-  expect(originOf(row("duty"), { version: 1, obligationId: "o" })).toBe("giver");
+  expect(originOf(row("own"), detail(row("own")))).toBe("own");
+  expect(originOf(row("duty"), detail(row("duty"), { obligationId: "o" }))).toBe("giver");
   expect(originOf(row("lost"), undefined)).toBe("unknown");
 });
 
 it("offers to tick off only what the existing call completes", () => {
-  expect(tickOf(row("own"), { version: 3 })).toEqual({ version: 3 });
-  expect(tickOf(row("duty"), { version: 3, obligationId: "o" })).toBeNull();
+  expect(tickOf(row("own"), detail(row("own")))).toEqual({ version: 3 });
+  expect(tickOf(row("duty"), detail(row("duty"), { obligationId: "o" }))).toBeNull();
   expect(tickOf(row("lost"), undefined)).toBeNull();
-  expect(tickOf(row("application", { kind: "antragsfrist" }), { version: 3 })).toBeNull();
+  const application = row("application", { kind: "antragsfrist" });
+  expect(tickOf(application, detail(application))).toBeNull();
+});
+
+// List and case are two requests, so someone else may have changed the entry in between.
+it("does not tick off an entry that no longer is what the list shows", () => {
+  const alpha = { id: "p1", name: "Alpha" };
+  const shown = row("own", { assignee: alpha });
+  expect(tickOf(shown, detail(shown, { assignee: { ...alpha, name: "Neu" } }))).not.toBeNull();
+  for (const changes of [
+    { title: "Anders" },
+    { due: null },
+    { assignee: null },
+    { assignee: { id: "p2", name: "Alpha" } },
+    { doneAt: 1 },
+  ])
+    expect(tickOf(shown, detail(shown, changes)), JSON.stringify(changes)).toBeNull();
 });
 
 const empty = { granted: "", date: "", reference: "  ", periodFrom: "", periodTo: "" };

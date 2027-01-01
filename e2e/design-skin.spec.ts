@@ -74,15 +74,21 @@ const look = async (page: Page, port: number, colorScheme: "light" | "dark") => 
   return brand.evaluate((link) => {
     const [mark, name] = link.querySelectorAll("span");
     if (!mark || !name) throw new Error("Missing mark or name");
-    return [getComputedStyle(mark).backgroundColor, getComputedStyle(name).fontFamily];
+    const title = document.querySelector("h1");
+    if (!title) throw new Error("Missing title");
+    return [
+      getComputedStyle(mark).backgroundColor,
+      getComputedStyle(name).fontFamily,
+      getComputedStyle(title).fontFamily,
+    ];
   });
 };
 
 test("Das eigene Aussehen gewinnt in der gebauten App, hell und dunkel", async ({ page }) => {
   const geist = expect.stringMatching(/^"Geist Variable"/);
-  expect(await look(page, ports.plain, "light")).toEqual(["rgb(24, 24, 27)", geist]);
-  expect(await look(page, ports.plain, "dark")).toEqual(["rgb(250, 250, 250)", geist]);
+  expect(await look(page, ports.plain, "light")).toEqual(["rgb(24, 24, 27)", geist, geist]);
+  expect(await look(page, ports.plain, "dark")).toEqual(["rgb(250, 250, 250)", geist, geist]);
   const own = "Testschrift, serif";
-  expect(await look(page, ports.skin, "light")).toEqual(["rgb(15, 118, 110)", own]);
-  expect(await look(page, ports.skin, "dark")).toEqual(["rgb(94, 234, 212)", own]);
+  expect(await look(page, ports.skin, "light")).toEqual(["rgb(15, 118, 110)", own, own]);
+  expect(await look(page, ports.skin, "dark")).toEqual(["rgb(94, 234, 212)", own, own]);
 });

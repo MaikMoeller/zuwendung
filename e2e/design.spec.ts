@@ -1,7 +1,16 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
-import { addEntry, addRecord, fillWithLongNames } from "./design-steps.ts";
+import {
+  addEntry,
+  addRecord,
+  capture,
+  expectArrival,
+  fillWithLongNames,
+  heading,
+  navigation,
+  tooSmall,
+} from "./design-steps.ts";
 
 const phone = { width: 390, height: 844 };
 const areas = {
@@ -21,33 +30,11 @@ const areas = {
 };
 const bar = ["/", "/treffer", "/akten", "/fristen"];
 
-const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-const navigation = (page: Page) => page.getByRole("navigation", { name: "Hauptnavigation" });
-const capture = (page: Page) => page.getByRole("button", { name: "Erfassen", exact: true });
-
 /** The path of a link, without its hash */
 const open = async (page: Page, path: string) => {
   await expect(page).toHaveURL((url) => url.pathname === path);
   await expect(heading(page)).toBeVisible();
 };
-
-/** Title and focus follow every change of page. */
-const expectArrival = async (page: Page) => {
-  // The address changes before the page does.
-  await expect(async () => {
-    const title = (await heading(page).textContent({ timeout: 1000 }))?.trim();
-    await expect(page).toHaveTitle(`${title} · Zuwendung`, { timeout: 500 });
-  }).toPass({ timeout: 5000 });
-  await expect(page.getByRole("main")).toBeFocused();
-};
-
-const tooSmall = (scope: Locator) =>
-  scope.locator("a:visible, button:visible, select:visible, input:visible").evaluateAll((targets) =>
-    targets.flatMap((target) => {
-      const { width, height } = target.getBoundingClientRect();
-      return width < 44 || height < 44 ? [`${target.textContent} ${width} x ${height}`] : [];
-    }),
-  );
 
 const expectFit = async (page: Page, paths: string[]) => {
   await page.setViewportSize({ width: 360, height: 740 });
@@ -63,12 +50,19 @@ const expectFit = async (page: Page, paths: string[]) => {
 // in one browser context, so the pages are spread over several tests.
 test("Lange Namen machen bei 360 px keinen Bereich breiter", async ({ page }) => {
   await fillWithLongNames(page);
-  await expectFit(page, [...Object.keys(areas), "/mehr"]);
+  await expectFit(page, Object.keys(areas).slice(0, 7));
+});
+
+test("Lange Namen machen bei 360 px auch die übrigen Bereiche nicht breiter", async ({ page }) => {
+  await fillWithLongNames(page);
+  await expectFit(page, [...Object.keys(areas).slice(7), "/mehr"]);
 });
 
 test("Lange Namen machen bei 360 px keine einzelne Seite breiter", async ({ page }) => {
   const records = await fillWithLongNames(page);
-  await expectFit(page, ["/treffer/neu", "/akten/neu", ...records]);
+  await expectFit(page, ["/treffer/neu", "/akten/neu", ...records, "/gibt-es-nicht"]);
+  await page.context().clearCookies();
+  await expectFit(page, ["/anmelden", "/einrichtung", "/einladung"]);
 });
 
 test("Mit langen Namen bleiben die Ziele groß genug und barrierefrei", async ({ page }) => {
@@ -78,6 +72,12 @@ test("Mit langen Namen bleiben die Ziele groß genug und barrierefrei", async ({
     await page.goto(path);
     await expect(heading(page)).toBeVisible();
     expect(await tooSmall(page.locator("body")), path).toEqual([]);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of ["/", "/treffer", "/akten"]) {
+    await page.goto(path);
+    await expect(heading(page)).toBeVisible();
+    expect(await tooSmall(page.locator("body")), `${path} 1280`).toEqual([]);
   }
   await page.goto("/");
   await axe(page);
@@ -92,6 +92,7 @@ test("Am Handy zeigt die Übersicht zuerst, was überfällig ist, und hakt es ab
   await setUp(page);
   const todo = section(page, "Zu erledigen");
   await expect(todo.getByText("Nichts offen")).toBeVisible();
+  expect(await tooSmall(page.locator("body"))).toEqual([]);
   const id = await addRecord(page, "akten", "Sommerwerkstatt");
   await addRecord(page, "akten", "Wiesenfest", {
     deadlineState: "bekannt",
@@ -148,10 +149,17 @@ test("Alle Bereiche sind über die Navigation erreichbar", async ({ page }) => {
   await navigation(page).getByRole("link", { name: "Mehr" }).press("Enter");
   await open(page, "/mehr");
   await expectArrival(page);
+  const legal = await page.getByRole("link", { name: "Rechtliches" }).boundingBox();
+  const tabs = await navigation(page).boundingBox();
+  expect((legal?.y ?? 0) + (legal?.height ?? 0)).toBeLessThanOrEqual(tabs?.y ?? 0);
   for (const [path, name] of other) {
     await page.getByRole("main").getByRole("link", { name, exact: true }).press("Enter");
     await open(page, path);
     await expectArrival(page);
+    await expect(navigation(page).getByRole("link", { name: "Mehr" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     await page.getByRole("banner").getByRole("link", { name: "Mehr" }).click();
     await open(page, "/mehr");
     await expectArrival(page);
@@ -172,6 +180,7 @@ test("Erfassen führt zum richtigen Formular und gibt den Fokus zurück", async 
   await expect(dialog.getByRole("heading", { name: "Erfassen" })).toBeVisible();
   await axe(page);
   expect(await tooSmall(dialog)).toEqual([]);
+  await expect(page.locator("svg path:not([d])")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(capture(page)).toBeFocused();
@@ -186,6 +195,18 @@ test("Erfassen führt zum richtigen Formular und gibt den Fokus zurück", async 
   await expect(page).toHaveURL(new RegExp(`/akten/${id}#fristen$`));
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Fristen und Aufgaben" })).toBeFocused();
+  // The same page again: only the hash of the address changes.
+  await capture(page).click();
+  await dialog.getByRole("button", { name: /^Notiz/ }).click();
+  await dialog.getByRole("link", { name: "Sommerwerkstatt" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#record-notes")).toBeFocused();
+  // And once more, where not even the hash does.
+  await capture(page).click();
+  await dialog.getByRole("button", { name: /^Notiz/ }).click();
+  await dialog.getByRole("link", { name: "Sommerwerkstatt" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#record-notes")).toBeFocused();
 
   for (const [name, path] of [
     [/^Treffer/, "/treffer/neu"],
@@ -220,6 +241,7 @@ test("Statusfilter steht in der Adresse, und ein Ladefehler lässt sich wiederho
   await expect(heading(page)).toHaveText("Die Treffer ließen sich nicht laden");
   await expect(page.getByText("internal-detail")).toHaveCount(0);
   await axe(page);
+  expect(await tooSmall(page.locator("body"))).toEqual([]);
   broken = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(heading(page)).toHaveText("Treffer");

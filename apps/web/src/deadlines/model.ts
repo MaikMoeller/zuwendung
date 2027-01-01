@@ -1,5 +1,5 @@
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
-import type { Row } from "./types.ts";
+import type { Entry, Row } from "./types.ts";
 
 /** Filter value for entries without a person. Ids never look like this. */
 export const nobody = "niemand";
@@ -22,7 +22,10 @@ export const daysUntil = (day: string, today: string) =>
 export type Origin = "giver" | "own" | "unknown";
 export type Tick = { version: number };
 /** What only the case knows about an entry. Missing if the case could not be loaded. */
-export type Detail = { version: number; obligationId?: string | undefined };
+export type Detail = Pick<
+  Entry,
+  "title" | "due" | "assignee" | "doneAt" | "version" | "obligationId"
+>;
 
 /** Whose date it is. Obligations carry the dates of the funder. */
 export const originOf = (row: Row, detail: Detail | undefined): Origin => {
@@ -31,9 +34,21 @@ export const originOf = (row: Row, detail: Detail | undefined): Origin => {
   return detail.obligationId ? "giver" : "own";
 };
 
-/** An obligation is completed with its proof, so only own entries can be ticked off. */
+/** Whether the case still knows the entry as the list shows it, which comes from another request */
+const unchanged = (row: Row, detail: Detail) =>
+  detail.doneAt === null &&
+  detail.title === row.title &&
+  detail.due === row.due &&
+  detail.assignee?.id === row.assignee?.id;
+
+/**
+ * An obligation is completed with its proof, so only own entries can be ticked off. The version
+ * belongs to what the case says, so it must not complete something else than what is on the screen.
+ */
 export const tickOf = (row: Row, detail: Detail | undefined): Tick | null =>
-  detail && originOf(row, detail) === "own" ? { version: detail.version } : null;
+  detail && originOf(row, detail) === "own" && unchanged(row, detail)
+    ? { version: detail.version }
+    : null;
 
 export type NoticeText = {
   granted: string;

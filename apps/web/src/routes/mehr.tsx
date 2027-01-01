@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { cn, Icon, List, PageHead, rowClass } from "@zuwendung/ui";
+import { Button, buttonClass, Icon, List, PageHead, rowClass } from "@zuwendung/ui";
 import { ChevronRight, LogOut } from "lucide";
 import { For } from "solid-js";
 import { areaGroups } from "../frame/areas.ts";
@@ -29,25 +29,14 @@ const More = () => (
         </section>
       )}
     </For>
-    <div class="mt-5">
-      <List>
-        <li>
-          <button
-            type="button"
-            class={cn(rowClass, "w-full text-left")}
-            onClick={() => void signOut()}
-          >
-            <Icon icon={LogOut} class="text-muted-foreground" />
-            {m.sign_out()}
-          </button>
-        </li>
-        <li>
-          <Link to="/rechtliches" class={rowClass}>
-            <span class="grow">{m.legal()}</span>
-            <Icon icon={ChevronRight} class="text-muted-foreground" />
-          </Link>
-        </li>
-      </List>
+    <div class="mt-5 grid grid-cols-2 gap-3">
+      <Button variant="outline" onClick={() => void signOut()}>
+        <Icon icon={LogOut} />
+        {m.sign_out()}
+      </Button>
+      <Link to="/rechtliches" class={buttonClass({ variant: "outline" })}>
+        {m.legal()}
+      </Link>
     </div>
   </div>
 );

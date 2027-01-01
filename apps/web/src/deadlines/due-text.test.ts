@@ -16,7 +16,7 @@ it("says how long something is overdue and whose date it was", () => {
 it("names the distance of near dates", () => {
   expect(text("2027-01-01")).toBe("Eigener Termin 01.01., heute");
   expect(text("2027-01-02")).toBe("Eigener Termin 02.01., morgen");
-  expect(text("2027-01-20", "giver")).toBe("Frist des Fördergebers 20.01., in 19 Tagen");
+  expect(text("2027-01-20", "giver")).toBe("Frist des Fördergebers 20.01., in 19\u00a0Tagen");
 });
 
 it("writes the year of far dates", () => {

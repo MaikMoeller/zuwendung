@@ -2,7 +2,7 @@ import { Link } from "@tanstack/solid-router";
 import { Badge, type Tone } from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { For, Show } from "solid-js";
-import { fitBadges } from "../fit/badges.ts";
+import { fitBadges, hasCounts } from "../fit/badges.ts";
 import { countsText } from "../fit/counts.ts";
 import type { Summary } from "../fit/types.ts";
 import { type RecordSummary, statusLabel } from "../funding.ts";
@@ -57,7 +57,7 @@ export const FitBadges = (props: { fit: Summary }) => (
 
 /** Conditions of a project are rated per idea, so their numbers stay next to it. */
 export const IdeaCounts = (props: { fit: Summary }) => (
-  <For each={props.fit.ideas} keyed={(idea) => idea.id}>
+  <For each={props.fit.ideas.filter(hasCounts)} keyed={(idea) => idea.id}>
     {(idea) => (
       <span class="mt-1 block text-muted-foreground text-sm">
         {m.fit_with_idea({ title: idea().title })}: {countsText(idea().counts)}

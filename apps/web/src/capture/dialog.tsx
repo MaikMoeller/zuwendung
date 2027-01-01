@@ -31,6 +31,12 @@ const targets = {
   entry: { title: m.capture_entry_case, hash: "fristen" },
 };
 
+/** The page may already be the right one. Then no navigation moves the focus to its part. */
+const leaveTo = (id: string) => {
+  closeCapture();
+  focus(id);
+};
+
 const Text = (props: { icon: IconNode; title: string; hint: string }) => (
   <>
     <Icon icon={props.icon} class="text-muted-foreground" />
@@ -52,7 +58,7 @@ const Choices = (props: { choose: (target: Target) => void }) => {
   return (
     <List>
       <li>
-        <Link to="/zahlungen" hash="ausgaben" class={row} onClick={closeCapture}>
+        <Link to="/zahlungen" hash="ausgaben" class={row} onClick={() => leaveTo("ausgaben")}>
           <Text icon={ReceiptEuro} title={m.capture_receipt()} hint={m.capture_receipt_hint()} />
         </Link>
       </li>
@@ -107,7 +113,7 @@ const CaseList = (props: { rows: RecordSummary[]; hash: string }) => (
               params={{ id: row().id }}
               hash={props.hash}
               class={rowClass}
-              onClick={closeCapture}
+              onClick={() => leaveTo(props.hash)}
             >
               <span class="min-w-0 grow">
                 <span class="block font-semibold">{row().name}</span>

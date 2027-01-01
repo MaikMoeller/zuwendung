@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fitBadges } from "./badges.ts";
+import { fitBadges, hasCounts } from "./badges.ts";
 import type { Counts, Summary } from "./types.ts";
 
 const counts = (values: Partial<Counts> = {}): Counts => ({
@@ -23,7 +23,17 @@ const texts = (summary: Summary) => fitBadges(summary).map(({ text }) => text);
 
 it("says that nobody checked a programme without any rating", () => {
   expect(texts(fit({}))).toEqual(["Passung noch nicht geprüft"]);
-  expect(texts(fit({ unklar: 2 }))).toEqual(["Passung noch nicht geprüft", "2 Bedingungen unklar"]);
+});
+
+// The counts do not tell a condition without a rating from one rated as unclear.
+it("does not claim that nobody checked if conditions are unclear", () => {
+  expect(texts(fit({ unklar: 2 }))).toEqual(["2 Bedingungen unklar"]);
+  expect(texts(fit({}, [{ unklar: 1 }]))).toEqual([]);
+});
+
+it("leaves out ideas without any number", () => {
+  const { ideas } = fit({}, [{}, { unklar: 1 }, { vorschlaege: 1 }]);
+  expect(ideas.filter(hasCounts).map(({ id }) => id)).toEqual(["1", "2"]);
 });
 
 it("shows exclusions first and never hides what is unclear", () => {

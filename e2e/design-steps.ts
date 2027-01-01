@@ -1,5 +1,27 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { headers, setUp } from "./application-steps.ts";
+
+export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+export const navigation = (page: Page) => page.getByRole("navigation", { name: "Hauptnavigation" });
+export const capture = (page: Page) => page.getByRole("button", { name: "Erfassen", exact: true });
+
+/** Title and focus follow every change of page. */
+export const expectArrival = async (page: Page) => {
+  // The address changes before the page does.
+  await expect(async () => {
+    const title = (await heading(page).textContent({ timeout: 1000 }))?.trim();
+    await expect(page).toHaveTitle(`${title} · Zuwendung`, { timeout: 500 });
+  }).toPass({ timeout: 5000 });
+  await expect(page.getByRole("main")).toBeFocused();
+};
+
+export const tooSmall = (scope: Locator) =>
+  scope.locator("a:visible, button:visible, select:visible, input:visible").evaluateAll((targets) =>
+    targets.flatMap((target) => {
+      const { width, height } = target.getBoundingClientRect();
+      return width < 44 || height < 44 ? [`${target.textContent} ${width} x ${height}`] : [];
+    }),
+  );
 
 /** 120 characters, once as words and once without a place to break */
 export const longName = "Sonderprogramm für Werkstätten, Gärten und Begegnung auf der großen Wiese "
@@ -48,6 +70,17 @@ export const addEntry = (page: Page, akteId: string, title: string, due: string 
     assigneeId: null,
   });
 
+/** An idea with a condition that nobody rated for it, so the lists name it with its numbers */
+const linkIdea = async (page: Page, lead: string, idea: string) => {
+  const linked = await page.request.put(`/api/treffer/${lead}/ideen/${idea}`, { headers });
+  expect(linked.ok()).toBe(true);
+  await post(page, `/api/treffer/${lead}/bedingungen`, {
+    kind: "projekt",
+    text: longName,
+    source: "Richtlinie Abschnitt 2",
+  });
+};
+
 /** A club whose every name is as long as the app allows. Returns the pages of single records. */
 export const fillWithLongNames = async (page: Page) => {
   await setUp(page, { club: longName, person: unbroken });
@@ -69,7 +102,8 @@ export const fillWithLongNames = async (page: Page) => {
   await form.getByRole("button", { name: "Pflicht anlegen" }).click();
   const report = page.getByRole("link", { name: `Bericht zu ${longName}` });
   const reportPage = String(await report.getAttribute("href"));
-  await post(page, "/api/ideen", { title: unbroken });
+  const { idea: linked } = await post(page, "/api/ideen", { title: unbroken });
+  await linkIdea(page, lead, String(linked.id));
   await page.goto("/ideen");
   const idea = page.getByRole("main").getByRole("link", { name: unbroken }).first();
   const ideaPage = String(await idea.getAttribute("href"));

@@ -18,16 +18,17 @@ const moveFocus = (content: HTMLElement, hash: string) => {
   content.focus({ preventScroll: true });
 };
 
-/** Names the document after the heading of the page and moves the focus on every change of page. */
+/** Names the document after its heading and moves the focus on every change of page or target. */
 export const followPage = (router: AnyRouter, content: HTMLElement) => {
   const observer = new MutationObserver(() => showTitle(content));
   observer.observe(content, { childList: true, subtree: true, characterData: true });
   showTitle(content);
   const unsubscribe = router.subscribe(
     "onRendered",
-    ({ fromLocation, toLocation, pathChanged }) => {
+    ({ fromLocation, toLocation, pathChanged, hashChanged }) => {
       if (fromLocation && pathChanged) moveFocus(content, toLocation.hash);
-      else if (!fromLocation && toLocation.hash) document.getElementById(toLocation.hash)?.focus();
+      else if ((!fromLocation || hashChanged) && toLocation.hash)
+        document.getElementById(toLocation.hash)?.focus();
     },
   );
   return () => {

@@ -41,8 +41,10 @@ export const mainAreas: Area[] = [
   { to: "/fristen", label: m.schedule_title, icon: Calendar },
 ];
 
+export type AreaGroup = { title: () => string; areas: Area[] };
+
 /** All other areas, in the sidebar and on the page "Mehr" */
-export const areaGroups: { title: () => string; areas: Area[] }[] = [
+export const areaGroups: AreaGroup[] = [
   {
     title: m.group_find,
     areas: [

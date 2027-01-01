@@ -101,7 +101,7 @@ services:
 ```
 
 Die App liest den Ordner einmal beim Start. Starte sie nach einer Änderung neu. Erlaubt sind `skin.css` bis 256 KB und
-bis zu 12 Schriften mit je höchstens 1 MB. Alle anderen Dateien ignoriert sie, Verweise aus dem Ordner hinaus lehnt sie
+bis zu 12 Schriften mit je höchstens 1 MB. Alle anderen Dateien ignoriert sie, symbolische Verweise lehnt sie
 ab. Fehlt der Ordner oder `skin.css`, startet sie nicht und nennt den Grund. `skin.css` und die Schriften sind unter
 `/skin/` ohne Anmeldung abrufbar. Lege dort nichts Vertrauliches ab.
 

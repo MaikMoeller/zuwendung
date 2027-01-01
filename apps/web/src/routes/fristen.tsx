@@ -6,7 +6,7 @@ import { Channels } from "../deadlines/channels.tsx";
 import { loadDetails } from "../deadlines/load-details.ts";
 import { loadSchedule } from "../deadlines/load-schedule.ts";
 import { byUrgency, filterRows, nobody } from "../deadlines/model.ts";
-import { OpenList, TickMessages } from "../deadlines/open-list.tsx";
+import { Incomplete, OpenList, TickMessages } from "../deadlines/open-list.tsx";
 import { createTicks } from "../deadlines/tick.ts";
 import { loadError } from "../frame/states.tsx";
 import { m } from "../paraglide/messages.js";
@@ -16,12 +16,14 @@ const Deadlines = () => {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const ticks = createTicks("offen");
-  const rows = () => filterRows(data().rows, search().person);
+  const rows = () => data().rows;
   return (
     <div data-page>
       <PageHead title={m.schedule_title()} />
       <section aria-labelledby="offen">
         <SectionHead id="offen" title={m.schedule_open()} />
+        <TickMessages ticks={ticks} />
+        <Incomplete when={data().incomplete} />
         <div class="mb-3 max-w-72">
           <SelectField
             label={m.assignee()}
@@ -38,7 +40,7 @@ const Deadlines = () => {
             </For>
           </SelectField>
         </div>
-        <p role="status" class="mb-2 text-muted-foreground text-sm">
+        <p role="status" class="mb-2 text-muted-foreground text-sm tabular-nums">
           {m.schedule_count({ count: rows().length })}
         </p>
         <Show
@@ -66,9 +68,6 @@ const Deadlines = () => {
           />
         </Show>
       </section>
-      <div class="mt-3">
-        <TickMessages ticks={ticks} />
-      </div>
       <Channels status={data().status} />
     </div>
   );
@@ -79,12 +78,10 @@ export const Route = createFileRoute("/fristen")({
   errorComponent: loadError(m.load_failed_schedule),
   validateSearch: (search: Record<string, unknown>): { person?: string } =>
     typeof search.person === "string" && search.person ? { person: search.person } : {},
-  loader: async () => {
+  loaderDeps: ({ search }) => ({ person: search.person }),
+  loader: async ({ deps }) => {
     const schedule = await loadSchedule();
-    return {
-      ...schedule,
-      rows: byUrgency(schedule.rows),
-      details: await loadDetails(schedule.rows),
-    };
+    const rows = byUrgency(filterRows(schedule.rows, deps.person));
+    return { ...schedule, rows, ...(await loadDetails(rows)) };
   },
 });

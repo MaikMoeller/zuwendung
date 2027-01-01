@@ -4,7 +4,8 @@ import type { CaseData, Row } from "./types.ts";
 
 /**
  * Version and obligation of the shown entries, which only their cases know. A case that fails to
- * load leaves its entries out: they stay visible, with an unknown origin and nothing to tick off.
+ * load leaves its entries out: they stay visible, with an unknown origin and nothing to tick off, and
+ * the page says so.
  */
 export const loadDetails = async (rows: Row[]) => {
   const cases = new Set(
@@ -13,9 +14,10 @@ export const loadDetails = async (rows: Row[]) => {
   const results = await Promise.all(
     [...cases].map((id) => api<Pick<CaseData, "entries">>(`/akten/${encodeURIComponent(id)}`)),
   );
-  return new Map<string, Detail>(
+  const details = new Map<string, Detail>(
     results.flatMap((result) =>
       result.ok ? result.data.entries.map((entry) => [entry.id, entry] as const) : [],
     ),
   );
+  return { details, incomplete: results.some((result) => !result.ok) };
 };

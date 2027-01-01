@@ -1,10 +1,10 @@
 import { Link, useLocation } from "@tanstack/solid-router";
 import { buttonClass, cn, Icon } from "@zuwendung/ui";
 import { ChevronLeft, LogOut, Menu } from "lucide";
-import { For, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
 import { CaptureButton } from "../capture/button.tsx";
 import { m } from "../paraglide/messages.js";
-import { type Area, areaGroups, backOf, mainAreas } from "./areas.ts";
+import { type Area, type AreaGroup, areaGroups, backOf, mainAreas } from "./areas.ts";
 import { signOut } from "./sign-out.ts";
 
 const Brand = () => (
@@ -15,7 +15,9 @@ const Brand = () => (
     >
       {m.app_name().charAt(0)}
     </span>
-    <span class="font-semibold font-title text-xl">{m.app_name()}</span>
+    <span class="font-semibold font-title text-xl" translate="no">
+      {m.app_name()}
+    </span>
   </Link>
 );
 
@@ -31,6 +33,20 @@ const SideLink = (props: { area: Area }) => (
   </li>
 );
 
+const SideGroup = (props: { group: AreaGroup }) => {
+  const id = createUniqueId();
+  return (
+    <>
+      <p id={id} class="px-2 pt-3 pb-1 text-muted-foreground text-xs">
+        {props.group.title()}
+      </p>
+      <ul aria-labelledby={id}>
+        <For each={props.group.areas}>{(area) => <SideLink area={area} />}</For>
+      </ul>
+    </>
+  );
+};
+
 /** All areas in groups, from 768 px on */
 export const Sidebar = () => (
   <div class="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-border border-r bg-sidebar px-3 py-3.5 md:flex">
@@ -41,16 +57,7 @@ export const Sidebar = () => (
       <ul>
         <For each={mainAreas}>{(area) => <SideLink area={area} />}</For>
       </ul>
-      <For each={areaGroups}>
-        {(group) => (
-          <>
-            <h2 class="px-2 pt-3 pb-1 text-muted-foreground text-xs">{group.title()}</h2>
-            <ul>
-              <For each={group.areas}>{(area) => <SideLink area={area} />}</For>
-            </ul>
-          </>
-        )}
-      </For>
+      <For each={areaGroups}>{(group) => <SideGroup group={group} />}</For>
       <div class="mt-auto pt-4">
         <ul class="border-border border-t pt-2">
           <li>
@@ -122,7 +129,11 @@ export const TabBar = () => {
           )}
         </For>
         <li>
-          <Link to="/mehr" class={cn(tab, inMore() && "font-semibold text-foreground")}>
+          <Link
+            to="/mehr"
+            {...(inMore() && path() !== "/mehr" ? { "aria-current": "true" } : {})}
+            class={cn(tab, inMore() && "font-semibold text-foreground")}
+          >
             <Icon icon={Menu} size={22} />
             {m.more()}
           </Link>
