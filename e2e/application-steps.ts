@@ -10,16 +10,19 @@ export const onOverview = async (page: Page, club: string) => {
   await expect(page.getByText(club, { exact: false })).toBeVisible();
 };
 
-export const setUp = async (page: Page) => {
+export const setUp = async (
+  page: Page,
+  { club = "Testverein Wiesenkreis", person = "Testperson Alpha" } = {},
+) => {
   expect((await page.request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   await page.goto("/einrichtung");
-  await page.getByLabel("Name des Vereins").fill("Testverein Wiesenkreis");
+  await page.getByLabel("Name des Vereins").fill(club);
   await page.getByLabel("Einrichtungscode").fill(process.env.ZUWENDUNG_E2E_SETUP ?? "");
-  await page.getByLabel("Dein Name").fill("Testperson Alpha");
+  await page.getByLabel("Dein Name").fill(person);
   await page.getByLabel("E-Mail-Adresse").fill("alpha@example.invalid");
   await page.getByLabel("Passwort", { exact: true }).fill(randomBytes(20).toString("base64"));
   await page.getByRole("button", { name: "Verein einrichten" }).click();
-  await onOverview(page, "Testverein Wiesenkreis");
+  await onOverview(page, club);
 };
 
 export const createCase = async (page: Page, name: string) => {

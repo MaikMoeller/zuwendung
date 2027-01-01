@@ -20,6 +20,11 @@ export const axe = async (page: Page) => {
       );
     }
   }
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    `${page.url()} 360`,
+  ).toBeLessThanOrEqual(360);
   // The navigation differs per width, so the steps after this go on where they were.
   if (before) await page.setViewportSize(before);
 };
