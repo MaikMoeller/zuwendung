@@ -12,16 +12,17 @@ export const addDays = (day: string, days: number) =>
 
 export const berlinWeek = (day: string) => addDays(day, -((dateAtUtc(day).getUTCDay() + 6) % 7));
 
-export const plusThreeMonths = (day: string) => {
+export const plusMonths = (day: string, months: number) => {
   const date = dateAtUtc(day);
   const originalDay = date.getUTCDate();
-  date.setUTCMonth(date.getUTCMonth() + 3, 1);
+  date.setUTCMonth(date.getUTCMonth() + months, 1);
   if (date.getUTCFullYear() > 9999) return "9999-12-31";
   const following = new Date(date);
   following.setUTCMonth(following.getUTCMonth() + 1, 0);
   date.setUTCDate(Math.min(originalDay, following.getUTCDate()));
   return isoDay(date);
 };
+export const plusThreeMonths = (day: string) => plusMonths(day, 3);
 
 export const reminderStage = (today: string, due: string, kind: EntryKind | "antragsfrist") => {
   const remaining = calendarDays(today, due);

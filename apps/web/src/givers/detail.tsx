@@ -3,6 +3,7 @@ import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { createPage } from "../fit/page.ts";
 import { HistoryEntries } from "../history.tsx";
 import { m } from "../paraglide/messages.js";
+import { Sources } from "../search/sources.tsx";
 import { GiverForm } from "./form.tsx";
 import { type GiverData, loadGiver } from "./load.ts";
 import { Merge } from "./merge.tsx";
@@ -34,8 +35,9 @@ export const GiverPage = (props: { loaded: GiverData }) => {
           unsaved.dirty = form.dirty;
         }}
       />
+      <Sources work={work} giverId={id} sources={data().giver.sources} />
       <GiverRecords data={data()} />
-      <Merge work={work} data={data()} dirty={() => unsaved.dirty()} />
+      <Merge work={work} data={data()} dirty={() => unsaved.dirty() || work.inputs.unsaved()} />
       <HistoryEntries entries={data().history} />
     </>
   );

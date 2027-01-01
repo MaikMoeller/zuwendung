@@ -134,10 +134,11 @@ it("catches up the weekly mail, uses the horizon, and reports each new lead only
   expect(weekly()[0]?.body).toContain("Neuer Testtreffer · Frist: 01.01.2028");
   expect(weekly()[0]?.body).toContain("Monatsende");
   expect(weekly()[0]?.body).not.toMatch(/Außerhalb|Nur Aufgabe/);
+  const sent = weekly();
   f.sqlite.run("DELETE FROM deadline_entry");
   f.day("2027-09-07");
   await f.queue()();
-  expect(weekly()).toHaveLength(1);
+  expect(weekly()).toEqual(sent);
 });
 
 it("releases a failed weekly lead mark after the week changes", async () => {

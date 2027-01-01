@@ -22,7 +22,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "tests",
-          include: ["{apps,packages,scripts}/**/*.test.ts"],
+          include: ["{apps,packages,scripts,skills}/**/*.test.ts"],
           exclude: [...exclude, ...timed],
           sequence: { groupOrder: 0 },
         },

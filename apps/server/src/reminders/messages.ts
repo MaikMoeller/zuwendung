@@ -5,14 +5,11 @@ import { deadlineEntry, deadlineShift, reminderMark } from "../db/deadline-schem
 import type { Db } from "../db/open.ts";
 import { akte, treffer } from "../db/schema.ts";
 import { assignmentFor, type OpenRow, openRows } from "../deadlines/read.ts";
+import { searchMorning, searchWeek } from "./search.ts";
+import { date, link, type Message, text } from "./text.ts";
 
-export type Message = { subject: string; body: string; marks: string[]; shifts: number[] };
 type ReadDb = Pick<Db, "select">;
-const text = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim();
-const link = (url: string, type: "akten" | "treffer", id: string) =>
-  `${url}/${type}/${encodeURIComponent(id)}`;
 const title = (row: Pick<OpenRow, "title">) => text(row.title ?? "Antragsfrist");
-const date = (value: string | null) => value?.split("-").reverse().join(".") ?? "unklar";
 const remaining = (today: string, due: string) => {
   const days = calendarDays(today, due);
   if (days === 0) return "heute";
@@ -97,14 +94,21 @@ const groupMorning = (lines: Line[]) => {
   });
 };
 
-export const morningMessages = (db: ReadDb, today: string, url: string) => {
-  const marks = new Set(
+const sentMarks = (db: ReadDb) =>
+  new Set(
     db
       .select({ key: reminderMark.key })
       .from(reminderMark)
       .all()
       .map(({ key }) => key),
   );
+
+/** The one morning mail about the search, without what other mails already told. */
+export const searchMessage = (db: ReadDb, today: string, url: string) =>
+  searchMorning(db, today, url, sentMarks(db))[0];
+
+export const morningMessages = (db: ReadDb, today: string, url: string) => {
+  const marks = sentMarks(db);
   const revisions = new Map(
     db
       .select({
@@ -149,17 +153,12 @@ export const morningMessages = (db: ReadDb, today: string, url: string) => {
       body: `${existing?.body ?? base} · ${moved}`,
     });
   }
-  return { messages: groupMorning([...lines.values()]), suppressed };
+  const messages = [...groupMorning([...lines.values()]), ...searchMorning(db, today, url, marks)];
+  return { messages, suppressed };
 };
 
 export const weeklyMessage = (db: ReadDb, today: string, url: string): Message | null => {
-  const marks = new Set(
-    db
-      .select({ key: reminderMark.key })
-      .from(reminderMark)
-      .all()
-      .map(({ key }) => key),
-  );
+  const marks = sentMarks(db);
   const leads = db
     .select({ id: treffer.id, name: treffer.name, due: treffer.deadline })
     .from(treffer)
@@ -171,6 +170,7 @@ export const weeklyMessage = (db: ReadDb, today: string, url: string): Message |
   const deadlines = openRows(db).filter(
     (row) => row.kind !== "aufgabe" && row.due && row.due <= horizon,
   );
+  const search = searchWeek(db, today, url, marks);
   const sections = [
     leads.length
       ? [
@@ -187,12 +187,13 @@ export const weeklyMessage = (db: ReadDb, today: string, url: string): Message |
           ...deadlines.map((row) => `${lineFor(row, today, url)} · ${person(row)}`),
         ].join("\n")
       : "",
+    ...search.sections,
   ].filter(Boolean);
   return sections.length
     ? {
         subject: "Wochenübersicht",
         body: sections.join("\n\n"),
-        marks: leads.map(({ id }) => JSON.stringify(["lead", id])),
+        marks: [...leads.map(({ id }) => JSON.stringify(["lead", id])), ...search.marks],
         shifts: [],
       }
     : null;

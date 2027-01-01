@@ -14,6 +14,8 @@ import {
   updateTreffer,
   version,
 } from "./funding-input.ts";
+import { openChanges } from "./suche/changes.ts";
+import { experienceWith } from "./suche/experience.ts";
 import { trefferService } from "./treffer.ts";
 
 const errorStatus = {
@@ -58,9 +60,14 @@ export const fundingApi = (db: Db, now: () => number) => {
   });
   api.get("/treffer/:id", (c) => {
     const entry = treffer.get(c.req.param("id"));
-    return entry
-      ? c.json({ ...entry, today: berlinDay(now()) })
-      : c.json({ error: "not_found" }, 404);
+    if (!entry) return c.json({ error: "not_found" }, 404);
+    const { id, giverId } = entry.row;
+    return c.json({
+      ...entry,
+      changes: openChanges(db, id),
+      experience: experienceWith(db, giverId, id),
+      today: berlinDay(now()),
+    });
   });
   api.post("/treffer", async (c) => {
     const input = await data(c, createTreffer);

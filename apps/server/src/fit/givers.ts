@@ -1,4 +1,4 @@
-import { normalize } from "@zuwendung/foerderung";
+import { berlinDay, normalize } from "@zuwendung/foerderung";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { z } from "zod";
 import { giver, giverAlias } from "../db/catalog-schema.ts";
@@ -10,6 +10,7 @@ import { canReadNotice } from "../notice/service.ts";
 import { write } from "../payments/common.ts";
 import { historyFor, log } from "../protocol.ts";
 import { openObligations } from "../reports/read.ts";
+import { moveSources, overdueSource, sourceRows } from "../suche/sources.ts";
 import { limits, type mergeGivers, updateGiver } from "./input.ts";
 
 type Giver = typeof giver.$inferSelect;
@@ -22,9 +23,6 @@ const aliasesOf = (db: ReadDb, id: string) =>
     .where(eq(giverAlias.giverId, id))
     .orderBy(asc(giverAlias.name))
     .all();
-
-const overdue = (row: Giver, today: string) =>
-  row.sources.some(({ nextCheckOn }) => nextCheckOn !== null && nextCheckOn < today);
 
 /** Programmes, cases, money and duties come from the records and are not stored again. */
 const records = (db: ReadDb, id: string) => {
@@ -102,7 +100,7 @@ const updateOf =
         .returning()
         .get();
       log(tx, actor, now(), "geber_updated", id);
-      return { giver: row };
+      return { giver: { ...row, sources: sourceRows(tx, berlinDay(now()), id) } };
     });
 
 /** Different texts stand one below the other, the second one under the name it came from. */
@@ -114,7 +112,6 @@ const appended = (own: string, added: string, name: string) => {
 const joined = (target: Giver, other: Giver) => ({
   focus: appended(target.focus, other.focus, other.name),
   region: appended(target.region, other.region, other.name),
-  sources: [...target.sources, ...other.sources],
   persons: [...target.persons, ...other.persons],
   contacts: [...target.contacts, ...other.contacts],
 });
@@ -139,7 +136,6 @@ const mergeOf =
       )
         return { error: "merge_text_too_long" as const };
       if (
-        lists.sources.length > limits.sources ||
         lists.persons.length > limits.persons ||
         lists.contacts.length > limits.contacts ||
         aliasesOf(tx, id).length + aliasesOf(tx, other.id).length > limits.aliases
@@ -147,6 +143,7 @@ const mergeOf =
         return { error: "invalid_input" as const };
       for (const table of [giverAlias, treffer, akte])
         tx.update(table).set({ giverId: id }).where(eq(table.giverId, other.id)).run();
+      moveSources(tx, other.id, id);
       tx.delete(giver).where(eq(giver.id, other.id)).run();
       const row = tx
         .update(giver)
@@ -155,12 +152,15 @@ const mergeOf =
         .returning()
         .get();
       log(tx, actor, now(), "geber_merged", id);
-      return { giver: row };
+      return { giver: { ...row, sources: sourceRows(tx, berlinDay(now()), id) } };
     });
 
 export const giverService = (db: Db, now: () => number) => ({
-  list: (today: string) =>
-    db
+  list: (today: string) => {
+    const overdue = new Set(
+      sourceRows(db, today).flatMap((row) => (overdueSource(row, today) ? [row.giverId] : [])),
+    );
+    return db
       .select()
       .from(giver)
       .orderBy(asc(giver.name), asc(giver.id))
@@ -169,18 +169,20 @@ export const giverService = (db: Db, now: () => number) => ({
         id: row.id,
         name: row.name,
         version: row.version,
-        overdue: overdue(row, today),
-      })),
+        overdue: overdue.has(row.id),
+      }));
+  },
   get: (id: string, today: string) => {
     const row = findGiver(db, id);
     if (!row) return null;
     const own = normalize(row.name);
+    const sources = sourceRows(db, today, id);
     return {
-      giver: row,
+      giver: { ...row, sources },
       aliases: aliasesOf(db, id)
         .filter((alias) => alias.key !== own)
         .map((alias) => alias.name),
-      overdue: overdue(row, today),
+      overdue: sources.some((entry) => overdueSource(entry, today)),
       ...records(db, id),
       history: historyFor(db, id),
     };

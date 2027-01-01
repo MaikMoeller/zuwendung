@@ -19,7 +19,7 @@
 5. Fristen, Aufgaben, E-Mails ([Auftrag](pakete/05-fristen-aufgaben-emails.md))
 6. CSV-Import, Belege, Bericht als PDF ([Auftrag](pakete/06-belege-berichte.md))
 7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung ([Auftrag](pakete/07-profil-passung.md))
-8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht
+8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht ([Auftrag](pakete/08-suchlauf.md))
 9. Betrieb mit Backup
 
 Nicht in der ersten Fassung: einzelne Großspender, Telegram, eigene KI in der App, Formulare von Behörden, EU-Pauschalen.

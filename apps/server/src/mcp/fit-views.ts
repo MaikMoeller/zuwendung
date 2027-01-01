@@ -2,9 +2,11 @@ import { ideaFields } from "@zuwendung/foerderung";
 import { asc } from "drizzle-orm";
 import { idea } from "../db/catalog-schema.ts";
 import type { Db } from "../db/open.ts";
+import { findProgram } from "../fit/common.ts";
 import { readProfile } from "../fit/profile.ts";
 import { readFit } from "../fit/read.ts";
 import { ideaStamp, profileStamp } from "../fit/stamp.ts";
+import { experienceWith } from "../suche/experience.ts";
 import { proofFileIds } from "./proofs.ts";
 
 /** The whole profile for the writing right, without proofs of charitable status. */
@@ -31,7 +33,10 @@ export const fullIdeas = (db: Db) => ({
     })),
 });
 
-/** How a programme fits, without file identifiers, file names, proofs, cases or persons. */
+/**
+ * How a programme fits, without file identifiers, file names, proofs or persons. Of cases only
+ * those with the same giver appear, by name and status.
+ */
 export const programFit = (db: Db, trefferId: string, timestamp: number) => {
   const fit = readFit(db, trefferId, timestamp);
   if (!fit) return { error: "not_found" as const };
@@ -64,6 +69,7 @@ export const programFit = (db: Db, trefferId: string, timestamp: number) => {
         changedSince: entry.changedSince,
       })),
     })),
+    experience: experienceWith(db, findProgram(db, trefferId)?.giverId ?? null, trefferId),
     // The status of a proof would tell whether the charitable status is still proven.
     documents: fit.documents.map(({ name, source, status, fileId }) => ({
       name,

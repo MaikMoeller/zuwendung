@@ -45,18 +45,12 @@ it("accepts a giver page filled to its limits", async () => {
   const f = await fitFixture();
   await f.lead();
   const [giver] = (await read(f.api("/foerdergeber"))).rows;
-  const url = "https://example.invalid/";
   const body = {
     version: giver.version,
     name: full(200),
     newAliases: numbered(limits.aliases - 2, (n) => n + full(197)),
     focus: full(5000),
     region: full(1000),
-    sources: numbered(limits.sources, (n) => ({
-      url: `${url}${n}${"a".repeat(2048 - url.length - 3)}`,
-      checkedOn: "2026-12-31",
-      nextCheckOn: "2027-12-31",
-    })),
     persons: numbered(limits.persons, () => ({
       name: full(200),
       role: full(200),

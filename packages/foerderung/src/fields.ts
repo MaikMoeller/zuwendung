@@ -11,16 +11,23 @@ export const kinds = [
 export const deadlineStates = ["unklar", "bekannt", "laufend"] as const;
 export const amountStates = ["unklar", "bekannt"] as const;
 
+/** The parser accepts signs in a host that no server on the internet can have. */
+const realHost = /^[\w.:[\]-]+$/;
 export const source = (value: string) => {
   try {
     const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password
-      ? url
-      : null;
+    const web = url.protocol === "http:" || url.protocol === "https:";
+    return web && !url.username && !url.password && realHost.test(url.host) ? url : null;
   } catch {
     return null;
   }
 };
+
+/** Characters a shell would act on, although an address may contain them as they are. */
+const shellSigns = /['()$`\\]/g;
+/** Both spellings lead to the same page, only the encoded one is safe to pass on. */
+export const encodeSigns = (address: string) =>
+  address.replace(shellSigns, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`);
 
 const normalizedSource = (value: string | null) => {
   const url = value && source(value);
@@ -30,7 +37,7 @@ const normalizedSource = (value: string | null) => {
     if (key.toLowerCase().startsWith("utm_")) url.searchParams.delete(key);
   }
   url.searchParams.sort();
-  return url.origin + url.pathname.replace(/\/+$/, "") + url.search;
+  return encodeSigns(url.origin + url.pathname.replace(/\/+$/, "") + url.search);
 };
 
 type Lead = { name: string; giver: string | null; sourceUrl: string | null };

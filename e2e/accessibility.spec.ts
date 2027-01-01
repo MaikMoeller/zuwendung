@@ -215,6 +215,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/treffer",
       "/treffer/neu",
       "/treffer/kein-treffer",
+      "/suche",
       "/akten",
       "/akten/neu",
       "/akten/keine-akte",
@@ -239,6 +240,11 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
 
   await test.step("Leere Zahlungsseite", async () => {
     await page.goto("/zahlungen");
+    await axe(page);
+  });
+
+  await test.step("Leere Suchseite", async () => {
+    await page.goto("/suche");
     await axe(page);
   });
 

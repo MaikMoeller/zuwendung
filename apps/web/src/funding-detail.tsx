@@ -160,6 +160,7 @@ export const FundingDetail = (props: {
   row: Lead | Case;
   today: string;
   history?: History[];
+  top?: Element;
   /** Sections of a case between its status and its history. */
   children?: Element;
   /** Used instead of the router by pages whose input must survive a reload. */
@@ -194,6 +195,7 @@ export const FundingDetail = (props: {
       <h1 id="funding-heading" tabindex={-1}>
         {props.row.name}
       </h1>
+      {props.top}
       <Show when={entry()?.external}>
         <p>{m.external_case()}</p>
       </Show>

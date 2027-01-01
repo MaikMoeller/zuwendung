@@ -7,6 +7,7 @@ import { trefferService } from "../treffer.ts";
 import { applicationTools } from "./application-tools.ts";
 import { searchFitTools, writingFitTools } from "./fit-tools.ts";
 import { reportTools } from "./report-tools.ts";
+import { ratingListTools, searchRunTools } from "./search-tools.ts";
 import type { Tools } from "./server.ts";
 import { leadView } from "./views.ts";
 
@@ -30,10 +31,12 @@ export const fundingTools = (db: Db, now: () => number) => {
   const change = changeDeadline(db, now);
   const reports = reportTools(db, now);
   const searchFit = searchFitTools(db, now);
+  const searchRun = searchRunTools(db, now);
   const writingFit = writingFitTools(db, now);
   return ({ personId, name, right }: Access): Tools => {
     const search: Extract<Tools, { right: "suche" }>["actions"] = {
       ...searchFit({ personId, name, right }),
+      ...searchRun({ personId, name, right }),
       listLeads: ({ status }) => ({ rows: leads.list(status).map((row) => leadView(db, row)) }),
     };
     if (right === "suche") return { right, actions: search };
@@ -43,6 +46,7 @@ export const fundingTools = (db: Db, now: () => number) => {
         ...search,
         ...reports({ personId, name }),
         ...writingFit({ personId, name }),
+        ...ratingListTools(db),
         listCases: ({ status }) => ({
           rows: cases.list(status).map((row) => {
             const { notes: _notes, ...summary } = caseView(row);

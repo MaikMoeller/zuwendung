@@ -118,7 +118,14 @@ it("never tells the search anything internal, also not in errors and duplicates"
   const listed = await call("treffer_lesen");
   const [row] = listed.structuredContent.rows;
   expect(row.conditions).toEqual([
-    { kind: "verein", text: "Gemeinnützig", source: "Richtlinie Abschnitt 1", state: "bestaetigt" },
+    {
+      id: f.rule.id,
+      contentVersion: 1,
+      kind: "verein",
+      text: "Gemeinnützig",
+      source: "Richtlinie Abschnitt 1",
+      state: "bestaetigt",
+    },
   ]);
   for (const key of ["giverId", "assessments", "priority", "ideas", "akten"])
     expect(row).not.toHaveProperty(key);

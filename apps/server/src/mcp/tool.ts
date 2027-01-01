@@ -22,6 +22,21 @@ export const guidance = {
     "Die Buchung fehlt im letzten Import. Lass eine Person die Buchhaltung in der App prüfen.",
   exceeds_payment:
     "Die Zuordnungen sind höher als der bezahlte Betrag. Prüfe den verfügbaren Rest.",
+  aggregator_source:
+    "Diese Adresse ist eine Sammlung von Programmen. Nenne die Seite des Förderers, auf der die Angaben stehen.",
+  future_check:
+    "Das Prüfdatum liegt in der Zukunft. Nenne den Tag, an dem du die Seite gelesen hast.",
+  not_due:
+    "Mindestens ein Eintrag ist unbekannt oder nicht mehr fällig. Lies den Suchauftrag erneut. Gespeichert wurde nichts.",
+  search_paused: "Die Suche ist in der App pausiert. Beende den Lauf.",
+  older_check:
+    "Zu dieser Angabe liegt schon ein Vorschlag mit neuerem Prüfdatum vor. Prüfe die Seite erneut.",
+  too_many_changes:
+    "Zu diesem Treffer liegen schon 50 offene Vorschläge vor. Schlage keine weiteren vor, bis eine Person darüber entschieden hat.",
+  unchanged: "Der Wert steht schon so im Treffer. Schlage nur Unterschiede vor.",
+  already_rejected:
+    "Eine Person hat genau diesen Wert schon verworfen. Schlage ihn nicht noch einmal vor.",
+  program_rejected: "Zu abgelehnten Treffern gibt es keine Änderungsvorschläge.",
 } as const;
 
 export type Result = Record<string, unknown> & { error?: keyof typeof guidance };
