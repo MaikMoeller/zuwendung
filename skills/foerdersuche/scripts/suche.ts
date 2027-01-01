@@ -4,7 +4,7 @@ import { failure, type Result, success, validHash } from "./result.ts";
 import { recordHash, stateDirectory } from "./state.ts";
 
 const usage = [
-  "bun skills/foerdersuche/scripts/suche.ts export --ebene bund|land --gebiet <key> --berechtigt verband_vereinigung --bereich a,b [--max 25] [--nach <id>] [--datei <zip>]",
+  "bun skills/foerdersuche/scripts/suche.ts export --ebene bund|land|eu --gebiet <key> --berechtigt verband_vereinigung --bereich a,b [--max 25] [--nach <id>] [--datei <zip>]",
   "bun skills/foerdersuche/scripts/suche.ts export merken --id <id> --hash <hash>",
   "bun skills/foerdersuche/scripts/suche.ts seiten < Seiten.json",
   "Setze ZUWENDUNG_SUCHE_DIR auf einen Ordner außerhalb eines Git-Checkouts. Seiten.json enthält [{id,url,hash}], beim ersten Abruf ist hash null. Ausgabe: ein JSON-Objekt je Zeile und Seite.",
@@ -42,7 +42,7 @@ function parseArgs(args: string[]): Result<Command> {
     const id = options?.get("--id");
     const digest = options?.get("--hash");
     return id &&
-      /^FDB\/Content\/DE\/Foerderprogramm\/(?:Bund|Land)\/[\w./-]{1,65535}$/.test(id) &&
+      /^FDB\/Content\/DE\/Foerderprogramm\/(?:Bund|Land|EU)\/[\w./-]{1,65535}$/.test(id) &&
       validHash(digest)
       ? success({ kind: "remember", id, hash: digest })
       : failure("Gib Kennung und Hash aus der Exportausgabe an.");
@@ -65,7 +65,7 @@ function parseArgs(args: string[]): Result<Command> {
   const max = Number(maxInput);
   const keys = [gebiet, berechtigt, ...bereiche];
   if (
-    (ebene !== "bund" && ebene !== "land") ||
+    (ebene !== "bund" && ebene !== "land" && ebene !== "eu") ||
     keys.some((key) => !/^[a-z0-9_]+$/.test(key)) ||
     !/^\d+$/.test(maxInput) ||
     max < 1 ||

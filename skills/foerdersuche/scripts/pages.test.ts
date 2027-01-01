@@ -172,21 +172,35 @@ test("never fetches private targets or excluded domains, even after redirects or
       if (url.pathname === "/robots.txt") return new Response("");
       return new Response(null, {
         status: 302,
-        headers: { location: "http://169.254.169.254/privat" },
+        headers: {
+          location:
+            url.pathname === "/stiftung"
+              ? "https://www.stiftungssuche.de/stiftung"
+              : "http://169.254.169.254/privat",
+        },
       });
     },
   });
   const base = `http://weiter.example:${server.port}`;
   try {
+    const looked: string[] = [];
     const results = await checkPages(
       [
         { id: "loopback", url: `http://127.0.0.1:${server.port}`, hash: null },
         { id: "dsee", url: "https://sub.d-s-e-e.de./programm", hash: null },
         { id: "reflecta", url: "https://sub.reflecta.network/programm", hash: null },
+        { id: "stiftungssuche", url: "https://www.stiftungssuche.de/stiftung", hash: null },
       ],
       folder,
+      {
+        resolve: async (host) => {
+          looked.push(host);
+          return [{ address: "127.0.0.1", family: 4 }];
+        },
+      },
     );
     expect(results.every(({ ergebnis }) => ergebnis === "nicht_pruefbar")).toBe(true);
+    expect(looked).toEqual([]);
     expect(seen).toEqual([]);
     const [redirect] = await checkPages(
       [{ id: "weiter", url: base, hash: null }],
@@ -195,6 +209,15 @@ test("never fetches private targets or excluded domains, even after redirects or
     );
     expect(redirect?.ergebnis).toBe("nicht_pruefbar");
     expect(seen).toEqual(["/robots.txt", "/"]);
+    const [excluded] = await checkPages(
+      [{ id: "ausgeschlossen", url: `${base}/stiftung`, hash: null }],
+      folder,
+      testNetwork,
+    );
+    expect(excluded).toMatchObject({
+      ergebnis: "nicht_pruefbar",
+      grund: expect.stringMatching(/ausgeschlossen/),
+    });
     const mixed = await fetchPinned(new URL(base), 1000, {
       resolve: async () => [
         { address: "8.8.8.8", family: 4 },

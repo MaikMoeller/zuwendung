@@ -64,3 +64,23 @@ test("exposes JSON export, acknowledgements and per-page errors through the CLI"
     await rm(folder, { recursive: true, force: true });
   }
 });
+
+test("exports and remembers a programme of the EU through the CLI", async () => {
+  const folder = await tempFolder();
+  try {
+    const file = join(folder, "eu.zip");
+    const id = "FDB/Content/DE/Foerderprogramm/EU/kultur";
+    await writeFile(file, makeZip([[`BMWI/${id}.xml`, titled]]));
+    const args =
+      "export --ebene eu --gebiet bundesweit --berechtigt verband_vereinigung --bereich kultur --datei";
+    const { output } = await cli([...args.split(" "), file], folder);
+    expect(output).toMatchObject([{ id, ergebnis: "neu" }]);
+    const digest = output[0].hash;
+    expect(await cli(["export", "merken", "--id", id, "--hash", digest], folder)).toEqual({
+      code: 0,
+      output: { gespeichert: id, hash: digest },
+    });
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});

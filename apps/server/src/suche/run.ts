@@ -18,6 +18,7 @@ import { sourceRows, storeChecks } from "./sources.ts";
 const exportParts = [
   { key: "export_bund", rhythm: "woechentlich" },
   { key: "export_land", rhythm: "monatlich" },
+  { key: "export_eu", rhythm: "monatlich" },
 ] as const satisfies { key: string; rhythm: Rhythm }[];
 
 const lastRun = (db: ReadDb) =>

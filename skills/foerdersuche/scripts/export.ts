@@ -12,13 +12,13 @@ const attribution =
 const license = "https://creativecommons.org/licenses/by-nd/4.0/";
 /** The path becomes the id on the command line, so other characters than these are passed over. */
 const programPath =
-  /^BMWI\/FDB\/Content\/DE\/Foerderprogramm\/(Bund|Land)\/(?:[\w.-]+\/)*[\w.-]+\.xml$/;
+  /^BMWI\/FDB\/Content\/DE\/Foerderprogramm\/(Bund|Land|EU)\/(?:[\w.-]+\/)*[\w.-]+\.xml$/;
 const linkPath = /^BMWI\/FDB\/Content\/DE\/ExternerLink\/.+\.xml$/;
 const unknown = "unklar";
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
 export type ExportFilter = {
-  ebene: "bund" | "land";
+  ebene: "bund" | "land" | "eu";
   gebiet: string;
   berechtigt: string;
   bereiche: string[];
@@ -151,6 +151,17 @@ function program(
   };
 }
 
+/**
+ * A misspelt topic would match nothing and look like an empty export.
+ * Without any topics in the export there is nothing to compare, so the check is skipped.
+ */
+function unknownTopics(programs: string[], filter: ExportFilter) {
+  const known = new Set(programs.flatMap((xml) => categories(xml, "Foerderbereich")));
+  const wrong = filter.bereiche.filter((key) => !known.has(key));
+  if (!known.size || !wrong.length) return null;
+  return `Diese Themen gibt es auf der Ebene ${filter.ebene} nicht: ${wrong.join(", ")}. Möglich sind: ${[...known].sort().join(", ")}.`;
+}
+
 type Program = NonNullable<ReturnType<typeof program>> & { ergebnis: "neu" | "geaendert" };
 export async function listExport(
   bytes: Buffer,
@@ -175,13 +186,20 @@ export async function listExport(
       const address = webUrl(decodeEntities(raw).trim());
       if (address.value) links.set(path, address.value.href);
     }
-    for (const [path, content] of archive.value) {
-      if (!programPath.test(path)) continue;
+    const entries = [...archive.value]
+      .filter(([path]) => programPath.test(path))
+      .map(([path, content]) => [path, decoder.decode(content)] as const);
+    const wrong = unknownTopics(
+      entries.map(([, xml]) => xml),
+      filter,
+    );
+    if (wrong) return failure(wrong);
+    for (const [path, xml] of entries) {
       if (waiting) {
         waiting = path !== `BMWI/${filter.nach}.xml`;
         continue;
       }
-      const entry = program(path, decoder.decode(content), links, filter, now);
+      const entry = program(path, xml, links, filter, now);
       if (!entry) continue;
       const previous = await recordedHash(folder, entry.id);
       if (previous.error !== undefined) return previous;

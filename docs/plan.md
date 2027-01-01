@@ -73,7 +73,7 @@ und je Fördergeber frühere Anträge, Bewilligungen und offene Pflichten nachvo
 
 1. Öffentliche Datenbanken nach Prüfung von Lizenz und Quellenangabe anbinden. Mit dem Bundesexport beginnen.
    Bekannte Fördergeber nach Prüfrhythmus auf Änderungen prüfen. Monatlich je Idee neue Quellen suchen.
-   Newsletter liefern ergänzende Hinweise. DSEE und Reflecta bleiben manuelle Recherchehilfen ohne Import.
+   Newsletter liefern ergänzende Hinweise. DSEE, Reflecta und die Stiftungssuche bleiben manuelle Recherchehilfen ohne Import.
 2. Nach Fördergebiet, Antragsberechtigung und Themen vorfiltern. Fehlende Angaben bleiben offen.
    Neue und geänderte Programme mit Profil und Ideen abgleichen, Dubletten zusammenführen und Angaben
    beim Fördergeber prüfen. Nur geprüfte Treffer mit Originalquelle, Prüfdatum und Begründung vorstellen.

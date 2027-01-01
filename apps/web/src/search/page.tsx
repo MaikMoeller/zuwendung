@@ -60,6 +60,9 @@ const RunDetails = (props: { run: Run }) => {
           <Show when={props.run.parts.includes("export_land")}>
             <li>{m.search_export_states()}</li>
           </Show>
+          <Show when={props.run.parts.includes("export_eu")}>
+            <li>{m.search_export_eu()}</li>
+          </Show>
           <Show when={ideas()}>
             <li>{m.search_run_ideas({ count: ideas() })}</li>
           </Show>

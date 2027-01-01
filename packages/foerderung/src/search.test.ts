@@ -61,6 +61,7 @@ it("recognizes hosts with subdomains and a trailing dot, but no lookalikes", () 
     "https://www.deutsche-stiftung-engagement-und-ehrenamt.de./x",
     "https://REFLECTA.network/a",
     "https://app.reflecta.org",
+    "https://www.stiftungssuche.de/stiftung/1",
   ]) {
     expect(manualOnly(url)).toBe(true);
     expect(aggregator(url)).toBe(true);
