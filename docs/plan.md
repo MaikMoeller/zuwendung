@@ -24,7 +24,7 @@
 10. Automatischer Suchlauf auf dem Server mit Zeitplan, eigenem Benutzer und Token ([Vorgaben](pakete/10-suchlauf-server.md)).
     Der ausführliche Auftrag folgt vor der Umsetzung.
 11. Gestaltung, Grundlage: Rahmen, Übersicht und Listen ([Auftrag](pakete/11-gestaltung-grundlage.md))
-12. Gestaltung der übrigen Seiten. Einen eigenen Auftrag gibt es mit Paket 12.
+12. Gestaltung der übrigen Seiten, mit Logo des Vereins ([Auftrag](pakete/12-gestaltung-seiten.md))
 13. Anschluss an die gemeinsamen [Grundlagen](https://github.com/MaikMoeller/grundlagen) ([Auftrag](pakete/13-grundlagen.md))
 14. Zustandscheck mit live und ready ([Auftrag](pakete/14-zustandscheck.md))
 15. Daten laden mit TanStack Query ([Auftrag](pakete/15-tanstack-query.md))
