@@ -99,6 +99,8 @@ Danach schaltet der Maintainer das Repo öffentlich. **Was einmal öffentlich wa
 
 - `main` nur über PR mit grüner CI, Tags `v*` nur durch den Maintainer. Workflows von außen brauchen eine Freigabe.
   Secret Scanning mit Push-Schutz und private Meldung von Sicherheitslücken einschalten.
+- Diese Regeln stehen vor dem ersten Tag. Bei einem Tag gilt die Workflow-Datei des getaggten Commits, der Workflow
+  selbst schützt also nicht vor jemandem mit Schreibrecht.
 - Tag `v0.1.0` setzen. Das Paket auf `ghcr.io` ist zuerst privat. Erst das geprüfte Image wird öffentlich geschaltet, auch
   das lässt sich nicht rückgängig machen.
 - Prüfen: Abruf ohne Anmeldung, Quelltext-Link der App im privaten Fenster, Version im Repo und im Image gleich.
@@ -109,6 +111,8 @@ Umsetzung nur nach dem privaten Serverplan. Er muss mindestens enthalten:
 
 - Snapshot vor dem Umbau, Rückweg je Teilschritt, keine neue Regel in der Firewall, keine öffentliche Adresse.
 - Image mit Version und Digest, gehärtet wie im Image-Test, an `127.0.0.1` gebunden, Speichergrenze, HTTPS im privaten Netz.
+- Ein eigener Hostname nur für die App, am besten ab dem ersten Start, spätestens vor den echten Daten. Passkeys gelten nur
+  für den Hostnamen, unter dem sie eingerichtet wurden.
 - `ZUWENDUNG_TRUSTED_PROXIES` enthält nur die Adresse, von der die Weiterleitung kommt. Ein gefälschtes
   `X-Forwarded-For` ändert die erkannte Adresse nicht.
 - Schlüssel und Einrichtungscode erscheinen nicht in Chat, Log oder Repo. Nach der Einrichtung wird der Code entfernt, und
@@ -140,7 +144,7 @@ Der Lesetest gibt die Größe aus und warnt ab diesem Wert. Dateien werden nicht
 
 | Stufe | Voraussetzung |
 | --- | --- |
-| Echte Daten | Lesetest und Ernstfall bestanden, dritte Kopie außerhalb von Server und zweitem Ort getestet, Meldung bei Backup-Fehlern getestet, Beispieldaten durch leeren Neustart entfernt |
+| Echte Daten | Eigener Hostname, Lesetest und Ernstfall bestanden, dritte Kopie außerhalb von Server und zweitem Ort getestet, Meldung bei Backup-Fehlern getestet, Beispieldaten durch leeren Neustart entfernt |
 | Weitere Personen | Echte Daten erlaubt. Mit einem fremden Konto geprüft: App erreichbar, jeder andere Dienst und SSH nicht |
 | Mail | Neues Vereinspostfach. Erst an eine eigene Adresse. Vorher nachsehen, welche Erinnerungen beim Einschalten nachkommen |
 | Kalender | Zugang nur mit Kalenderrechten, erst mit einem Testkalender |
@@ -167,7 +171,9 @@ Zwei Durchgänge: vor dem Merge am Code, nach Schritt 4 am laufenden Dienst. Fra
 
 - **Gemeinsamer Hostname:** Der Browser schickt Cookies auch an andere Programme auf demselben Hostnamen. Was könnte ein
   übernommenes Nachbarprogramm mit Sitzung, Passkey oder Anfragen an die API anfangen? Reichen Herkunftsprüfung und
-  `freshAge`? Falls nicht, braucht die App vor den echten Daten einen eigenen Hostnamen.
+  `freshAge`? Falls nicht, braucht die App vor den echten Daten einen eigenen Hostnamen. **Antwort aus dem ersten
+  Durchgang:** Sie reichen nicht. Ein übernommenes Nachbarprogramm bekäme das Sitzungscookie und könnte damit die API
+  aufrufen. Der eigene Hostname ist deshalb Pflicht.
 - **Netz:** Welche Ports sind von außen, im privaten Netz und aus anderen Containern erreichbar?
 - **Weiterleitung:** Lassen sich Adresse, Herkunft oder Begrenzung der Anmeldeversuche fälschen?
 - **Geheimnisse:** Stehen sie in Logs, Image, Backup oder Prozessliste? Der Schlüssel liegt nicht im Archiv. Das Archiv
