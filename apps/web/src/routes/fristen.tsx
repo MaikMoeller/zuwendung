@@ -17,7 +17,7 @@ const Deadlines = () => {
   const ticks = createTicks("offen");
   const rows = () => data().rows;
   return (
-    <div data-page>
+    <div>
       <PageHead title={m.schedule_title()} />
       <section aria-labelledby="offen">
         <SectionHead id="offen" title={m.schedule_open()} />

@@ -7,7 +7,7 @@ import { signOut } from "../frame/sign-out.ts";
 import { m } from "../paraglide/messages.js";
 
 const More = () => (
-  <div data-page class="max-w-2xl">
+  <div class="max-w-2xl">
     <PageHead title={m.more()} />
     <For each={areaGroups}>
       {(group) => (

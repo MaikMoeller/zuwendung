@@ -27,7 +27,7 @@ export const RetryButton = (props: { reset?: () => void }) => {
 
 /** What a page shows instead of its content if loading failed. Never the cause from inside. */
 export const loadError = (title: () => string) => (props: { reset: () => void }) => (
-  <div data-page>
+  <div>
     <StateMessage heading alert icon={CircleAlert} title={title()} text={m.load_failed_text()}>
       <RetryButton reset={props.reset} />
     </StateMessage>
@@ -35,7 +35,7 @@ export const loadError = (title: () => string) => (props: { reset: () => void })
 );
 
 export const NotFound = () => (
-  <div data-page>
+  <div>
     <StateMessage heading icon={CircleQuestionMark} title={m.not_found()}>
       <Link to="/" class={buttonClass()}>
         {m.home()}
