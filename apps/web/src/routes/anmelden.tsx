@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { Button, formClass, linkClass } from "@zuwendung/ui";
+import { Button, formClass, linkClass, PageHead, SaveButton } from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import { api, auth } from "../api.ts";
 import { Credentials, ErrorMessage } from "../forms.tsx";
@@ -37,15 +37,11 @@ const SignIn = () => {
   };
   return (
     <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
-        {m.sign_in()}
-      </h1>
+      <PageHead title={m.sign_in()} />
       <form class={formClass} onSubmit={submit}>
         <Credentials />
         <ErrorMessage text={error()} />
-        <Button variant="primary" type="submit" disabled={busy()}>
-          {m.sign_in()}
-        </Button>
+        <SaveButton variant="primary" label={m.sign_in()} busyLabel={m.saving()} busy={busy()} />
         <Button disabled={busy()} onClick={() => void run(() => auth.signIn.passkey())}>
           {m.sign_in_passkey()}
         </Button>

@@ -1,4 +1,5 @@
-import { Button, typedTextClass } from "@zuwendung/ui";
+import { Button, List, PageHead, StateMessage, typedTextClass } from "@zuwendung/ui";
+import { Search } from "lucide";
 import { For, Show } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -80,29 +81,28 @@ export const SearchPage = (props: { loaded: Data }) => {
   const { work, data } = createPage(() => props.loaded, loadSearch);
   return (
     <>
-      <h1
-        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
-        id="search-heading"
-        tabindex={-1}
-      >
-        {m.search_title()}
-      </h1>
+      <PageHead title={m.search_title()} id="search-heading" />
       <OutdatedNotice app={work} focusId="search-heading" />
       <LeftInputs app={work} focusId="search-heading" />
       <RunStatus data={data()} work={work} />
       <Changes changes={data().changes} />
       <Sources work={work} sources={data().sources} givers={data().givers} />
       <Section id="search-runs" title={m.search_recent_runs()}>
-        <Show when={data().runs.length} fallback={<p>{m.search_no_runs()}</p>}>
-          <ol class="grid grid-cols-1 gap-3 text-sm wrap-anywhere">
+        <Show
+          when={data().runs.length}
+          fallback={
+            <StateMessage icon={Search} title={m.search_no_runs()} text={m.search_run_next()} />
+          }
+        >
+          <List>
             <For each={data().runs} keyed={(run) => run.id}>
               {(run) => (
-                <li>
+                <li class="grid gap-2 px-4 py-3 text-sm wrap-anywhere">
                   <RunDetails run={run()} />
                 </li>
               )}
             </For>
-          </ol>
+          </List>
         </Show>
       </Section>
       <Section id="search-attribution" title={m.search_attribution()}>

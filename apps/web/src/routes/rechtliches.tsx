@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { linkClass } from "@zuwendung/ui";
+import { linkClass, PageHead } from "@zuwendung/ui";
 import { m } from "../paraglide/messages.js";
 
 const Legal = () => {
   return (
     <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
-        {m.legal()}
-      </h1>
+      <PageHead title={m.legal()} />
       <p>{m.legal_license()}</p>
       <p>
         {m.legal_origin()}{" "}

@@ -2,16 +2,20 @@ import {
   Button,
   checkboxClass,
   checkClass,
-  controlClass,
   fieldGridClass,
   hintClass,
-  labelClass,
+  List,
+  SelectField,
+  StateMessage,
+  TextField,
   typedTextClass,
 } from "@zuwendung/ui";
+import { Search } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import type { Work } from "../deadlines/work.ts";
+import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -42,14 +46,19 @@ const Item = (props: { work: Work; expense: Expense; cases: CaseChoice[] }) => {
   const action = createAction();
   const [detail, setDetail] = createSignal<ExpenseDetail>();
   const toggle = () => {
-    if (detail()) return void setDetail(undefined);
+    if (detail()) {
+      props.work.inputs.remember();
+      setDetail(undefined);
+      return;
+    }
     return action.run(async () => {
       setDetail(await loadDetail(props.expense.id));
+      focus(`ausgabe-${props.expense.id}`);
       return true;
     });
   };
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
       <h3 id={`ausgabe-${props.expense.id}`} tabindex={-1} class={typedTextClass}>
         {props.expense.name || props.expense.purpose || m.payment_unnamed()}
       </h3>
@@ -108,26 +117,21 @@ export const ExpensesSection = (props: {
   return (
     <Section id="ausgaben" title={m.expenses_title()}>
       <div class={fieldGridClass}>
-        <label class={labelClass}>
-          {m.expenses_search()}
-          <input
-            class={controlClass}
-            type="search"
-            value={props.filters.q ?? ""}
-            onInput={(event) => set({ q: event.currentTarget.value || undefined })}
-          />
-        </label>
-        <label class={labelClass}>
-          {m.expenses_year()}
-          <select
-            class={controlClass}
-            value={props.filters.year ? String(props.filters.year) : ""}
-            onChange={(event) => set({ year: Number(event.currentTarget.value) || undefined })}
-          >
-            <option value="">{m.expenses_all_years()}</option>
-            <For each={years()}>{(year) => <option value={String(year)}>{year}</option>}</For>
-          </select>
-        </label>
+        <TextField
+          id="expense-query"
+          label={m.expenses_search()}
+          type="search"
+          value={props.filters.q ?? ""}
+          onInput={(event) => set({ q: event.currentTarget.value || undefined })}
+        />
+        <SelectField
+          label={m.expenses_year()}
+          value={props.filters.year ? String(props.filters.year) : ""}
+          onChange={(event) => set({ year: Number(event.currentTarget.value) || undefined })}
+        >
+          <option value="">{m.expenses_all_years()}</option>
+          <For each={years()}>{(year) => <option value={String(year)}>{year}</option>}</For>
+        </SelectField>
       </div>
       <label class={checkClass}>
         <input
@@ -148,12 +152,32 @@ export const ExpensesSection = (props: {
         {m.expenses_only_undocumented()}
       </label>
       <p role="status">{m.expenses_count({ count: shown().length })}</p>
-      <Show when={shown().length} fallback={<p>{m.expenses_empty()}</p>}>
-        <ul class="grid grid-cols-1">
+      <Show
+        when={shown().length}
+        fallback={
+          <StateMessage
+            icon={Search}
+            title={m.expenses_empty()}
+            text={props.expenses.length ? undefined : m.import_open()}
+          >
+            <Show when={props.expenses.length}>
+              <Button
+                onClick={() => {
+                  props.filter({});
+                  focus("expense-query");
+                }}
+              >
+                {m.filters_reset()}
+              </Button>
+            </Show>
+          </StateMessage>
+        }
+      >
+        <List>
           <For each={shown()} keyed={(expense) => expense.id}>
             {(expense) => <Item work={props.work} expense={expense()} cases={props.cases} />}
           </For>
-        </ul>
+        </List>
       </Show>
     </Section>
   );

@@ -1,3 +1,4 @@
+import { PageHead } from "@zuwendung/ui";
 import { flush, untrack } from "solid-js";
 import { createInputs } from "../antrag/field.ts";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
@@ -49,13 +50,7 @@ export const PaymentsPage = (props: {
   const { work, data } = createPaymentsWork(() => props.loaded);
   return (
     <>
-      <h1
-        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
-        id="zahlungen"
-        tabindex={-1}
-      >
-        {m.payments_title()}
-      </h1>
+      <PageHead title={m.payments_title()} id="zahlungen" />
       <OutdatedNotice app={work} focusId="zahlungen" />
       <LeftInputs app={work} focusId="zahlungen" />
       <ImportSection work={work} expenses={data().expenses} cases={data().cases} />

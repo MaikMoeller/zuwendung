@@ -1,4 +1,4 @@
-import { actionsClass, Button } from "@zuwendung/ui";
+import { actionsClass, Button, PageHead } from "@zuwendung/ui";
 import { Show, untrack } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
@@ -26,13 +26,7 @@ export const IdeaPage = (props: { loaded: IdeaData }) => {
   };
   return (
     <>
-      <h1
-        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
-        id="idea-heading"
-        tabindex={-1}
-      >
-        {data().idea.title}
-      </h1>
+      <PageHead title={data().idea.title} id="idea-heading" />
       <Show when={archived()}>
         <p>
           <strong>{m.idea_archived()}</strong> {m.idea_archived_hint()}

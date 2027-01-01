@@ -1,21 +1,17 @@
 import { Link } from "@tanstack/solid-router";
-import { actionsClass, Button, factsClass, linkClass } from "@zuwendung/ui";
-import { createSignal, For, Show } from "solid-js";
+import { actionsClass, Button, factsClass, List, linkClass, StateMessage } from "@zuwendung/ui";
+import { Link2 } from "lucide";
+import { For, Show } from "solid-js";
 import { nextCheck } from "../../../../packages/foerderung/src/search.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { ExternalLink } from "../fit/fields.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import {
-  type GiverOption,
-  SourceForm,
-  sourceAddressInput,
-  sourcesHeading,
-  sourcesPath,
-} from "./source-form.tsx";
+import { type GiverOption, SourceForm, sourcesHeading, sourcesPath } from "./source-form.tsx";
 import type { Source } from "./types.ts";
 import { resultLabels, rhythmLabels, sourceErrors } from "./words.ts";
 
@@ -82,20 +78,6 @@ export const Sources = (props: {
   givers?: GiverOption[];
 }) => {
   const action = createWorkAction(props.work);
-  const [editor, setEditor] = createSignal<{ id: string | null }>();
-  const current = () => props.sources.find(({ id }) => id === editor()?.id);
-  const formOpen = () => editor() && (editor()?.id === null || current());
-  const open = (id: string | null) => {
-    if (action.busy()) return;
-    action.setError("");
-    action.setNotice("");
-    setEditor({ id });
-    focus(sourceAddressInput);
-  };
-  const close = () => {
-    setEditor(undefined);
-    focus(sourcesHeading);
-  };
   const remove = async (source: Source) => {
     if (action.busy()) return;
     if (!(await ask(m.entry_remove_confirm({ name: source.url }), m.delete_action()))) return;
@@ -108,54 +90,62 @@ export const Sources = (props: {
         m.entry_removed(),
       )
     )
-      close();
+      focus(sourcesHeading);
   };
   return (
     <Section id={sourcesHeading} title={m.giver_sources()}>
+      <OpenForm id="add-search-source" label={m.giver_add_source()}>
+        {(close) => (
+          <SourceForm
+            work={props.work}
+            source={undefined}
+            action={action}
+            giverId={props.giverId}
+            givers={props.givers}
+            close={close}
+          />
+        )}
+      </OpenForm>
+      <Messages action={action} />
       <Show
-        when={formOpen()}
+        when={props.sources.length}
         fallback={
-          <Button aria-disabled={busyState(action)} onClick={() => open(null)}>
-            {m.giver_add_source()}
-          </Button>
+          <StateMessage icon={Link2} title={m.search_no_sources()} text={m.giver_add_source()} />
         }
       >
-        <SourceForm
-          work={props.work}
-          source={current()}
-          action={action}
-          giverId={props.giverId}
-          givers={props.givers}
-          close={close}
-        />
-      </Show>
-      <Messages action={action} />
-      <Show when={props.sources.length} fallback={<p>{m.search_no_sources()}</p>}>
-        <ul class="grid grid-cols-1">
+        <List>
           <For each={props.sources} keyed={(source) => source.id}>
             {(source) => (
-              <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+              <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
                 <SourceFacts source={source()} showGiver={Boolean(props.givers)} />
                 <div class={actionsClass}>
-                  <Button
-                    aria-disabled={busyState(action)}
-                    disabled={Boolean(formOpen())}
-                    onClick={() => open(source().id)}
-                  >
-                    {m.entry_edit_name({ name: source().url })}
-                  </Button>
-                  <Button
-                    aria-disabled={busyState(action)}
-                    disabled={Boolean(formOpen())}
-                    onClick={() => void remove(source())}
-                  >
+                  <Button aria-disabled={busyState(action)} onClick={() => void remove(source())}>
                     {m.entry_remove({ name: source().url })}
                   </Button>
                 </div>
+                <OpenForm
+                  id={`edit-source-${source().id}`}
+                  label={m.entry_edit_name({ name: source().url })}
+                >
+                  {(close) => (
+                    <SourceForm
+                      work={props.work}
+                      source={source()}
+                      action={action}
+                      giverId={props.giverId}
+                      givers={props.givers}
+                      close={() => {
+                        close();
+                        if (!props.sources.some(({ id }) => id === source().id))
+                          focus(sourcesHeading);
+                      }}
+                    />
+                  )}
+                </OpenForm>
               </li>
             )}
           </For>
-        </ul>
+        </List>
       </Show>
     </Section>
   );

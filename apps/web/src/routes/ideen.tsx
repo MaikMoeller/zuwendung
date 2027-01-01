@@ -1,16 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { Button, controlClass, hintClass, labelClass, linkClass } from "@zuwendung/ui";
+import {
+  actionsClass,
+  Button,
+  hintClass,
+  List,
+  PageHead,
+  rowClass,
+  SaveButton,
+  StateMessage,
+  TextField,
+} from "@zuwendung/ui";
+import { Lightbulb } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { api } from "../api.ts";
 import { get } from "../fit/load.ts";
 import type { Idea } from "../fit/types.ts";
 import { ErrorMessage } from "../forms.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
 type Row = Idea & { trefferIds: string[] };
 
-const NewIdea = () => {
+const NewIdea = (props: { close: () => void }) => {
   const navigate = Route.useNavigate();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
@@ -20,10 +32,15 @@ const NewIdea = () => {
     const title = String(new FormData(event.currentTarget as HTMLFormElement).get("title"));
     setBusy(true);
     setError("");
-    const result = await api<{ idea: Idea }>("/ideen", "POST", { title });
-    setBusy(false);
-    if (!result.ok) return void setError(writeError(result.error));
-    await navigate({ to: "/ideen/$id", params: { id: result.data.idea.id } });
+    try {
+      const result = await api<{ idea: Idea }>("/ideen", "POST", { title });
+      if (!result.ok) return void setError(writeError(result.error));
+      await navigate({ to: "/ideen/$id", params: { id: result.data.idea.id } });
+    } catch {
+      setError(m.error_generic());
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <form
@@ -31,15 +48,25 @@ const NewIdea = () => {
       onSubmit={submit}
       aria-label={m.idea_new()}
     >
-      <h2 class="font-semibold text-xl wrap-anywhere">{m.idea_new()}</h2>
-      <label class={labelClass}>
-        {m.idea_title()}
-        <input class={controlClass} name="title" required maxlength={200} />
-      </label>
+      <TextField label={m.idea_title()} name="title" required maxlength={200} />
       <ErrorMessage text={error()} />
-      <Button type="submit" variant="primary" disabled={busy()}>
-        {m.idea_create()}
-      </Button>
+      <div class={actionsClass}>
+        <SaveButton
+          variant="primary"
+          label={m.idea_create()}
+          busyLabel={m.saving()}
+          busy={busy()}
+        />
+        <Button
+          aria-disabled={busy() ? "true" : "false"}
+          onClick={() => {
+            if (busy()) return;
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
+      </div>
     </form>
   );
 };
@@ -48,30 +75,37 @@ const Ideas = () => {
   const rows = Route.useLoaderData();
   return (
     <>
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
-        {m.ideas_title()}
-      </h1>
-      <p>{m.ideas_intro()}</p>
-      <Show when={rows().length} fallback={<p>{m.ideas_empty()}</p>}>
-        <ul class="record-list">
+      <PageHead title={m.ideas_title()} note={m.ideas_intro()} />
+      <OpenForm id="new-idea" label={m.idea_new()} variant="primary">
+        {(close) => <NewIdea close={close} />}
+      </OpenForm>
+      <Show
+        when={rows().length}
+        fallback={<StateMessage icon={Lightbulb} title={m.ideas_empty()} text={m.idea_new()} />}
+      >
+        <List>
           <For each={rows()} keyed={(row) => row.id}>
             {(row) => (
-              <li class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start">
-                <h2 class="font-semibold text-xl wrap-anywhere">
-                  <Link class={linkClass} to="/ideen/$id" params={{ id: row().id }}>
-                    {row().title}
-                  </Link>
-                </h2>
-                <p class={hintClass}>
-                  {row().archivedAt === null ? m.idea_active() : m.idea_archived()} ·{" "}
-                  {m.idea_programs({ count: row().trefferIds.length })}
-                </p>
+              <li>
+                <Link
+                  class={rowClass}
+                  aria-label={row().title}
+                  to="/ideen/$id"
+                  params={{ id: row().id }}
+                >
+                  <div class="min-w-0 wrap-anywhere">
+                    <p class="font-semibold">{row().title}</p>
+                    <p class={hintClass}>
+                      {row().archivedAt === null ? m.idea_active() : m.idea_archived()} ·{" "}
+                      {m.idea_programs({ count: row().trefferIds.length })}
+                    </p>
+                  </div>
+                </Link>
               </li>
             )}
           </For>
-        </ul>
+        </List>
       </Show>
-      <NewIdea />
     </>
   );
 };

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router";
-import { hintClass, linkClass } from "@zuwendung/ui";
+import { hintClass, List, linkClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { Section } from "../antrag/parts.tsx";
 import { dateLabel, germanEuros, statusLabel } from "../funding.ts";
@@ -17,10 +17,10 @@ export const GiverRecords = (props: { data: GiverData }) => (
     </Show>
     <h3 class="font-semibold wrap-anywhere">{m.giver_programs()}</h3>
     <Show when={props.data.programs.length} fallback={<p>{m.giver_no_programs()}</p>}>
-      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+      <List>
         <For each={props.data.programs} keyed={(program) => program.id}>
           {(program) => (
-            <li>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
               <Link class={linkClass} to="/treffer/$id" params={{ id: program().id }}>
                 {program().name}
               </Link>
@@ -28,14 +28,14 @@ export const GiverRecords = (props: { data: GiverData }) => (
             </li>
           )}
         </For>
-      </ul>
+      </List>
     </Show>
     <h3 class="font-semibold wrap-anywhere">{m.cases()}</h3>
     <Show when={props.data.akten.length} fallback={<p>{m.giver_no_cases()}</p>}>
-      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+      <List>
         <For each={props.data.akten} keyed={(akte) => akte.id}>
           {(akte) => (
-            <li>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
               <Link class={linkClass} to="/akten/$id" params={{ id: akte().id }}>
                 {akte().name}
               </Link>
@@ -43,14 +43,14 @@ export const GiverRecords = (props: { data: GiverData }) => (
             </li>
           )}
         </For>
-      </ul>
+      </List>
     </Show>
     <h3 class="font-semibold wrap-anywhere">{m.giver_open_duties()}</h3>
     <Show when={props.data.openObligations.length} fallback={<p>{m.giver_no_duties()}</p>}>
-      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+      <List>
         <For each={props.data.openObligations} keyed={(duty) => duty.id}>
           {(duty) => (
-            <li>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
               <Link class={linkClass} to="/akten/$id" params={{ id: duty().akteId }}>
                 {duty().title}
               </Link>
@@ -60,7 +60,7 @@ export const GiverRecords = (props: { data: GiverData }) => (
             </li>
           )}
         </For>
-      </ul>
+      </List>
     </Show>
   </Section>
 );
