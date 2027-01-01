@@ -8,7 +8,7 @@ können vom Browser dieselben Cookies erhalten. Ein eigener Port trennt diese Co
 
 Setze `ZUWENDUNG_IMAGE` auf die freigegebene Image-Version **mit Digest**. Die Adresse hat die Form
 `REGISTRY/REPOSITORY:VERSION@sha256:DIGEST`. Den Digest findest du in der Zusammenfassung des Release-Workflows.
-Erstelle vor dem ersten Start das benannte Volume mit `docker volume create "$ZUWENDUNG_DATA_VOLUME"`.
+Erstelle vor dem ersten Start das benannte Volume mit `docker volume create "${ZUWENDUNG_DATA_VOLUME:?}"`.
 
 ```yaml
 services:
@@ -28,9 +28,19 @@ services:
       ZUWENDUNG_URL: ${ZUWENDUNG_URL:?}
       ZUWENDUNG_SECRET_KEY: ${ZUWENDUNG_SECRET_KEY:?}
       ZUWENDUNG_SETUP_CODE: ${ZUWENDUNG_SETUP_CODE:-}
-      ZUWENDUNG_TRUSTED_PROXIES: ${ZUWENDUNG_TRUSTED_PROXIES:-}
+      ZUWENDUNG_TRUSTED_PROXIES: "172.30.82.1"
     volumes:
       - data:/data
+    networks:
+      - app
+
+networks:
+  app:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.82.0/24
+          gateway: 172.30.82.1
 
 volumes:
   data:
@@ -45,7 +55,7 @@ volumes:
 | `ZUWENDUNG_URL` | HTTPS-Origin der App ohne Pfad |
 | `ZUWENDUNG_SECRET_KEY` | 32 zufällige Bytes in Base64, dauerhaft pro Instanz |
 | `ZUWENDUNG_SETUP_CODE` | Einmalig für die Einrichtung, aus drei Blöcken zu je vier Zeichen |
-| `ZUWENDUNG_TRUSTED_PROXIES` | IP-Adressen oder CIDR-Bereiche der unmittelbar vorgeschalteten Proxys, bei mehreren durch Kommas getrennt |
+| `ZUWENDUNG_TRUSTED_PROXIES` | Nur die Gateway-Adresse des App-Netzes für den Proxy auf dem Host |
 | `ZUWENDUNG_SMTP_URL`, `ZUWENDUNG_MAIL_FROM` | Optional für Mail und Erinnerungen, immer zusammen setzen |
 | `ZUWENDUNG_CALDAV_URL` | Optional für den Kalender |
 
@@ -53,11 +63,30 @@ Im Image sind Host, Port, Datenordner und Webverzeichnis bereits gesetzt. Lass M
 ausgeschaltet. Solange Mail aus ist, gibt es keine Erinnerungen an Fristen. Setze bei der späteren Einrichtung
 zusätzlich die entsprechenden Variablen unter `environment`. Das Format steht in [Entwicklung](entwicklung.md).
 
+Ein Reverse Proxy auf dem Docker-Host verbindet sich mit `127.0.0.1:8210`. Im App-Container kommt die
+Verbindung in der Regel von der Gateway-Adresse des Docker-Netzes an. Wähle bei Konflikten ein freies Subnetz
+und passe Gateway und `ZUWENDUNG_TRUSTED_PROXIES` gemeinsam an. Trage nur diese eine Adresse ein.
+Wenn du das ganze Netz freigibst, können andere Container `X-Forwarded-For` fälschen. Bei einem leeren Wert
+ignoriert die App den Header und alle Anfragen über den Proxy teilen sich die Begrenzung der Anmeldeversuche.
+
+Lass den Proxy `X-Forwarded-For` mit der tatsächlichen Client-IP setzen oder sie rechts anhängen. Die App wertet
+den Header nur bei einer Verbindung von der vertrauten Adresse aus und nimmt von rechts die erste unvertraute
+IP. Prüfe mit einem Testkonto von zwei verschiedenen Client-IPs über den Proxy, ob die Begrenzung greift.
+Wiederhole fehlerhafte Anmeldungen von der ersten IP bis HTTP 429 erscheint. Von der zweiten IP muss danach
+eine Anmeldung möglich sein. Ein mitgeschickter `X-Forwarded-For` mit wechselnden fremden Adressen darf die
+Begrenzung für die erste IP nicht zurücksetzen.
+
 ## Einrichtung und Schlüssel
 
 Erzeuge den Schlüssel in einer privaten Shell mit `openssl rand -base64 32`. Speichere ihn im Passwortspeicher
-und übergib ihn geschützt an die Laufzeitumgebung. Die App verwendet ihn für Sitzungen und verschlüsselte
-Zugangsdaten. Für eine Rücksicherung brauchst du denselben Schlüssel. Bewahre ihn getrennt von den Archiven auf.
+und übergib ihn geschützt an die Laufzeitumgebung. Better Auth verwendet ihn für signierte Sitzungscookies.
+Für CalDAV leitet die App daraus HMAC-Kennungen für das Kalenderziel, die Termin-IDs und die Fingerabdrücke
+der Termine ab. Die App speichert keine mit diesem Schlüssel verschlüsselten Zugangsdaten.
+
+Mit einem neuen Schlüssel werden vorhandene Sitzungscookies ungültig und alle müssen sich erneut anmelden.
+Beim nächsten Kalenderabgleich erkennt die App ein neues Ziel und legt offene Termine mit neuen IDs an.
+Die alten Termine bleiben im Kalender und können doppelt erscheinen. Verwende bei einer Rücksicherung
+weiter den Originalschlüssel. Bewahre ihn getrennt von den Archiven auf.
 
 Erzeuge den Einrichtungscode mit dem Befehl aus [Entwicklung](entwicklung.md). Starte mit
 `docker compose up -d`, öffne `/einrichtung` und lege das erste Vorstandsmitglied an. Melde dich an und richte
@@ -78,12 +107,45 @@ mit den Rechten des ausführenden Kontos an.
 (
   set -eu
   umask 077
+  : "${ZUWENDUNG_DATA_VOLUME:?}" "${BACKUP_IMAGE:?}" "${ARCHIVE:?}"
+  docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null
+  part="$ARCHIVE.part"
+  if [ -e "$ARCHIVE" ] || [ -L "$ARCHIVE" ] || [ -L "$part" ]; then
+    echo "Das Archiv oder ein symbolischer Link existiert bereits." >&2
+    exit 1
+  fi
+  (set -C; : > "$part")
+
+  finish_backup() {
+    status=$?
+    trap - EXIT
+    trap 'status=130' INT
+    trap 'status=143' TERM
+    if ! docker compose start app; then
+      [ "$status" -ne 0 ] || status=1
+    fi
+    trap '' INT TERM
+    if [ "$status" -eq 0 ] && mv -T -- "$part" "$ARCHIVE"; then
+      exit 0
+    fi
+    rm -f -- "$part"
+    [ "$status" -ne 0 ] || status=1
+    exit "$status"
+  }
+  trap finish_backup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+
   docker compose stop app
-  trap 'docker compose start app' EXIT
-  docker run --rm --network none \
+  docker run --rm --network none --user 0:0 \
     --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data,readonly" \
-    --entrypoint tar "$BACKUP_IMAGE" --numeric-owner -czf - -C /data . > "$ARCHIVE"
-  gzip -t "$ARCHIVE"
+    --entrypoint tar "$BACKUP_IMAGE" --numeric-owner -czf - -C /data . > "$part"
+  gzip -t "$part"
+  entries=$(tar -tzf "$part")
+  if ! printf '%s\n' "$entries" | grep -Fxq './zuwendung.sqlite'; then
+    echo "Im Backup fehlt ./zuwendung.sqlite." >&2
+    exit 1
+  fi
 )
 ```
 
@@ -101,16 +163,54 @@ Speicherorte und der Zeitplan gehören in den privaten Serverplan.
 3. Spiele das Archiv mit Besitzern und Rechten ein. Das Datenverzeichnis muss für UID 65532 beschreibbar sein.
 
    ```sh
-   docker run --rm -i --network none \
-     --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data" \
-     --entrypoint tar "$BACKUP_IMAGE" --extract --gzip --file - --directory /data \
-     --numeric-owner --same-owner --same-permissions < "$ARCHIVE"
+   (
+     set -eu
+     : "${ZUWENDUNG_DATA_VOLUME:?}" "${BACKUP_IMAGE:?}" "${ARCHIVE:?}"
+     docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null
+     docker run --rm -i --network none --user 0:0 \
+       --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data" \
+       --entrypoint tar "$BACKUP_IMAGE" --extract --gzip --file - --directory /data \
+       --numeric-owner --same-owner --same-permissions < "$ARCHIVE"
+   )
    ```
 
-4. Starte die passende Image-Version mit dem ursprünglichen Schlüssel ohne Einrichtungscode. Prüfe den Zustand
-   mit `docker compose ps`, melde dich an und öffne Treffer, Akten und Dateien. Beim Ernstfall mit Beispieldaten
-   vergleichst du die heruntergeladene Datei Byte für Byte und prüfst, dass der Eintrag nach dem Backup fehlt.
-   Halte Datum, Dauer und Ergebnis fest.
+4. Setze `BUN_IMAGE` auf das Bun-Basis-Image mit Digest aus der ersten Zeile des [Containerfiles](../Containerfile).
+   Prüfe die eingespielte Datenbank vor dem App-Start. Die Prüfung läuft als App-Benutzer, damit SQLite
+   Nebendateien mit dem richtigen Besitzer öffnet oder anlegt. Starte die App erst bei erfolgreicher Prüfung.
+
+   ```sh
+   (
+     set -eu
+     : "${ZUWENDUNG_DATA_VOLUME:?}" "${BUN_IMAGE:?}"
+     docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null
+     docker run --rm --network none --user 65532:65532 \
+       --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data" \
+       --entrypoint bun "$BUN_IMAGE" --no-env-file -e '
+         import { Database } from "bun:sqlite";
+         const db = new Database("/data/zuwendung.sqlite", { readwrite: true });
+         try {
+           const rows = db.query("PRAGMA integrity_check").values();
+           if (rows.length !== 1 || rows[0][0] !== "ok") {
+             throw new Error(JSON.stringify(rows));
+           }
+           console.log("SQLite integrity check: ok");
+         } finally {
+           db.close();
+         }
+       '
+   )
+   ```
+
+5. Beschränke den Zugriff auf die für die Rücksicherung zuständigen Personen. Starte dann die passende
+   Image-Version mit dem ursprünglichen Schlüssel ohne Einrichtungscode. Seit dem Backup entzogene Zugänge
+   können wieder gültig sein. Gleiche die Mitglieder unter **Personen** ab und entferne ausgeschiedene
+   Mitglieder erneut. Lass jedes verbleibende Mitglied unter **Personen** bei **Passkeys** seine eigenen
+   Passkeys prüfen und seitdem entfernte Schlüssel erneut löschen. Gleiche unter **Zugänge** die MCP-Zugänge
+   ab und sperre seit dem Backup entzogene Zugänge erneut.
+
+6. Prüfe den Zustand mit `docker compose ps`, melde dich an und öffne Treffer, Akten und Dateien. Bei einer
+   Rücksicherungsprobe mit Beispieldaten vergleichst du die heruntergeladene Datei Byte für Byte und prüfst,
+   dass der Eintrag nach dem Backup fehlt. Halte Datum, Dauer und Ergebnis fest.
 
 ## Update und Rückweg
 
