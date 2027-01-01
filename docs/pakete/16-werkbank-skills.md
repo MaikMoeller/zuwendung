@@ -7,6 +7,7 @@ Prüfen, Testen und Eingrenzen von Fehlern laufen bei jedem Agenten gleich ab.
 ## Vorgaben
 
 - V-19: Passende Skills der Werkbank sind übernommen oder durch eigene ersetzt, mit Herkunft.
+- V-21: Die CI prüft Titel und Issue-Bezug eines Pull Requests, oder der Maintainer verzichtet darauf.
 
 ## Was es schon gibt
 

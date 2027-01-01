@@ -28,5 +28,5 @@ mit kurzem Stopp.
 
 ## Prüfung
 
-Zuerst fehlschlagende Tests: Datenbank nicht lesbar ergibt 503 bei `/readyz` und 200 bei `/livez`, kein Fehlertext in der
+Der bestehende Test zu `/health` wird an die neue Antwort angepasst. Zuerst fehlschlagende Tests: Datenbank nicht lesbar ergibt 503 bei `/readyz` und 200 bei `/livez`, kein Fehlertext in der
 Antwort. Dazu `bun run check`, `image-test.sh` und `restore-test.sh`.

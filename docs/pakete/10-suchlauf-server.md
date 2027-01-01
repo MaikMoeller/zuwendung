@@ -10,7 +10,11 @@ Der Suchlauf aus Paket 8 läuft nach Zeitplan auf dem eigenen Server.
 ## Vorgaben
 
 - V-15: Der Suchlauf hat auf dem Server einen eigenen Benutzer und einen eigenen Token mit dem Recht „Suche“.
-- V-16: Eine neu gefundene Förderung ist einmal von der Suche bis zum Abschlussbericht durchgelaufen.
+
+## Prüfung
+
+Ein Lauf nach Zeitplan legt einen geprüften Treffer an. Ein ausgelassener Lauf wird per E-Mail gemeldet. Die Abnahme mit
+einer echten Förderung ist Paket 17.
 
 ## Nicht in diesem Paket
 

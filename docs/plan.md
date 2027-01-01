@@ -29,6 +29,7 @@
 14. Zustandscheck mit live und ready ([Auftrag](pakete/14-zustandscheck.md))
 15. Daten laden mit TanStack Query ([Auftrag](pakete/15-tanstack-query.md))
 16. Arbeits-Skills der Werkbank ([Auftrag](pakete/16-werkbank-skills.md))
+17. Abnahme mit einer echten Förderung ([Auftrag](pakete/17-abnahme.md))
 
 Den Stand jeder Vorgabe zeigt die [Übernahmeliste](uebernahme.md).
 

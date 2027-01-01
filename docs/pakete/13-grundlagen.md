@@ -21,7 +21,7 @@ der Werkbank haben keine Lizenz und werden nicht kopiert.
 
 - Fehlende Dateien aus der Vorlage übernehmen, vorhandene nur ergänzen.
 - Jeden Punkt am Code prüfen und als übernommen, offen oder abweichend eintragen.
-- Offene Punkte bekommen ein Paket: 10, 11, 14, 15 und 16.
+- Offene Punkte bekommen ein Paket: 10, 11 und 14 bis 17.
 - Prüfer bekommen ab jetzt auch Projektnotiz und Übernahmeliste.
 
 ## Nicht in diesem Paket
