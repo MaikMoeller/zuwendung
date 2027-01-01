@@ -7,14 +7,14 @@ source "$script_dir/container-test-lib.sh"
 tools_image="$(awk 'NR == 1 && $1 == "FROM" { print $2 }' "$script_dir/../Containerfile")"
 
 archive_tool() {
-    docker run --rm --network none --entrypoint sh \
+    docker run --rm --network none --user 0:0 --entrypoint sh \
         --mount "type=bind,src=$scratch,dst=/backup" \
         --mount "type=volume,src=$volume,dst=/data" \
         "$tools_image" "$@"
 }
 
 api_test() {
-    docker run --rm -i --network "container:$container" --entrypoint bun \
+    docker run --rm -i --network "container:$container" --user 0:0 --entrypoint bun \
         --env ZUWENDUNG_URL --env ZUWENDUNG_SETUP_CODE \
         --mount "type=bind,src=$scratch,dst=/test" \
         "$tools_image" --no-env-file run - "$@" < "$script_dir/restore-test.ts"
