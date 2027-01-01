@@ -11,7 +11,7 @@ import {
   StateMessage,
   TextField,
 } from "@zuwendung/ui";
-import { FileText } from "lucide";
+import { FileText, Pencil, Upload as UploadIcon } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { applicationError, createAction, uploadError } from "../antrag/action.ts";
 import { createField } from "../antrag/field.ts";
@@ -64,8 +64,17 @@ const Upload = () => {
     if (sameFile && sameDate) close();
   };
   return (
-    <Section id="upload" title={m.library_upload_title()}>
-      <OpenForm id="upload-library" label={m.library_upload_title()} variant="primary">
+    <section
+      class="w-full md:w-auto md:has-[form]:w-full [&>p:not(:empty)]:mt-2"
+      aria-label={m.library_upload_title()}
+    >
+      <OpenForm
+        id="upload-library"
+        label={m.library_upload_title()}
+        icon={UploadIcon}
+        variant="primary"
+        head
+      >
         {(close) => (
           <form class={formClass} onSubmit={(event) => void upload(event, close)}>
             <TextField
@@ -107,7 +116,7 @@ const Upload = () => {
         )}
       </OpenForm>
       <Messages action={action} />
-    </Section>
+    </section>
   );
 };
 
@@ -132,7 +141,7 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
     if (await action.request(path(), "DELETE", undefined, "")) props.onRemoved(name);
   };
   return (
-    <li class="grid min-w-0 gap-3 px-4 py-3 wrap-anywhere">
+    <li class="grid min-w-0 gap-3 px-4 py-3 wrap-anywhere *:[button]:justify-self-start">
       <div>
         <a class={linkTargetClass} href={`/api/vereinsunterlagen${path()}`} download>
           {props.file.name}
@@ -141,7 +150,12 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
           {sizeLabel(props.file.size)} · {validLabel(props.file.validUntil)}
         </p>
       </div>
-      <OpenForm id={`edit-library-${props.file.id}`} label={m.valid_until_edit()} variant="outline">
+      <OpenForm
+        id={`edit-library-${props.file.id}`}
+        label={m.valid_until_edit()}
+        icon={Pencil}
+        variant="outline"
+      >
         {(close) => (
           <form class={formClass} onSubmit={(event) => void save(event, close)}>
             <TextField
@@ -188,19 +202,14 @@ const Library = () => {
   };
   return (
     <>
-      <PageHead title={m.library_title()} note={m.library_intro()} />
-      <Upload />
+      <PageHead title={m.library_title()} note={m.library_intro()}>
+        <Upload />
+      </PageHead>
       <Section id="unterlagen" title={m.library_existing()}>
         <p role="status">{notice()}</p>
         <Show
           when={files().length}
-          fallback={
-            <StateMessage
-              icon={FileText}
-              title={m.library_empty()}
-              text={m.library_upload_title()}
-            />
-          }
+          fallback={<StateMessage icon={FileText} title={m.library_empty()} />}
         >
           <List>
             <For each={files()} keyed={(file) => file.id}>

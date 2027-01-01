@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/solid-router";
 import {
   actionsClass,
   Button,
+  formClass,
   hintClass,
   List,
   PageHead,
@@ -43,11 +44,7 @@ const NewIdea = (props: { close: () => void }) => {
     }
   };
   return (
-    <form
-      class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-      onSubmit={submit}
-      aria-label={m.idea_new()}
-    >
+    <form class={formClass} onSubmit={submit} aria-label={m.idea_new()}>
       <TextField label={m.idea_title()} name="title" required maxlength={200} />
       <ErrorMessage text={error()} />
       <div class={actionsClass}>
@@ -75,13 +72,16 @@ const Ideas = () => {
   const rows = Route.useLoaderData();
   return (
     <>
-      <PageHead title={m.ideas_title()} note={m.ideas_intro()} />
-      <OpenForm id="new-idea" label={m.idea_new()} variant="primary">
-        {(close) => <NewIdea close={close} />}
-      </OpenForm>
+      <PageHead title={m.ideas_title()} note={m.ideas_intro()}>
+        <OpenForm id="new-idea" label={m.idea_new()} variant="primary" head>
+          {(close) => <NewIdea close={close} />}
+        </OpenForm>
+      </PageHead>
       <Show
         when={rows().length}
-        fallback={<StateMessage icon={Lightbulb} title={m.ideas_empty()} text={m.idea_new()} />}
+        fallback={
+          <StateMessage icon={Lightbulb} title={m.ideas_empty()} text={m.ideas_empty_hint()} />
+        }
       >
         <List>
           <For each={rows()} keyed={(row) => row.id}>

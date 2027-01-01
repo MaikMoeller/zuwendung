@@ -9,6 +9,7 @@ import {
   SaveButton,
   SelectField,
   StateMessage,
+  sectionClass,
   TextField,
 } from "@zuwendung/ui";
 import { KeyRound } from "lucide";
@@ -38,16 +39,15 @@ type Access = {
 type Created = { id: string; token: string };
 
 const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access) => void }) => (
-  <section
-    class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-    aria-labelledby="access-list"
-  >
+  <section class={sectionClass} aria-labelledby="access-list">
     <h2 class="font-semibold text-xl wrap-anywhere" id="access-list" tabindex={-1}>
       {m.access_existing()}
     </h2>
     <Show
       when={props.rows.length}
-      fallback={<StateMessage icon={KeyRound} title={m.access_empty()} text={m.access_create()} />}
+      fallback={
+        <StateMessage icon={KeyRound} title={m.access_empty()} text={m.access_empty_hint()} />
+      }
     >
       <List>
         <For each={props.rows}>
@@ -67,9 +67,10 @@ const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access
               </div>
               <Button
                 aria-disabled={props.busy ? "true" : "false"}
+                aria-label={m.access_revoke_name({ name: row.name })}
                 onClick={() => props.revoke(row)}
               >
-                {m.access_revoke({ name: row.name })}
+                {m.access_revoke_short()}
               </Button>
             </li>
           )}
@@ -176,8 +177,17 @@ const AccessPage = () => {
 
   return (
     <>
-      <PageHead title={m.access_title()} />
-      <section class="grid min-w-0 gap-4" aria-label={m.access_create()}>
+      <PageHead title={m.access_title()}>
+        <Show when={!fresh()}>
+          <OpenForm id="create-access" label={m.access_create()} variant="primary" head>
+            {(close) => (
+              <CreateAccess create={(event) => create(event, close)} busy={busy()} close={close} />
+            )}
+          </OpenForm>
+        </Show>
+      </PageHead>
+      <section class="mb-8 grid min-w-0 gap-4" aria-label={m.access_create()}>
+        <ErrorMessage text={error()} />
         <p>{m.access_duration()}</p>
         <TextField
           label={m.access_endpoint()}
@@ -185,14 +195,6 @@ const AccessPage = () => {
           readonly
           value={new URL("/mcp", location.origin).href}
         />
-        <Show when={!fresh()}>
-          <OpenForm id="create-access" label={m.access_create()} variant="primary">
-            {(close) => (
-              <CreateAccess create={(event) => create(event, close)} busy={busy()} close={close} />
-            )}
-          </OpenForm>
-        </Show>
-        <ErrorMessage text={error()} />
         <Show when={fresh()} keyed>
           {(entry) => <NewToken token={entry.token} onClose={hide} />}
         </Show>

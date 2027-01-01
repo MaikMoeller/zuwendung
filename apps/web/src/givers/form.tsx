@@ -7,6 +7,7 @@ import {
   SaveButton,
   typedTextClass,
 } from "@zuwendung/ui";
+import { Pencil } from "lucide";
 import { For, Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { Messages, Section } from "../antrag/parts.tsx";
@@ -125,7 +126,7 @@ export const GiverForm = (props: {
       <Show when={props.data.aliases.length}>
         <p>{m.giver_aliases({ names: props.data.aliases.join(", ") })}</p>
       </Show>
-      <OpenForm id="edit-giver" label={m.giver_edit()} variant="primary">
+      <OpenForm id="edit-giver" label={m.giver_edit()} icon={Pencil} variant="primary">
         {(close) => (
           <form
             class={formClass}

@@ -90,7 +90,7 @@ test("Abgelehntes Speichern und Löschen einer Quelle behält den Fokus", async 
   await expect(sources.getByRole("alert")).toBeVisible();
   await expect.soft(save).toBeFocused();
   await sources.getByRole("button", { name: "Abbrechen" }).click();
-  const remove = sources.getByRole("button", { name: `${source} löschen` });
+  const remove = sources.getByRole("button", { name: `Löschen: ${source}` });
   await remove.focus();
   await page.keyboard.press("Enter");
   await answer(page, true);
@@ -103,7 +103,7 @@ test("Nächste Prüfung bleibt nach neuem Rhythmus benannt", async ({ page }) =>
   await lead(page, program, source);
   await page.goto("/suche");
   const sources = section(page, "Quellen");
-  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${source}` }).click();
   await expect
     .soft(sources.getByRole("combobox", { name: "Fördergeber" }).locator("option:checked"))
     .toHaveText(funder);
@@ -111,13 +111,13 @@ test("Nächste Prüfung bleibt nach neuem Rhythmus benannt", async ({ page }) =>
   await sources.getByLabel("Nächste Prüfung am").fill("2099-01-31");
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByText("31.01.2099")).toBeVisible();
-  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${source}` }).click();
   await sources.getByLabel("Prüfrhythmus").selectOption("woechentlich");
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
   const next = sources.locator("dt", { hasText: "Nächste Prüfung am" }).locator("+ dd");
   await expect(next).toHaveText("07.01.2027");
-  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${source}` }).click();
   await sources.getByLabel("Prüfrhythmus").selectOption("aus");
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(next).toHaveText("Keine geplant");
@@ -137,7 +137,7 @@ test("Suche passt auf 320 px", async ({ page }) => {
     await expect(section(page, "Offene Änderungen").getByText(passage)).toBeVisible();
     if (path === "/suche")
       await section(page, "Quellen")
-        .getByRole("button", { name: /sehrlang.* ändern/ })
+        .getByRole("button", { name: /^Ändern: .*sehrlang/ })
         .click();
     expect
       .soft(await page.evaluate(() => document.documentElement.scrollWidth), path)
@@ -150,7 +150,7 @@ test("„Aus“ macht aus dem automatischen Datum keine Erinnerung", async ({ pa
   await lead(page, program, source);
   await page.goto("/suche");
   const sources = section(page, "Quellen");
-  const edit = sources.getByRole("button", { name: `${source} ändern` });
+  const edit = sources.getByRole("button", { name: `Ändern: ${source}` });
   const date = sources.getByLabel("Nächste Prüfung am");
   const rhythm = sources.getByLabel("Prüfrhythmus");
   await edit.click();
@@ -258,7 +258,7 @@ test("Ein selbst geleertes Prüfdatum kommt beim Rhythmuswechsel nicht zurück",
   });
   await page.goto("/suche");
   const sources = section(page, "Quellen");
-  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${source}` }).click();
   const date = sources.getByLabel("Nächste Prüfung am");
   await expect(date).not.toHaveValue("");
   await date.fill("");
