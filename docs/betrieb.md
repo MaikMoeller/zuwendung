@@ -108,40 +108,40 @@ mit den Rechten des ausführenden Kontos an.
   set -eu
   umask 077
   : "${ZUWENDUNG_DATA_VOLUME:?}" "${BACKUP_IMAGE:?}" "${ARCHIVE:?}"
-  docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null
+  docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null || exit 1
   part="$ARCHIVE.part"
   if [ -e "$ARCHIVE" ] || [ -L "$ARCHIVE" ] || [ -L "$part" ]; then
     echo "Das Archiv oder ein symbolischer Link existiert bereits." >&2
     exit 1
   fi
-  (set -C; : > "$part")
+  (set -C; : > "$part") || exit 1
 
   finish_backup() {
     status=$?
     trap - EXIT
     trap 'status=130' INT
     trap 'status=143' TERM
+    if [ "$status" -eq 0 ]; then
+      mv -T -- "$part" "$ARCHIVE" || status=1
+    else
+      rm -f -- "$part"
+    fi
     if ! docker compose start app; then
+      echo "Die App ist nach dem Backup nicht gestartet." >&2
       [ "$status" -ne 0 ] || status=1
     fi
-    trap '' INT TERM
-    if [ "$status" -eq 0 ] && mv -T -- "$part" "$ARCHIVE"; then
-      exit 0
-    fi
-    rm -f -- "$part"
-    [ "$status" -ne 0 ] || status=1
     exit "$status"
   }
   trap finish_backup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
-  docker compose stop app
+  docker compose stop app || exit 1
   docker run --rm --network none --user 0:0 \
     --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data,readonly" \
-    --entrypoint tar "$BACKUP_IMAGE" --numeric-owner -czf - -C /data . > "$part"
-  gzip -t "$part"
-  entries=$(tar -tzf "$part")
+    --entrypoint tar "$BACKUP_IMAGE" --numeric-owner -czf - -C /data . > "$part" || exit 1
+  gzip -t "$part" || exit 1
+  entries=$(tar -tzf "$part") || exit 1
   if ! printf '%s\n' "$entries" | grep -Fxq './zuwendung.sqlite'; then
     echo "Im Backup fehlt ./zuwendung.sqlite." >&2
     exit 1
@@ -149,7 +149,12 @@ mit den Rechten des ausführenden Kontos an.
 )
 ```
 
-Vergleiche bei der Übertragung die Prüfsumme der Kopie mit der lokalen Datei. Die Arbeit am laufenden Dienst,
+Das Archiv bekommt seinen endgültigen Namen erst nach bestandener Prüfung. Startet die App danach nicht, bleibt das
+Archiv erhalten und der Befehl endet mit einem Fehler. Brich ein laufendes Backup über die ganze Prozessgruppe ab.
+Ein Signal nur an die äußere Shell beendet das Archivieren nicht.
+
+Vergleiche bei der Übertragung die Prüfsumme der Kopie mit der lokalen Datei. Dieser Schritt ist Pflicht, denn
+einzelne veränderte Zeichen in Texten erkennt die Datenbankprüfung nicht. Die Arbeit am laufenden Dienst,
 Speicherorte und der Zeitplan gehören in den privaten Serverplan.
 
 ## Rücksicherung
@@ -159,18 +164,24 @@ Speicherorte und der Zeitplan gehören in den privaten Serverplan.
 2. Erstelle ein **neues, leeres Volume** und setze `ZUWENDUNG_DATA_VOLUME` auf dessen Namen. Lass das bisherige
    Volume für den Rückweg stehen. Wenn du ein altes Zielvolume wiederverwendest, müssen vor dem Entpacken alle
    alten Daten weg, insbesondere `zuwendung.sqlite-wal` und `zuwendung.sqlite-shm`. Alte SQLite-Nebendateien können
-   eine wiederhergestellte Datenbank beschädigen.
+   eine wiederhergestellte Datenbank beschädigen. Der Befehl in Schritt 3 bricht bei einem nicht leeren Volume ab.
 3. Spiele das Archiv mit Besitzern und Rechten ein. Das Datenverzeichnis muss für UID 65532 beschreibbar sein.
 
    ```sh
    (
      set -eu
      : "${ZUWENDUNG_DATA_VOLUME:?}" "${BACKUP_IMAGE:?}" "${ARCHIVE:?}"
-     docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null
+     docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null || exit 1
      docker run --rm -i --network none --user 0:0 \
        --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data" \
-       --entrypoint tar "$BACKUP_IMAGE" --extract --gzip --file - --directory /data \
-       --numeric-owner --same-owner --same-permissions < "$ARCHIVE"
+       --entrypoint sh "$BACKUP_IMAGE" -c '
+         if ! entries=$(ls -A /data) || [ -n "$entries" ]; then
+           echo "Das Zielvolume ist nicht leer." >&2
+           exit 1
+         fi
+         exec tar --extract --gzip --file - --directory /data \
+           --numeric-owner --same-owner --same-permissions
+       ' < "$ARCHIVE"
    )
    ```
 
@@ -182,7 +193,7 @@ Speicherorte und der Zeitplan gehören in den privaten Serverplan.
    (
      set -eu
      : "${ZUWENDUNG_DATA_VOLUME:?}" "${BUN_IMAGE:?}"
-     docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null
+     docker volume inspect "$ZUWENDUNG_DATA_VOLUME" >/dev/null || exit 1
      docker run --rm --network none --user 65532:65532 \
        --mount "type=volume,src=$ZUWENDUNG_DATA_VOLUME,dst=/data" \
        --entrypoint bun "$BUN_IMAGE" --no-env-file -e '
@@ -206,7 +217,8 @@ Speicherorte und der Zeitplan gehören in den privaten Serverplan.
    können wieder gültig sein. Gleiche die Mitglieder unter **Personen** ab und entferne ausgeschiedene
    Mitglieder erneut. Lass jedes verbleibende Mitglied unter **Personen** bei **Passkeys** seine eigenen
    Passkeys prüfen und seitdem entfernte Schlüssel erneut löschen. Gleiche unter **Zugänge** die MCP-Zugänge
-   ab und sperre seit dem Backup entzogene Zugänge erneut.
+   ab und sperre seit dem Backup entzogene Zugänge erneut. Auch Einladungslinks, die beim Backup noch offen
+   waren, können wieder gelten. Gib den Zugriff für alle erst frei, wenn das Backup älter als 48 Stunden ist.
 
 6. Prüfe den Zustand mit `docker compose ps`, melde dich an und öffne Treffer, Akten und Dateien. Bei einer
    Rücksicherungsprobe mit Beispieldaten vergleichst du die heruntergeladene Datei Byte für Byte und prüfst,

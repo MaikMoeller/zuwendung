@@ -37,6 +37,33 @@ check_database() {
     '
 }
 
+empty_volume() {
+    docker volume rm "$volume" >/dev/null
+    docker volume create "$volume" >/dev/null
+}
+
+# SQLite opens this database without an error, only the integrity check reports the missing index row.
+create_index_damage() {
+    docker run --rm --network none --user 0:0 --entrypoint bun \
+        --mount "type=volume,src=$volume,dst=/data" \
+        "$tools_image" --no-env-file -e '
+        import { Database } from "bun:sqlite";
+        const path = "/data/zuwendung.sqlite";
+        const db = new Database(path, { create: true });
+        db.run("CREATE TABLE sample (value TEXT)");
+        db.run("CREATE INDEX sample_value ON sample (value)");
+        db.run("INSERT INTO sample VALUES (1)");
+        const [[root]] = db.query("SELECT rootpage FROM sqlite_master WHERE type = \"index\"").values();
+        const [[pageSize]] = db.query("PRAGMA page_size").values();
+        db.close();
+        const bytes = Buffer.from(await Bun.file(path).arrayBuffer());
+        // Bytes 3 and 4 of a b-tree page hold its number of cells.
+        bytes.writeUInt16BE(0, (root - 1) * pageSize + 3);
+        await Bun.write(path, bytes);
+    '
+    archive_tool -eu -c 'chown -R 65532:65532 /data'
+}
+
 restore() {
     archive_tool -eu -c '
         archive="/backup/$1"
@@ -79,8 +106,7 @@ api_test later
 stop_app
 remove_app
 
-docker volume rm "$volume" >/dev/null
-docker volume create "$volume" >/dev/null
+empty_volume
 printf 'corrupt backup\n' > "$scratch/damaged.tar.gz"
 archive_tool -eu -c 'tar -czf /backup/no-database.tar.gz --files-from /dev/null'
 archive_tool -eu -c '
@@ -91,8 +117,12 @@ archive_tool -eu -c '
 expect_restore_failure damaged.tar.gz "Invalid backup archive"
 expect_restore_failure no-database.tar.gz "Backup archive is missing zuwendung.sqlite"
 expect_restore_failure damaged-db.tar.gz "SQLITE_NOTADB"
-docker volume rm "$volume" >/dev/null
-docker volume create "$volume" >/dev/null
+empty_volume
+create_index_damage
+archive_tool -eu -c 'tar --numeric-owner -czf /backup/damaged-index.tar.gz -C /data .'
+empty_volume
+expect_restore_failure damaged-index.tar.gz "missing from index"
+empty_volume
 restore backup.tar.gz
 
 start_app
