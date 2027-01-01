@@ -53,3 +53,4 @@ jobs:
           dockerfile: Containerfile
           tags: zuwendung:ci
       - run: bash scripts/image-test.sh zuwendung:ci
+      - run: bash scripts/restore-test.sh zuwendung:ci
