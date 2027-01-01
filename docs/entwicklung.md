@@ -58,10 +58,11 @@ ihre Schlüssel zur Laufzeit.
 Die gemeinsamen Prüfungen führst du nach der Generierung mit diesen Befehlen aus.
 
 ```sh
-bun add --dev --no-save "github:firsttris/workflows#v1"
+bun add --dev --no-save "github:firsttris/workflows#4a91e9f4ee6be857a789f09d6a03562d9d8df134"
 bunx checks
 docker build -f Containerfile -t zuwendung:ci .
 bash scripts/image-test.sh zuwendung:ci
+bash scripts/restore-test.sh zuwendung:ci
 ```
 
 ## Fristen, Erinnerungen und Bescheid
