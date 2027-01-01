@@ -154,6 +154,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
       await expect(page.getByText("Passkey gespeichert.")).toBeVisible();
       await expect(add).toBeFocused();
       await page.getByRole("button", { name: "Passkey entfernen" }).press("Enter");
+      await answer(page, true, "nicht mehr anmelden");
       await expect(page.getByText("Passkey entfernt.")).toBeVisible();
       await expect(page.getByRole("heading", { name: "Passkeys" })).toBeFocused();
 
@@ -468,6 +469,9 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await page.getByRole("link", { name: "Zugänge" }).click();
   await expect(page).toHaveURL(/\/zugaenge$/);
   await axe(page);
+  const createAccess = page.getByRole("button", { name: "Zugang anlegen" });
+  await createAccess.click();
+  await expect(page.getByLabel("Name des Zugangs")).toBeFocused();
   await page.getByLabel("Name des Zugangs").fill("Testsuche");
   await page.getByRole("combobox", { name: "Recht", exact: true }).selectOption("suche");
   await page.getByRole("button", { name: "Zugang anlegen" }).click();
@@ -484,7 +488,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await axe(page);
   await page.getByRole("button", { name: "Token ausblenden" }).click();
   await expect(tokenField).toHaveCount(0);
-  await expect(page.getByLabel("Name des Zugangs")).toBeFocused();
+  await expect(createAccess).toBeFocused();
   await page.reload();
   await expect(tokenField).toHaveCount(0);
   await expect(page.getByText("Testsuche", { exact: true })).toBeVisible();
@@ -545,6 +549,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
     await expect(
       translated.getByRole("heading", { name: "MCP access", exact: true }),
     ).toBeVisible();
+    await translated.getByRole("button", { name: "Create credential" }).click();
     await expect(translated.getByRole("combobox", { name: "Permission" })).toHaveValue("suche");
     await expect(
       translated.getByText("Can read and create leads.", { exact: false }),

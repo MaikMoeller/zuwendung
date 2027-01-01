@@ -139,6 +139,7 @@ test("Ein laufendes Hochladen lässt die nächste Auswahl stehen", async ({ page
   await setUp(page);
   await page.goto("/vereinsunterlagen");
   const upload = section(page, "Unterlage hochladen");
+  await upload.getByRole("button", { name: "Unterlage hochladen" }).click();
   const release = Promise.withResolvers<void>();
   await page.route("**/api/vereinsunterlagen", async (route) => {
     if (route.request().method() === "POST") await release.promise;

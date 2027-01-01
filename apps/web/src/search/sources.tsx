@@ -94,7 +94,11 @@ export const Sources = (props: {
   };
   return (
     <Section id={sourcesHeading} title={m.giver_sources()}>
-      <OpenForm id="add-search-source" label={m.giver_add_source()}>
+      <OpenForm
+        id="add-search-source"
+        label={m.giver_add_source()}
+        variant={props.giverId ? "outline" : "primary"}
+      >
         {(close) => (
           <SourceForm
             work={props.work}

@@ -87,6 +87,36 @@ const Duplicates = (props: { matches: Candidate[] }) => (
   </Show>
 );
 
+const CaseFields = (props: { record: Lead | Case | undefined }) => (
+  <>
+    <TextAreaField
+      label={m.notes()}
+      name="notes"
+      rows={4}
+      maxlength={2500}
+      defaultValue={props.record && "notes" in props.record ? props.record.notes : ""}
+    />
+    <Show when={!props.record}>
+      <SelectField label={m.status()} name="status">
+        <For each={initialStatuses}>
+          {(status) => <option value={status}>{statusLabel[status]()}</option>}
+        </For>
+      </SelectField>
+    </Show>
+  </>
+);
+
+/** Read hidden fields too, so selecting “unknown” does not silently discard a draft. */
+const snapshot = (form: HTMLFormElement) =>
+  JSON.stringify(
+    Array.from(
+      form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        "input, select, textarea",
+      ),
+      (field) => field.value,
+    ),
+  );
+
 export const FundingForm = (props: {
   group: "treffer" | "akten";
   record?: Lead | Case;
@@ -103,14 +133,6 @@ export const FundingForm = (props: {
   const amountId = (field: AmountField) => `${formId}-${field}`;
   const [invalidAmount, setInvalidAmount] = createSignal<AmountField>();
   let initialValues = "";
-  const snapshot = (form: HTMLFormElement) =>
-    JSON.stringify(
-      [
-        ...form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-          "input, select, textarea",
-        ),
-      ].map((field) => field.value),
-    );
   const changed = (event: Event) => {
     setInvalidAmount(undefined);
     if (props.onDirtyChange && event.currentTarget instanceof HTMLFormElement)
@@ -134,10 +156,7 @@ export const FundingForm = (props: {
     setMatches([]);
     setError("");
     setInvalidAmount(invalid);
-    if (invalid) {
-      focus(amountId(invalid));
-      return;
-    }
+    if (invalid) return focus(amountId(invalid));
     const fingerprint = JSON.stringify(fields);
     const confirmDuplicate =
       event.submitter?.getAttribute("value") === "confirm" && checked() === fingerprint;
@@ -194,20 +213,7 @@ export const FundingForm = (props: {
         requireSource={requireSource}
       />
       <Show when={isCase}>
-        <TextAreaField
-          label={m.notes()}
-          name="notes"
-          rows={4}
-          maxlength={2500}
-          defaultValue={initial && "notes" in initial ? initial.notes : ""}
-        />
-        <Show when={!initial}>
-          <SelectField label={m.status()} name="status">
-            <For each={initialStatuses}>
-              {(status) => <option value={status}>{statusLabel[status]()}</option>}
-            </For>
-          </SelectField>
-        </Show>
+        <CaseFields record={initial} />
       </Show>
       <ErrorMessage text={error()} />
       <Show when={conflict() && initial}>

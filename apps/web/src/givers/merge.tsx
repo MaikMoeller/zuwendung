@@ -2,6 +2,7 @@ import { actionsClass, Button, formClass, SaveButton, SelectField } from "@zuwen
 import { createSignal, For, Show } from "solid-js";
 import { Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
+import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
@@ -36,6 +37,7 @@ export const Merge = (props: { work: Work; data: GiverData; dirty: () => boolean
     if (!done) return;
     setPicked("");
     close();
+    if (!props.data.others.length) focus("geber-zusammenfuehren");
   };
   return (
     <Section id="geber-zusammenfuehren" title={m.giver_merge_title()}>

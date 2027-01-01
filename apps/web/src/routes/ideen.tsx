@@ -87,12 +87,7 @@ const Ideas = () => {
           <For each={rows()} keyed={(row) => row.id}>
             {(row) => (
               <li>
-                <Link
-                  class={rowClass}
-                  aria-label={row().title}
-                  to="/ideen/$id"
-                  params={{ id: row().id }}
-                >
+                <Link class={rowClass} to="/ideen/$id" params={{ id: row().id }}>
                   <div class="min-w-0 wrap-anywhere">
                     <p class="font-semibold">{row().title}</p>
                     <p class={hintClass}>

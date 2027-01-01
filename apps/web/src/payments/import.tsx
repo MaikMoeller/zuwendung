@@ -173,7 +173,7 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
               />
               <div class={actionsClass}>
                 <SaveButton
-                  variant="outline"
+                  variant={form.shown() ? "outline" : "primary"}
                   label={m.import_preview()}
                   busyLabel={m.saving()}
                   busy={form.action.busy()}

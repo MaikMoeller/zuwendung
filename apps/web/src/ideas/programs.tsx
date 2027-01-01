@@ -37,8 +37,8 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
     const errors = { locked: m.idea_link_locked };
     if (await action.send(path(trefferId), method, {}, { errors })) {
       setPicked("");
-      if (close) close();
-      else focus("idee-programme");
+      close?.();
+      if (!close || !free().length) focus("idee-programme");
     }
   };
   return (

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/solid-router";
-import { hintClass, List, linkClass } from "@zuwendung/ui";
+import { buttonClass, hintClass, List, linkClass, StateMessage } from "@zuwendung/ui";
+import { ClipboardList, Folder, Inbox } from "lucide";
 import { For, Show } from "solid-js";
 import { Section } from "../antrag/parts.tsx";
 import { dateLabel, germanEuros, statusLabel } from "../funding.ts";
@@ -16,7 +17,16 @@ export const GiverRecords = (props: { data: GiverData }) => (
       </p>
     </Show>
     <h3 class="font-semibold wrap-anywhere">{m.giver_programs()}</h3>
-    <Show when={props.data.programs.length} fallback={<p>{m.giver_no_programs()}</p>}>
+    <Show
+      when={props.data.programs.length}
+      fallback={
+        <StateMessage icon={Inbox} title={m.giver_no_programs()}>
+          <Link class={buttonClass()} to="/treffer/neu">
+            {m.new_lead()}
+          </Link>
+        </StateMessage>
+      }
+    >
       <List>
         <For each={props.data.programs} keyed={(program) => program.id}>
           {(program) => (
@@ -31,7 +41,16 @@ export const GiverRecords = (props: { data: GiverData }) => (
       </List>
     </Show>
     <h3 class="font-semibold wrap-anywhere">{m.cases()}</h3>
-    <Show when={props.data.akten.length} fallback={<p>{m.giver_no_cases()}</p>}>
+    <Show
+      when={props.data.akten.length}
+      fallback={
+        <StateMessage icon={Folder} title={m.giver_no_cases()}>
+          <Link class={buttonClass()} to="/akten">
+            {m.cases()}
+          </Link>
+        </StateMessage>
+      }
+    >
       <List>
         <For each={props.data.akten} keyed={(akte) => akte.id}>
           {(akte) => (
@@ -46,7 +65,16 @@ export const GiverRecords = (props: { data: GiverData }) => (
       </List>
     </Show>
     <h3 class="font-semibold wrap-anywhere">{m.giver_open_duties()}</h3>
-    <Show when={props.data.openObligations.length} fallback={<p>{m.giver_no_duties()}</p>}>
+    <Show
+      when={props.data.openObligations.length}
+      fallback={
+        <StateMessage icon={ClipboardList} title={m.giver_no_duties()}>
+          <Link class={buttonClass()} to="/fristen">
+            {m.schedule_title()}
+          </Link>
+        </StateMessage>
+      }
+    >
       <List>
         <For each={props.data.openObligations} keyed={(duty) => duty.id}>
           {(duty) => (

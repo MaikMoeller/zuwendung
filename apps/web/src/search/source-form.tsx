@@ -145,7 +145,7 @@ export const SourceForm = (props: SourceProps) => {
       <FormState focusId={addressId} entries={form.states()} />
       <div class={actionsClass}>
         <SaveButton
-          variant="primary"
+          variant={props.source || props.giverId ? "outline" : "primary"}
           label={m.search_save_source()}
           busyLabel={m.saving()}
           busy={props.action.busy()}
