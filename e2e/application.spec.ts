@@ -39,6 +39,7 @@ const uploadDocument = async (page: Page) => {
   await page.getByRole("link", { name: "Vereinsunterlagen", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Vereinsunterlagen" })).toBeVisible();
   const upload = section(page, "Unterlage hochladen");
+  await upload.getByRole("button", { name: "Unterlage hochladen" }).click();
   await upload.getByLabel("Datei").setInputFiles({
     name: "kaputt.pdf",
     mimeType: "application/pdf",
@@ -54,8 +55,11 @@ const uploadDocument = async (page: Page) => {
   await upload.getByRole("button", { name: "Hochladen" }).click();
   await expect(upload.getByRole("status")).toHaveText("Unterlage hochgeladen.");
   const stored = section(page, "Hinterlegte Unterlagen");
+  const edit = stored.getByRole("button", { name: "Gültigkeit ändern" });
+  await edit.click();
   await stored.getByLabel("bescheid.pdf gültig bis").fill("2099-12-31");
-  await press(stored.getByRole("button", { name: "Datum speichern" }));
+  await stored.getByRole("button", { name: "Datum speichern" }).click();
+  await expect(edit).toBeFocused();
   await expect(stored.getByText(/Gültig bis/).first()).toBeVisible();
   const download = page.waitForEvent("download");
   await stored.getByRole("link", { name: "bescheid.pdf" }).click();

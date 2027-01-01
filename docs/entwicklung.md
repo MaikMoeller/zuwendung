@@ -59,8 +59,7 @@ Die E2E-Prüfung startet für jeden Ablauf eine frische SQLite-Datenbank im Arbe
 ihre Schlüssel zur Laufzeit. Mehrere Läufe gleichzeitig brauchen je eigene Ports in `ZUWENDUNG_E2E_API_PORT` und
 `ZUWENDUNG_E2E_WEB_PORT`. Führe vorher einmal `bun run generate` aus.
 
-Alte Seiten, die noch nicht auf `packages/ui` umgestellt sind, nutzen `apps/web/src/legacy.css`. Die Regeln gelten nur
-in einem `main` ohne `data-page`. Eine umgestellte Seite setzt `data-page` an ihr äußerstes Element.
+Die Anwendung lädt die gemeinsamen Komponenten und Gestaltungsvorgaben aus `packages/ui`.
 Die gemeinsamen Prüfungen führst du nach der Generierung mit diesen Befehlen aus.
 
 ```sh

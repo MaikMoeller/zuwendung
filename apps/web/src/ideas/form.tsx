@@ -1,4 +1,4 @@
-import { actionsClass, Button, formClass } from "@zuwendung/ui";
+import { actionsClass, Button, formClass, List, SaveButton, typedTextClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { type IdeaField, ideaFields } from "../../../../packages/foerderung/src/fit.ts";
@@ -8,6 +8,7 @@ import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import type { Idea } from "../fit/types.ts";
+import { OpenForm } from "../frame/opened.tsx";
 import { germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
@@ -108,7 +109,7 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
   const [lapsed, setLapsed] = createSignal("");
   const form = createIdeaForm(props.work, () => props.idea);
   const path = () => `/ideen/${encodeURIComponent(props.idea.id)}`;
-  const save = async (event: SubmitEvent) => {
+  const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const sent = form.values();
     const cents = amounts(sent);
@@ -126,6 +127,7 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
     );
     if (!saved) return;
     const lost = released.filter((field) => !props.idea.released[field]);
+    if (!form.dirty()) close();
     if (lost.length)
       setLapsed(
         m.release_lapsed_fields({ names: lost.map((field) => labels[field]()).join(", ") }),
@@ -146,27 +148,49 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
   return (
     <Section id="idee-angaben" title={m.idea_fields()}>
       <p>{m.release_meaning()}</p>
-      <form class={formClass} onSubmit={save} aria-label={m.idea_fields()}>
+      <OpenForm id="edit-idea" label={m.idea_edit()} variant="primary">
+        {(close) => (
+          <form
+            class={formClass}
+            onSubmit={(event) => void save(event, close)}
+            aria-label={m.idea_fields()}
+          >
+            <For each={ideaFields}>{(field) => <FieldInput field={field} form={form} />}</For>
+            <FormState focusId="idee-angaben" entries={form.states()} />
+            <div class={actionsClass}>
+              <SaveButton label={m.idea_save()} busyLabel={m.saving()} busy={action.busy()} />
+              <Button
+                aria-disabled={action.busy() ? "true" : "false"}
+                onClick={() => {
+                  if (action.busy()) return;
+                  form.discard();
+                  close();
+                }}
+              >
+                {m.cancel()}
+              </Button>
+            </div>
+          </form>
+        )}
+      </OpenForm>
+      <p role="status">{lapsed()}</p>
+      <Messages action={action} />
+      <List>
         <For each={ideaFields}>
           {(field) => (
-            <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
-              <FieldInput field={field} form={form} />
+            <li class="grid min-w-0 gap-2 px-4 py-3 wrap-anywhere">
+              <h3 class="font-semibold">{labels[field]()}</h3>
+              <p class={typedTextClass}>{stored(props.idea, field) || m.unknown()}</p>
               <Release
                 field={field}
                 idea={props.idea}
                 busy={busyState(action)}
                 toggle={(name, released) => void toggle(name, released)}
               />
-            </div>
+            </li>
           )}
         </For>
-        <FormState focusId="idee-angaben" entries={form.states()} />
-        <Button type="submit" variant="primary" aria-disabled={busyState(action)}>
-          {m.idea_save()}
-        </Button>
-        <p role="status">{lapsed()}</p>
-        <Messages action={action} />
-      </form>
+      </List>
     </Section>
   );
 };

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { linkClass } from "@zuwendung/ui";
+import { buttonClass, List, PageHead, rowClass, StateMessage } from "@zuwendung/ui";
+import { HandHeart } from "lucide";
 import { For, Show } from "solid-js";
 import { listGivers } from "../givers/load.ts";
 import { m } from "../paraglide/messages.js";
@@ -8,29 +9,35 @@ const Givers = () => {
   const rows = Route.useLoaderData();
   return (
     <>
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
-        {m.givers_title()}
-      </h1>
-      <p>{m.givers_intro()}</p>
-      <Show when={rows().length} fallback={<p>{m.givers_empty()}</p>}>
-        <ul class="record-list">
+      <PageHead title={m.givers_title()} note={m.givers_intro()} />
+      <Show
+        when={rows().length}
+        fallback={
+          <StateMessage icon={HandHeart} title={m.givers_empty()}>
+            <Link class={buttonClass()} to="/treffer/neu">
+              {m.new_lead()}
+            </Link>
+          </StateMessage>
+        }
+      >
+        <List>
           <For each={rows()} keyed={(row) => row.id}>
             {(row) => (
-              <li class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start">
-                <h2 class="font-semibold text-xl wrap-anywhere">
-                  <Link class={linkClass} to="/foerdergeber/$id" params={{ id: row().id }}>
-                    {row().name}
-                  </Link>
-                </h2>
-                <Show when={row().overdue}>
-                  <p>
-                    <strong>{m.giver_overdue()}</strong>
-                  </p>
-                </Show>
+              <li>
+                <Link class={rowClass} to="/foerdergeber/$id" params={{ id: row().id }}>
+                  <div class="min-w-0 wrap-anywhere">
+                    <p class="font-semibold">{row().name}</p>
+                    <Show when={row().overdue}>
+                      <p>
+                        <strong>{m.giver_overdue()}</strong>
+                      </p>
+                    </Show>
+                  </div>
+                </Link>
               </li>
             )}
           </For>
-        </ul>
+        </List>
       </Show>
     </>
   );

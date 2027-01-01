@@ -2,10 +2,19 @@ import type { Element } from "solid-js";
 import { Show } from "solid-js";
 
 /** The title of a page with an optional line below it and the main action */
-export const PageHead = (props: { title: string; note?: Element; children?: Element }) => (
+export const PageHead = (props: {
+  title: string;
+  id?: string;
+  note?: Element;
+  children?: Element;
+}) => (
   <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
     <div class="min-w-0">
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] md:text-2xl">
+      <h1
+        id={props.id}
+        tabindex={props.id ? -1 : undefined}
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+      >
         {props.title}
       </h1>
       <Show when={props.note}>

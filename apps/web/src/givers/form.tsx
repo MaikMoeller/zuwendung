@@ -1,14 +1,23 @@
-import { Button, formClass } from "@zuwendung/ui";
-import { Show } from "solid-js";
+import {
+  actionsClass,
+  Button,
+  factsClass,
+  formClass,
+  List,
+  SaveButton,
+  typedTextClass,
+} from "@zuwendung/ui";
+import { For, Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
-import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { contactColumns, personColumns } from "./columns.ts";
 import type { Giver, GiverData } from "./load.ts";
-import { createRows, type Row, RowList, rowsText, rowValues } from "./rows.tsx";
+import { type Column, createRows, type Row, RowList, rowsText, rowValues } from "./rows.tsx";
 
 const lines = (value: string) =>
   value
@@ -38,6 +47,10 @@ const createGiverForm = (work: Work, giver: () => Giver) => {
     persons: persons.field,
     contacts: contacts.field,
     dirty: () => text.dirty() || lists.some(({ field }) => field.dirty()),
+    discard: () => {
+      text.discard();
+      for (const { field } of lists) field.discard();
+    },
     conflict: () => text.conflict() || lists.some(({ field }) => field.conflict()),
     states: () => [...text.states(), ...lists],
     body: () => ({
@@ -96,38 +109,111 @@ export const GiverForm = (props: {
   const action = createWorkAction(props.work);
   const form = createGiverForm(props.work, () => props.data.giver);
   props.onForm(form);
-  const save = async (event: SubmitEvent) => {
+  const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const settle = form.snapshot();
-    await action.send(
+    const done = await action.send(
       `/foerdergeber/${encodeURIComponent(props.data.giver.id)}`,
       "PUT",
       { ...form.body(), version: props.data.giver.version },
       { conflict: form.conflict, settle, errors: { duplicate: m.giver_duplicate } },
     );
+    if (done && !form.dirty()) close();
   };
   return (
     <Section id="geber-angaben" title={m.giver_details()}>
       <Show when={props.data.aliases.length}>
         <p>{m.giver_aliases({ names: props.data.aliases.join(", ") })}</p>
       </Show>
-      <form class={formClass} onSubmit={save} aria-label={m.giver_details()}>
-        <Input label={m.giver_name()} field={form.text.fields.name} required maxlength={200} />
-        <Area
-          label={m.giver_new_aliases()}
-          field={form.text.fields.aliases}
-          maxlength={5000}
-          rows={2}
-        />
-        <Area label={m.giver_focus()} field={form.text.fields.focus} maxlength={5000} />
-        <Area label={m.giver_region()} field={form.text.fields.region} maxlength={1000} rows={2} />
-        <Lists work={props.work} form={form} />
-        <FormState focusId="geber-angaben" entries={form.states()} />
-        <Button type="submit" variant="primary" aria-disabled={busyState(action)}>
-          {m.giver_save()}
-        </Button>
-        <Messages action={action} />
-      </form>
+      <OpenForm id="edit-giver" label={m.giver_edit()} variant="primary">
+        {(close) => (
+          <form
+            class={formClass}
+            onSubmit={(event) => void save(event, close)}
+            aria-label={m.giver_details()}
+          >
+            <Input label={m.giver_name()} field={form.text.fields.name} required maxlength={200} />
+            <Area
+              label={m.giver_new_aliases()}
+              field={form.text.fields.aliases}
+              maxlength={5000}
+              rows={2}
+            />
+            <Area label={m.giver_focus()} field={form.text.fields.focus} maxlength={5000} />
+            <Area
+              label={m.giver_region()}
+              field={form.text.fields.region}
+              maxlength={1000}
+              rows={2}
+            />
+            <Lists work={props.work} form={form} />
+            <FormState focusId="geber-angaben" entries={form.states()} />
+            <div class={actionsClass}>
+              <SaveButton
+                variant="primary"
+                label={m.giver_save()}
+                busyLabel={m.saving()}
+                busy={action.busy()}
+              />
+              <Button
+                aria-disabled={action.busy() ? "true" : "false"}
+                onClick={() => {
+                  if (action.busy()) return;
+                  form.discard();
+                  close();
+                }}
+              >
+                {m.cancel()}
+              </Button>
+            </div>
+          </form>
+        )}
+      </OpenForm>
+      <Messages action={action} />
+      <dl class={factsClass}>
+        <div>
+          <dt>{m.giver_focus()}</dt>
+          <dd class={typedTextClass}>{props.data.giver.focus || m.unknown()}</dd>
+        </div>
+        <div>
+          <dt>{m.giver_region()}</dt>
+          <dd class={typedTextClass}>{props.data.giver.region || m.unknown()}</dd>
+        </div>
+      </dl>
+      <GiverRows
+        title={m.giver_persons()}
+        rows={props.data.giver.persons}
+        columns={personColumns}
+      />
+      <GiverRows
+        title={m.giver_contacts()}
+        rows={props.data.giver.contacts}
+        columns={contactColumns}
+      />
     </Section>
   );
 };
+
+const GiverRows = (props: { title: string; rows: Row[]; columns: Column[] }) => (
+  <Show when={props.rows.length}>
+    <h3 class="font-semibold">{props.title}</h3>
+    <List>
+      <For each={props.rows}>
+        {(row) => (
+          <li class="px-4 py-3">
+            <dl class={factsClass}>
+              <For each={props.columns}>
+                {(column) => (
+                  <div>
+                    <dt>{column.label()}</dt>
+                    <dd class={typedTextClass}>{row[column.key] || m.unknown()}</dd>
+                  </div>
+                )}
+              </For>
+            </dl>
+          </li>
+        )}
+      </For>
+    </List>
+  </Show>
+);

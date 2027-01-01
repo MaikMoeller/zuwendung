@@ -25,6 +25,9 @@ export const errorClass = "font-normal text-danger text-sm";
 export const linkClass =
   "text-link underline underline-offset-[0.18em] wrap-anywhere hover:decoration-2";
 
+/** A standalone link with room for a touch target */
+export const linkTargetClass = `${linkClass} inline-flex min-h-11 min-w-11 items-center`;
+
 /** Pairs of name and value, side by side where there is room */
 export const factsClass =
   "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-x-4 gap-y-3 text-sm wrap-anywhere [&_dd]:font-medium [&_dt]:text-muted-foreground";

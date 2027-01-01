@@ -110,7 +110,7 @@ const Home = () => {
   const context = Route.useRouteContext();
   const data = Route.useLoaderData();
   return (
-    <div data-page>
+    <div>
       <PageHead
         title={m.home()}
         note={

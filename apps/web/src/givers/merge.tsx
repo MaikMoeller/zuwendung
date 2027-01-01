@@ -1,16 +1,17 @@
-import { Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
+import { actionsClass, Button, formClass, SaveButton, SelectField } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
-import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import type { GiverData } from "./load.ts";
 
 export const Merge = (props: { work: Work; data: GiverData; dirty: () => boolean }) => {
   const action = createWorkAction(props.work);
   const [picked, setPicked] = createSignal("");
-  const merge = async (event: SubmitEvent) => {
+  const merge = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const source = props.data.others.find((row) => row.id === picked());
     if (!source) return;
@@ -35,31 +36,52 @@ export const Merge = (props: { work: Work; data: GiverData; dirty: () => boolean
     );
     if (!done) return;
     setPicked("");
-    focus("geber-zusammenfuehren");
+    close();
+    if (!props.data.others.length) focus("geber-zusammenfuehren");
   };
   return (
     <Section id="geber-zusammenfuehren" title={m.giver_merge_title()}>
       <p>{m.giver_merge_hint()}</p>
       <Show when={props.data.others.length} fallback={<p>{m.giver_merge_none()}</p>}>
-        <form class={formClass} onSubmit={merge} aria-label={m.giver_merge_title()}>
-          <label class={labelClass}>
-            {m.giver_merge_choose()}
-            <select
-              class={controlClass}
-              required
-              value={picked()}
-              onChange={(event) => setPicked(event.currentTarget.value)}
+        <OpenForm id="merge-giver" label={m.giver_merge_title()} variant="outline">
+          {(close) => (
+            <form
+              class={formClass}
+              onSubmit={(event) => void merge(event, close)}
+              aria-label={m.giver_merge_title()}
             >
-              <option value="">{m.choose()}</option>
-              <For each={props.data.others} keyed={(row) => row.id}>
-                {(row) => <option value={row().id}>{row().name}</option>}
-              </For>
-            </select>
-          </label>
-          <Button type="submit" aria-disabled={busyState(action)}>
-            {m.giver_merge()}
-          </Button>
-        </form>
+              <SelectField
+                label={m.giver_merge_choose()}
+                required
+                value={picked()}
+                onChange={(event) => setPicked(event.currentTarget.value)}
+              >
+                <option value="">{m.choose()}</option>
+                <For each={props.data.others} keyed={(row) => row.id}>
+                  {(row) => <option value={row().id}>{row().name}</option>}
+                </For>
+              </SelectField>
+              <div class={actionsClass}>
+                <SaveButton
+                  variant="outline"
+                  label={m.giver_merge()}
+                  busyLabel={m.saving()}
+                  busy={action.busy()}
+                />
+                <Button
+                  aria-disabled={action.busy() ? "true" : "false"}
+                  onClick={() => {
+                    if (action.busy()) return;
+                    setPicked("");
+                    close();
+                  }}
+                >
+                  {m.cancel()}
+                </Button>
+              </div>
+            </form>
+          )}
+        </OpenForm>
       </Show>
       <Messages action={action} />
     </Section>

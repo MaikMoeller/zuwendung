@@ -1,17 +1,19 @@
 import {
   actionsClass,
   Button,
-  controlClass,
   formClass,
   hintClass,
-  labelClass,
-  typedTextClass,
+  SaveButton,
+  SelectField,
+  TextField,
 } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { createAction, uploadError } from "../antrag/action.ts";
-import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { Messages, Section } from "../antrag/parts.tsx";
 import type { Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { receiptAccept, type Upload, uploadReceipts, usableReceipt } from "./files.ts";
 import { expenseLabel } from "./label.ts";
@@ -58,16 +60,26 @@ const UnknownFiles = (props: { upload: ReturnType<typeof createUpload>; expenses
     props.upload.setUnknown((list) =>
       list.map((entry) => (entry.key === key ? { ...entry, paymentId } : entry)),
     );
+  const discard = async () => {
+    if (
+      props.upload.action.busy() ||
+      !(await ask(m.receipts_discard_confirm(), m.discard_action()))
+    )
+      return;
+    props.upload.setUnknown([]);
+    focus("open-receipt-upload");
+  };
   const link = async (event: SubmitEvent) => {
     event.preventDefault();
     const list = props.upload.unknown();
     const linked = list.filter((entry) => entry.paymentId);
     if (!linked.length) return void props.upload.action.setError(m.receipts_choose_booking());
-    await props.upload.store(
+    const done = await props.upload.store(
       linked,
       list.filter((entry) => !entry.paymentId),
       () => {},
     );
+    if (done) focus(props.upload.unknown().length ? "unbekannt" : "open-receipt-upload");
   };
   return (
     <form class={formClass} onSubmit={link} aria-labelledby="unbekannt">
@@ -77,26 +89,26 @@ const UnknownFiles = (props: { upload: ReturnType<typeof createUpload>; expenses
       <p class={hintClass}>{m.receipts_unknown_hint()}</p>
       <For each={props.upload.unknown()} keyed={(entry) => entry.key}>
         {(entry) => (
-          <label class={typedTextClass}>
-            {m.receipts_booking_for({ name: entry().file.name })}
-            <select
-              class={controlClass}
-              value={entry().paymentId}
-              onChange={(event) => choose(entry().key, event.currentTarget.value)}
-            >
-              <option value="">{m.choose()}</option>
-              <For each={props.expenses} keyed={(expense) => expense.id}>
-                {(expense) => <option value={expense().id}>{expenseLabel(expense())}</option>}
-              </For>
-            </select>
-          </label>
+          <SelectField
+            label={m.receipts_booking_for({ name: entry().file.name })}
+            value={entry().paymentId}
+            onChange={(event) => choose(entry().key, event.currentTarget.value)}
+          >
+            <option value="">{m.choose()}</option>
+            <For each={props.expenses} keyed={(expense) => expense.id}>
+              {(expense) => <option value={expense().id}>{expenseLabel(expense())}</option>}
+            </For>
+          </SelectField>
         )}
       </For>
       <div class={actionsClass}>
-        <Button type="submit" aria-disabled={busyState(props.upload.action)}>
-          {m.receipts_link()}
-        </Button>
-        <Button onClick={() => props.upload.setUnknown([])}>{m.receipts_discard()}</Button>
+        <SaveButton
+          variant="outline"
+          label={m.receipts_link()}
+          busyLabel={m.saving()}
+          busy={props.upload.action.busy()}
+        />
+        <Button onClick={() => void discard()}>{m.receipts_discard()}</Button>
       </div>
     </form>
   );
@@ -104,7 +116,7 @@ const UnknownFiles = (props: { upload: ReturnType<typeof createUpload>; expenses
 
 export const UploadSection = (props: { work: Work; expenses: Expense[] }) => {
   const upload = createUpload(props.work);
-  const submit = async (event: SubmitEvent) => {
+  const submit = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const files = [...(form.querySelector<HTMLInputElement>('input[type="file"]')?.files ?? [])];
@@ -112,33 +124,49 @@ export const UploadSection = (props: { work: Work; expenses: Expense[] }) => {
       upload.action.setNotice("");
       return void upload.action.setError(m.receipt_rejected());
     }
-    await upload.store(
+    const done = await upload.store(
       files.map((file) => ({ file })),
       [],
       () => form.reset(),
     );
+    if (done) {
+      close();
+      if (upload.unknown().length) focus("unbekannt");
+    }
   };
   return (
     <Section id="belege" title={m.receipts_title()}>
-      <form class={formClass} onSubmit={submit}>
-        <label class={labelClass}>
-          {m.receipts_files()}
-          <input
-            class={controlClass}
-            type="file"
-            multiple
-            required
-            accept={receiptAccept}
-            aria-describedby="belege-hint"
-          />
-        </label>
-        <p class={hintClass} id="belege-hint">
-          {m.receipt_hint()}
-        </p>
-        <Button type="submit" aria-disabled={busyState(upload.action)}>
-          {m.receipts_upload()}
-        </Button>
-      </form>
+      <OpenForm id="open-receipt-upload" label={m.receipts_open()} variant="outline">
+        {(close) => (
+          <form class={formClass} onSubmit={(event) => void submit(event, close)}>
+            <TextField
+              label={m.receipts_files()}
+              type="file"
+              multiple
+              required
+              accept={receiptAccept}
+              hint={m.receipt_hint()}
+            />
+            <div class={actionsClass}>
+              <SaveButton
+                variant="outline"
+                label={m.receipts_upload()}
+                busyLabel={m.saving()}
+                busy={upload.action.busy()}
+              />
+              <Button
+                aria-disabled={upload.action.busy() ? "true" : "false"}
+                onClick={() => {
+                  if (upload.action.busy()) return;
+                  close();
+                }}
+              >
+                {m.cancel()}
+              </Button>
+            </div>
+          </form>
+        )}
+      </OpenForm>
       <Show when={upload.unknown().length}>
         <UnknownFiles upload={upload} expenses={props.expenses} />
       </Show>

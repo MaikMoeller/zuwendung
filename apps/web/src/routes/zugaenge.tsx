@@ -1,9 +1,22 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
-import { Button, controlClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
+import {
+  actionsClass,
+  Button,
+  formClass,
+  hintClass,
+  List,
+  PageHead,
+  SaveButton,
+  SelectField,
+  StateMessage,
+  TextField,
+} from "@zuwendung/ui";
+import { KeyRound } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { api } from "../api.ts";
 import { ErrorMessage, focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { NewToken } from "../zugaenge/new-token.tsx";
@@ -32,11 +45,14 @@ const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access
     <h2 class="font-semibold text-xl wrap-anywhere" id="access-list" tabindex={-1}>
       {m.access_existing()}
     </h2>
-    <Show when={props.rows.length} fallback={<p>{m.access_empty()}</p>}>
-      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+    <Show
+      when={props.rows.length}
+      fallback={<StateMessage icon={KeyRound} title={m.access_empty()} text={m.access_create()} />}
+    >
+      <List>
         <For each={props.rows}>
           {(row) => (
-            <li>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
               <div>
                 <strong>{row.name}</strong> <code>{row.display}…</code>
                 <br />
@@ -58,31 +74,29 @@ const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access
             </li>
           )}
         </For>
-      </ul>
+      </List>
     </Show>
   </section>
 );
 
-const CreateAccess = (props: { busy: boolean; create: (event: SubmitEvent) => void }) => (
+const CreateAccess = (props: {
+  busy: boolean;
+  create: (event: SubmitEvent) => void;
+  close: () => void;
+}) => (
   <form class={formClass} onSubmit={props.create}>
-    <label class={labelClass}>
-      {m.access_name()}
-      <input
-        class={controlClass}
-        id="access-name"
-        type="text"
-        name="name"
-        required
-        maxlength={120}
-      />
-    </label>
-    <label class={labelClass}>
-      {m.access_right()}
-      <select class={controlClass} name="right" aria-describedby="access-rights">
-        <option value="suche">{m.access_search()}</option>
-        <option value="schreiben">{m.access_write()}</option>
-      </select>
-    </label>
+    <TextField
+      label={m.access_name()}
+      id="access-name"
+      type="text"
+      name="name"
+      required
+      maxlength={120}
+    />
+    <SelectField label={m.access_right()} name="right" aria-describedby="access-rights">
+      <option value="suche">{m.access_search()}</option>
+      <option value="schreiben">{m.access_write()}</option>
+    </SelectField>
     <div id="access-rights">
       <For each={Object.values(rights)}>
         {(right) => (
@@ -92,9 +106,23 @@ const CreateAccess = (props: { busy: boolean; create: (event: SubmitEvent) => vo
         )}
       </For>
     </div>
-    <Button variant="primary" type="submit" aria-disabled={props.busy ? "true" : "false"}>
-      {m.access_create()}
-    </Button>
+    <div class={actionsClass}>
+      <SaveButton
+        variant="primary"
+        label={m.access_create()}
+        busyLabel={m.saving()}
+        busy={props.busy}
+      />
+      <Button
+        aria-disabled={props.busy ? "true" : "false"}
+        onClick={() => {
+          if (props.busy) return;
+          props.close();
+        }}
+      >
+        {m.cancel()}
+      </Button>
+    </div>
   </form>
 );
 
@@ -119,7 +147,7 @@ const AccessPage = () => {
       setBusy(false);
     }
   };
-  const create = (event: SubmitEvent) => {
+  const create = (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!(form instanceof HTMLFormElement)) return;
@@ -127,8 +155,8 @@ const AccessPage = () => {
     void run(async () => {
       const result = await api<Created>("/zugaenge", "POST", input);
       if (!result.ok) throw new Error("Access creation failed");
+      close();
       setFresh(result.data);
-      form.reset();
     });
   };
   const revoke = async (row: Access) => {
@@ -143,32 +171,27 @@ const AccessPage = () => {
   };
   const hide = () => {
     setFresh(undefined);
-    focus("access-name");
+    focus("create-access");
   };
 
   return (
     <>
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
-        {m.access_title()}
-      </h1>
-      <section
-        class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-        aria-labelledby="access-create"
-      >
-        <h2 class="font-semibold text-xl wrap-anywhere" id="access-create">
-          {m.access_create()}
-        </h2>
+      <PageHead title={m.access_title()} />
+      <section class="grid min-w-0 gap-4" aria-label={m.access_create()}>
         <p>{m.access_duration()}</p>
-        <label class={labelClass}>
-          {m.access_endpoint()}
-          <input
-            class={controlClass}
-            type="url"
-            readonly
-            value={new URL("/mcp", location.origin).href}
-          />
-        </label>
-        <CreateAccess create={create} busy={busy()} />
+        <TextField
+          label={m.access_endpoint()}
+          type="url"
+          readonly
+          value={new URL("/mcp", location.origin).href}
+        />
+        <Show when={!fresh()}>
+          <OpenForm id="create-access" label={m.access_create()} variant="primary">
+            {(close) => (
+              <CreateAccess create={(event) => create(event, close)} busy={busy()} close={close} />
+            )}
+          </OpenForm>
+        </Show>
         <ErrorMessage text={error()} />
         <Show when={fresh()} keyed>
           {(entry) => <NewToken token={entry.token} onClose={hide} />}

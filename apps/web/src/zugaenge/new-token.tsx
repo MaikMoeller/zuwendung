@@ -1,11 +1,4 @@
-import {
-  actionsClass,
-  Button,
-  controlClass,
-  formClass,
-  hintClass,
-  labelClass,
-} from "@zuwendung/ui";
+import { actionsClass, Button, formClass, hintClass, TextField } from "@zuwendung/ui";
 import { createSignal } from "solid-js";
 import { ErrorMessage } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
@@ -30,24 +23,21 @@ export const NewToken = (props: { token: string; onClose: () => void }) => {
       <p class={hintClass} id="token-once" role="status">
         {m.access_once()}
       </p>
-      <label class={labelClass}>
-        {m.access_token()}
-        <input
-          class={controlClass}
-          id="new-mcp-token"
-          type="text"
-          readonly
-          spellcheck={false}
-          aria-describedby="token-once"
-          value={props.token}
-          ref={(input) =>
-            queueMicrotask(() => {
-              if (input.isConnected) input.focus();
-            })
-          }
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      </label>
+      <TextField
+        label={m.access_token()}
+        id="new-mcp-token"
+        type="text"
+        readonly
+        spellcheck={false}
+        aria-describedby="token-once"
+        value={props.token}
+        ref={(input) =>
+          queueMicrotask(() => {
+            if (input.isConnected) input.focus();
+          })
+        }
+        onFocus={(event) => event.currentTarget.select()}
+      />
       <div class={actionsClass}>
         <Button onClick={() => void copy()}>{m.access_copy()}</Button>
         <Button onClick={props.onClose}>{m.access_hide()}</Button>

@@ -1,5 +1,14 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
-import { Button, controlClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
+import {
+  Button,
+  formClass,
+  hintClass,
+  List,
+  PageHead,
+  StateMessage,
+  TextField,
+} from "@zuwendung/ui";
+import { KeyRound } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { type AccessKey, api, auth, type Member } from "../api.ts";
 import { ErrorMessage, focus } from "../forms.tsx";
@@ -54,21 +63,15 @@ const People = () => {
     });
   return (
     <>
-      <h1
-        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
-        id="members-title"
-        tabindex={-1}
-      >
-        {m.members()}
-      </h1>
+      <PageHead title={m.members()} id="members-title" />
       <section
         class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
         aria-label={m.members()}
       >
-        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+        <List>
           <For each={members().people}>
             {(person) => (
-              <li>
+              <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
                 <div>
                   <strong>{person.name}</strong>
                   <br />
@@ -88,7 +91,7 @@ const People = () => {
               </li>
             )}
           </For>
-        </ul>
+        </List>
         <Show when={members().people.length === 1}>
           <p class={hintClass}>{m.last_member()}</p>
         </Show>
@@ -102,17 +105,14 @@ const People = () => {
         </Button>
         <Show when={link()}>
           <div class={formClass}>
-            <label class={labelClass}>
-              {m.invite_link()}
-              <input
-                class={controlClass}
-                type="text"
-                value={link()}
-                readonly
-                spellcheck={false}
-                aria-describedby="link-expiry"
-              />
-            </label>
+            <TextField
+              label={m.invite_link()}
+              type="text"
+              value={link()}
+              readonly
+              spellcheck={false}
+              aria-describedby="link-expiry"
+            />
             <p class={hintClass} id="link-expiry">
               {m.invite_expiry()}
             </p>
@@ -134,22 +134,31 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
   const [error, setError] = createSignal("");
   const [notice, setNotice] = createSignal("");
   const [busy, setBusy] = createSignal(false);
-  const change = async (id?: string) => {
+  const change = async (key?: AccessKey) => {
+    if (busy()) return;
+    if (
+      key &&
+      !(await ask(
+        m.passkey_remove_confirm({ name: key.name ?? m.passkey_default() }),
+        m.passkey_remove(),
+      ))
+    )
+      return;
     if (busy()) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const result = id
-        ? await auth.passkey.deletePasskey({ id })
+      const result = key
+        ? await auth.passkey.deletePasskey({ id: key.id })
         : await auth.passkey.addPasskey({ name: m.passkey_default() });
       if (result.error) {
         setError(m.error_generic());
         return;
       }
       await router.invalidate();
-      setNotice(id ? m.passkey_removed() : m.passkey_added());
-      if (id) focus("passkeys-title");
+      setNotice(key ? m.passkey_removed() : m.passkey_added());
+      if (key) focus("passkeys-title");
     } catch {
       setError(m.error_generic());
     } finally {
@@ -164,24 +173,28 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
       <h2 class="font-semibold text-xl wrap-anywhere" id="passkeys-title" tabindex={-1}>
         {m.passkeys()}
       </h2>
-      <Show when={props.keys.length}>
-        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+      <Show
+        when={props.keys.length}
+        fallback={
+          <StateMessage icon={KeyRound} title={m.passkey_empty()} text={m.passkey_note()} />
+        }
+      >
+        <List>
           <For each={props.keys}>
             {(key) => (
-              <li>
+              <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
                 <span>{key.name ?? m.passkey_default()}</span>
-                <Button
-                  aria-disabled={busy() ? "true" : "false"}
-                  onClick={() => void change(key.id)}
-                >
+                <Button aria-disabled={busy() ? "true" : "false"} onClick={() => void change(key)}>
                   {m.passkey_remove()}
                 </Button>
               </li>
             )}
           </For>
-        </ul>
+        </List>
       </Show>
-      <p class={hintClass}>{m.passkey_note()}</p>
+      <Show when={props.keys.length}>
+        <p class={hintClass}>{m.passkey_note()}</p>
+      </Show>
       <Button aria-disabled={busy() ? "true" : "false"} onClick={() => void change()}>
         {m.passkey_add()}
       </Button>

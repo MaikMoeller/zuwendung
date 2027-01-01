@@ -1,4 +1,4 @@
-import { Button, controlClass, labelClass } from "@zuwendung/ui";
+import { Button, TextField } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { createField, type Field } from "../antrag/field.ts";
 import type { Work } from "../deadlines/work.ts";
@@ -70,18 +70,15 @@ export const RowList = (props: {
             <legend>{props.name(index())}</legend>
             <For each={props.columns}>
               {(column) => (
-                <label class={labelClass}>
-                  {column.label()}
-                  <input
-                    class={controlClass}
-                    id={`${props.id}-${row().key}-${column.key}`}
-                    type={column.type ?? "text"}
-                    required={column.required ?? false}
-                    maxlength={column.maxlength}
-                    value={row().values[column.key] ?? ""}
-                    onInput={(event) => change(row().key, column.key, event.currentTarget.value)}
-                  />
-                </label>
+                <TextField
+                  label={column.label()}
+                  id={`${props.id}-${row().key}-${column.key}`}
+                  type={column.type ?? "text"}
+                  required={column.required ?? false}
+                  maxlength={column.maxlength}
+                  value={row().values[column.key] ?? ""}
+                  onInput={(event) => change(row().key, column.key, event.currentTarget.value)}
+                />
               )}
             </For>
             <Button onClick={() => remove(row().key)}>

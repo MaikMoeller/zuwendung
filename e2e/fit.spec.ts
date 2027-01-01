@@ -72,9 +72,11 @@ const mergeGiver = async (page: Page) => {
   await nav(page, "Fördergeber").click();
   await page.getByRole("link", { name: giver }).click();
   const merge = section(page, "Fördergeber zusammenführen");
+  await merge.getByRole("button", { name: "Fördergeber zusammenführen" }).click();
   await merge.getByRole("combobox").selectOption({ label: other });
   await merge.getByRole("button", { name: "Zusammenführen" }).click();
   await answer(page, true, other, "nicht zurücknehmen");
+  await expect(merge.getByRole("heading", { name: "Fördergeber zusammenführen" })).toBeFocused();
   await expect(section(page, "Angaben zum Fördergeber")).toContainText(
     `Auch bekannt als: ${other}`,
   );
@@ -129,13 +131,16 @@ const fillProfile = async (page: Page) => {
 
 const createIdea = async (page: Page) => {
   await nav(page, "Ideen").click();
+  await button(page, "Neue Idee").click();
   await page.getByRole("textbox", { name: "Titel der Idee" }).fill(idea);
   await button(page, "Idee anlegen").click();
   await expect(page.getByRole("heading", { level: 1, name: idea })).toBeVisible();
   const details = section(page, "Angaben zur Idee");
+  await button(page, "Angaben ändern").click();
   await details.getByRole("textbox", { name: "Ziel", exact: true }).fill("Ferien mit Werkzeug");
   await details.getByRole("textbox", { name: "Gesamtkosten in Euro" }).fill("1.234,56");
-  await press(button(page, "Idee speichern"));
+  await button(page, "Idee speichern").click();
+  await expect(button(page, "Angaben ändern")).toBeFocused();
   await expect(details.getByText("Gespeichert.")).toBeVisible();
   await button(page, "Freigeben: Ziel").click();
   await expect(button(page, "Freigabe zurückziehen: Ziel")).toBeVisible();
@@ -145,10 +150,12 @@ const createIdea = async (page: Page) => {
 /** A change from elsewhere must neither be overwritten nor cost the typed text. */
 const conflict = async (page: Page) => {
   const details = section(page, "Angaben zur Idee");
+  await button(page, "Angaben ändern").click();
   const goal = details.getByRole("textbox", { name: "Ziel", exact: true });
   const other = await page.context().newPage();
   try {
     await other.goto(page.url());
+    await button(other, "Angaben ändern").click();
     await other.getByRole("textbox", { name: "Ort", exact: true }).fill("Testwiese");
     await button(other, "Idee speichern").click();
     await expect(other.getByText("Gespeichert.")).toBeVisible();

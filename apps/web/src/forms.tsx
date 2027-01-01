@@ -1,4 +1,4 @@
-import { Button, controlClass, errorClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
+import { errorClass, formClass, SaveButton, TextField } from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { createSignal, flush, Show } from "solid-js";
 import { api, auth } from "./api.ts";
@@ -20,42 +20,28 @@ export const ErrorMessage = (props: { text: string }) => (
 export const Credentials = (props: { enrolling?: boolean }) => (
   <>
     <Show when={props.enrolling}>
-      <label class={labelClass}>
-        {m.person_name()}
-        <input class={controlClass} name="name" autocomplete="name" required maxlength={120} />
-      </label>
+      <TextField label={m.person_name()} name="name" autocomplete="name" required maxlength={120} />
     </Show>
-    <label class={labelClass}>
-      {m.email()}
-      <input
-        class={controlClass}
-        name="email"
-        type="email"
-        autocomplete="email"
-        required
-        maxlength={254}
-        spellcheck={false}
-        autocapitalize="off"
-      />
-    </label>
-    <label class={labelClass}>
-      {m.password()}
-      <input
-        class={controlClass}
-        name="password"
-        type="password"
-        required
-        autocomplete={props.enrolling ? "new-password" : "current-password"}
-        minlength={props.enrolling ? 12 : undefined}
-        maxlength={128}
-        aria-describedby={props.enrolling ? "password-hint" : undefined}
-      />
-    </label>
-    <Show when={props.enrolling}>
-      <p class={hintClass} id="password-hint">
-        {m.password_hint()}
-      </p>
-    </Show>
+    <TextField
+      label={m.email()}
+      name="email"
+      type="email"
+      autocomplete="email"
+      required
+      maxlength={254}
+      spellcheck={false}
+      autocapitalize="off"
+    />
+    <TextField
+      label={m.password()}
+      name="password"
+      type="password"
+      required
+      autocomplete={props.enrolling ? "new-password" : "current-password"}
+      minlength={props.enrolling ? 12 : undefined}
+      maxlength={128}
+      hint={props.enrolling ? m.password_hint() : undefined}
+    />
   </>
 );
 
@@ -99,9 +85,7 @@ export const Enroll = (props: {
       {props.children}
       <Credentials enrolling />
       <ErrorMessage text={error()} />
-      <Button variant="primary" type="submit" disabled={busy()}>
-        {props.action}
-      </Button>
+      <SaveButton variant="primary" label={props.action} busyLabel={m.saving()} busy={busy()} />
     </form>
   );
 };

@@ -1,5 +1,13 @@
-import { actionsClass, Button, controlClass, hintClass, labelClass } from "@zuwendung/ui";
-import { For, Show } from "solid-js";
+import {
+  actionsClass,
+  Button,
+  formClass,
+  hintClass,
+  SaveButton,
+  SelectField,
+  TextField,
+} from "@zuwendung/ui";
+import { createUniqueId, For, Show } from "solid-js";
 import { manualOnly, rhythms } from "../../../../packages/foerderung/src/search.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState } from "../antrag/parts.tsx";
@@ -12,19 +20,19 @@ import { rhythmLabels, sourceErrors } from "./words.ts";
 
 export type GiverOption = { id: string; name: string };
 export const sourcesHeading = "search-sources";
-export const sourceAddressInput = "search-source-address";
 export const sourcesPath = "/suche/quellen";
 
-export const SourceForm = (props: {
+type SourceProps = {
   work: Work;
   action: WorkAction;
   source: Source | undefined;
   giverId: string | undefined;
   givers: GiverOption[] | undefined;
   close: () => void;
-}) => {
-  const options = rhythms.map((rhythm) => [rhythm, rhythmLabels[rhythm]()] as const);
-  const form = createTracked(props.work, m.source(), {
+};
+
+const sourceForm = (props: SourceProps, options: readonly (readonly [string, string])[]) =>
+  createTracked(props.work, m.source(), {
     url: { label: m.giver_source_url(), stored: () => props.source?.url ?? "" },
     rhythm: {
       label: m.search_rhythm(),
@@ -39,6 +47,11 @@ export const SourceForm = (props: {
       show: (value) => props.givers?.find((giver) => giver.id === value)?.name ?? m.unknown(),
     },
   });
+
+export const SourceForm = (props: SourceProps) => {
+  const options = rhythms.map((rhythm) => [rhythm, rhythmLabels[rhythm]()] as const);
+  const addressId = createUniqueId();
+  const form = sourceForm(props, options);
   /** An automatic date must not turn into a reminder for a manual check. */
   const automatic = { cleared: false };
   const setRhythm = (rhythm: string) => {
@@ -81,33 +94,30 @@ export const SourceForm = (props: {
   };
   return (
     <form
-      class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere"
+      class={formClass}
       aria-label={props.source ? m.search_edit_source() : m.giver_add_source()}
       onSubmit={save}
     >
       <Input
         field={form.fields.url}
         label={m.giver_source_url()}
-        id={sourceAddressInput}
+        id={addressId}
         type="url"
         required
         maxlength={2048}
       />
       <Show when={props.givers}>
         {(givers) => (
-          <label class={labelClass}>
-            {m.search_giver()}
-            <select
-              class={controlClass}
-              value={form.fields.giver.value()}
-              onChange={(event) => form.fields.giver.set(event.currentTarget.value)}
-            >
-              <option value="">{m.search_no_giver()}</option>
-              <For each={givers()} keyed={(giver) => giver.id}>
-                {(giver) => <option value={giver().id}>{giver().name}</option>}
-              </For>
-            </select>
-          </label>
+          <SelectField
+            label={m.search_giver()}
+            value={form.fields.giver.value()}
+            onChange={(event) => form.fields.giver.set(event.currentTarget.value)}
+          >
+            <option value="">{m.search_no_giver()}</option>
+            <For each={givers()} keyed={(giver) => giver.id}>
+              {(giver) => <option value={giver().id}>{giver().name}</option>}
+            </For>
+          </SelectField>
         )}
       </Show>
       <Select
@@ -119,15 +129,12 @@ export const SourceForm = (props: {
         <p class={hintClass}>{m.search_manual_source()}</p>
       </Show>
       <Show when={props.source}>
-        <label class={labelClass}>
-          {m.giver_checked_on()}
-          <input
-            class={controlClass}
-            type="date"
-            value={form.fields.checkedOn.value()}
-            onInput={(event) => form.fields.checkedOn.set(event.currentTarget.value)}
-          />
-        </label>
+        <TextField
+          label={m.giver_checked_on()}
+          type="date"
+          value={form.fields.checkedOn.value()}
+          onInput={(event) => form.fields.checkedOn.set(event.currentTarget.value)}
+        />
       </Show>
       <Input
         field={form.fields.nextCheckOn}
@@ -135,11 +142,14 @@ export const SourceForm = (props: {
         type="date"
         hint={m.search_next_hint()}
       />
-      <FormState focusId={sourceAddressInput} entries={form.states()} />
+      <FormState focusId={addressId} entries={form.states()} />
       <div class={actionsClass}>
-        <Button type="submit" variant="primary" aria-disabled={busyState(props.action)}>
-          {m.search_save_source()}
-        </Button>
+        <SaveButton
+          variant={props.source || props.giverId ? "outline" : "primary"}
+          label={m.search_save_source()}
+          busyLabel={m.saving()}
+          busy={props.action.busy()}
+        />
         <Button
           aria-disabled={busyState(props.action)}
           onClick={() => {

@@ -46,8 +46,9 @@ const approvedCase = async (page: Page) => {
 };
 
 const importBookings = async (page: Page) => {
-  await page.getByRole("navigation").getByRole("link", { name: "Zahlungen" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Zahlungen und Belege" }).click();
   const area = section(page, "Buchungen importieren");
+  await area.getByRole("button", { name: "Import öffnen" }).click();
   const list = area.getByLabel("Buchungsliste (CSV)");
   const preview = button(page, "Vorschau anzeigen");
   await list.setInputFiles({
@@ -74,11 +75,13 @@ const importBookings = async (page: Page) => {
 const addReceipts = async (page: Page) => {
   const list = section(page, "Ausgaben");
   await list.getByRole("button", { name: /^Details zu/ }).click();
+  await list.getByRole("button", { name: "Beleg hinzufügen" }).click();
   await list.getByLabel("Beleg zu dieser Ausgabe hochladen").setInputFiles(file("a.pdf", "eins"));
   await list.getByRole("button", { name: "Beleg speichern" }).click();
   await expect(list.getByRole("link", { name: "a.pdf" })).toBeVisible();
 
   const upload = section(page, "Belege");
+  await upload.getByRole("button", { name: "Belege auswählen" }).click();
   await upload.getByLabel("Belegdateien auswählen").setInputFiles(file("b.pdf", "zwei"));
   await upload.getByRole("button", { name: "Belege hochladen" }).click();
   const unknown = upload.getByLabel("Ausgabe für b.pdf");

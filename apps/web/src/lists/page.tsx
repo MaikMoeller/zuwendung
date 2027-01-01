@@ -52,7 +52,7 @@ export const RecordsPage = (props: Props) => {
   /** One chosen status is the same in every row, so only mixed lists repeat it. */
   const mixed = () => props.status === "all" || props.status === "active";
   return (
-    <div data-page>
+    <div>
       <PageHead title={leads() ? m.leads() : m.cases()}>
         <Link
           to={leads() ? "/treffer/neu" : "/akten/neu"}

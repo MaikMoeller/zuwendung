@@ -1,10 +1,20 @@
-import { Button, controlClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
+import {
+  actionsClass,
+  Button,
+  formClass,
+  hintClass,
+  List,
+  SaveButton,
+  TextField,
+} from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import { applicationError, createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { blockedName, PreviewList } from "./preview.tsx";
 import { type Choices, noChoices, selection } from "./selection.ts";
@@ -42,15 +52,18 @@ const createImport = (work: Work) => {
   const [shown, setShown] = createSignal<{ preview: Preview; files: Files }>();
   const [choices, setChoices] = createSignal<Choices>(noChoices);
   const [result, setResult] = createSignal<ImportResult>();
-  work.inputs.track(m.import_title(), {
-    dirty: () => shown() !== undefined,
-    typed: () => null,
-    discard: () => setShown(undefined),
-  });
   const drop = () => {
     setShown(undefined);
     setChoices(noChoices);
   };
+  work.inputs.track(m.import_title(), {
+    dirty: () => shown() !== undefined,
+    typed: () => null,
+    discard: () => {
+      drop();
+      return undefined;
+    },
+  });
   const change = (kind: keyof Choices, number: string, value: string | boolean) =>
     setChoices((current) => ({ ...current, [kind]: { ...current[kind], [number]: value } }));
   const preview = (files: Files) =>
@@ -71,7 +84,7 @@ const createImport = (work: Work) => {
       focus("vorschau");
       return true;
     });
-  const confirm = (form: HTMLFormElement) => {
+  const confirm = (form: HTMLFormElement, close: () => void) => {
     const current = shown();
     if (!current) return;
     return action.run(async () => {
@@ -98,6 +111,7 @@ const createImport = (work: Work) => {
         action.setError(m.saved_not_loaded());
         return false;
       }
+      close();
       focus("import-ergebnis");
       return true;
     });
@@ -112,13 +126,13 @@ const Result = (props: { result: ImportResult }) => (
     </p>
     <Show when={props.result.blocked.length}>
       <p>{m.import_blocked_title()}</p>
-      <ul>
+      <List>
         {props.result.blocked.map(({ number, reason }) => (
-          <li>
+          <li class="px-4 py-3 wrap-anywhere">
             {number}: {blockedName(reason)}
           </li>
         ))}
-      </ul>
+      </List>
     </Show>
   </>
 );
@@ -138,56 +152,72 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
   return (
     <Section id="import" title={m.import_title()}>
       <p class={hintClass}>{m.import_hint()}</p>
-      <form class={formClass} id="import-form" onSubmit={submit}>
-        <label class={labelClass}>
-          {m.import_bookings_file()}
-          <input
-            class={controlClass}
-            type="file"
-            name="bookings"
-            accept=".csv"
-            required
-            onChange={form.drop}
-          />
-        </label>
-        <label class={labelClass}>
-          {m.import_receipts_optional()}
-          <input
-            class={controlClass}
-            type="file"
-            name="receipts"
-            accept=".csv"
-            onChange={form.drop}
-          />
-        </label>
-        <Button type="submit" aria-disabled={busyState(form.action)}>
-          {m.import_preview()}
-        </Button>
-      </form>
-      <Show when={form.shown()}>
-        {(current) => (
+      <OpenForm id="open-import" label={m.import_open()} variant="primary">
+        {(close) => (
           <>
-            <PreviewList
-              preview={current().preview}
-              choices={form.choices()}
-              change={form.change}
-              expenses={props.expenses}
-              cases={props.cases}
-            />
-            <Button
-              type="button"
-              variant="primary"
-              aria-disabled={busyState(form.action)}
-              onClick={(event) => {
-                const element = event.currentTarget.closest("section")?.querySelector("form");
-                if (element) void form.confirm(element);
-              }}
-            >
-              {m.import_run()}
-            </Button>
+            <form class={formClass} id="import-form" onSubmit={submit}>
+              <TextField
+                label={m.import_bookings_file()}
+                type="file"
+                name="bookings"
+                accept=".csv"
+                required
+                onChange={form.drop}
+              />
+              <TextField
+                label={m.import_receipts_optional()}
+                type="file"
+                name="receipts"
+                accept=".csv"
+                onChange={form.drop}
+              />
+              <div class={actionsClass}>
+                <SaveButton
+                  variant={form.shown() ? "outline" : "primary"}
+                  label={m.import_preview()}
+                  busyLabel={m.saving()}
+                  busy={form.action.busy()}
+                />
+                <Button
+                  aria-disabled={busyState(form.action)}
+                  onClick={async () => {
+                    if (form.action.busy()) return;
+                    if (form.shown() && !(await ask(m.import_cancel(), m.discard_action()))) return;
+                    form.drop();
+                    form.action.setError("");
+                    close();
+                  }}
+                >
+                  {m.cancel()}
+                </Button>
+              </div>
+            </form>
+            <Show when={form.shown()}>
+              {(current) => (
+                <>
+                  <PreviewList
+                    preview={current().preview}
+                    choices={form.choices()}
+                    change={form.change}
+                    expenses={props.expenses}
+                    cases={props.cases}
+                  />
+                  <SaveButton
+                    type="button"
+                    label={m.import_run()}
+                    busyLabel={m.saving()}
+                    busy={form.action.busy()}
+                    onClick={() => {
+                      const element = document.getElementById("import-form");
+                      if (element instanceof HTMLFormElement) void form.confirm(element, close);
+                    }}
+                  />
+                </>
+              )}
+            </Show>
           </>
         )}
-      </Show>
+      </OpenForm>
       <Show when={form.result()}>{(done) => <Result result={done()} />}</Show>
       <Messages action={form.action} />
     </Section>

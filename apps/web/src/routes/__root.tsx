@@ -129,7 +129,7 @@ export const Route = createRootRoute({
   component: Shell,
   pendingComponent: () => (
     <Bare>
-      <div data-page>
+      <div>
         <Skeleton label={m.loading()} />
       </div>
     </Bare>
