@@ -4,7 +4,7 @@ import {
   Button,
   factsClass,
   formClass,
-  linkClass,
+  linkTargetClass,
   typedTextClass,
 } from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
@@ -32,7 +32,7 @@ const CaseDeadlines = (props: { cases: ChangeCase[] }) => (
       <For each={props.cases} keyed={(row) => row.id}>
         {(row) => (
           <li>
-            <Link class={linkClass} to="/akten/$id" params={{ id: row().id }}>
+            <Link class={linkTargetClass} to="/akten/$id" params={{ id: row().id }}>
               {row().name}
             </Link>{" "}
             {m.search_case_deadline({ date: caseDeadline(row()) })}
@@ -152,7 +152,11 @@ export const Changes = (props: { changes: Change[]; work?: Work }) => {
               <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
                 <h3 class="font-semibold wrap-anywhere">{changeLabels[change().group]()}</h3>
                 <Show when={!action}>
-                  <Link class={linkClass} to="/treffer/$id" params={{ id: change().trefferId }}>
+                  <Link
+                    class={linkTargetClass}
+                    to="/treffer/$id"
+                    params={{ id: change().trefferId }}
+                  >
                     {change().trefferName}
                   </Link>
                 </Show>
@@ -220,7 +224,7 @@ export const GiverExperience = (props: { experience: Experience }) => {
                 >
                   {(row) => (
                     <li class={typedTextClass}>
-                      <Link class={linkClass} to="/akten/$id" params={{ id: row().id }}>
+                      <Link class={linkTargetClass} to="/akten/$id" params={{ id: row().id }}>
                         {row().name}
                       </Link>
                     </li>
@@ -236,7 +240,7 @@ export const GiverExperience = (props: { experience: Experience }) => {
             <For each={props.experience.rejected} keyed={(row) => row.id}>
               {(row) => (
                 <li class={typedTextClass}>
-                  <Link class={linkClass} to="/treffer/$id" params={{ id: row().id }}>
+                  <Link class={linkTargetClass} to="/treffer/$id" params={{ id: row().id }}>
                     {row().name}
                   </Link>
                   <p>{m.search_rejection_reason({ reason: row().reason || m.unknown() })}</p>

@@ -6,7 +6,7 @@ import {
   formClass,
   hintClass,
   labelClass,
-  linkClass,
+  linkTargetClass,
 } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -83,7 +83,7 @@ const IdeaLinks = (props: Props) => {
           <For each={linked()} keyed={(idea) => idea.id}>
             {(idea) => (
               <li>
-                <Link class={linkClass} to="/ideen/$id" params={{ id: idea().id }}>
+                <Link class={linkTargetClass} to="/ideen/$id" params={{ id: idea().id }}>
                   {idea().title}
                 </Link>
                 <span class={hintClass}>{countsText(idea().counts)}</span>

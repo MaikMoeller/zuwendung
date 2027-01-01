@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router";
-import { linkClass, typedTextClass } from "@zuwendung/ui";
+import { linkTargetClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { Section } from "../antrag/parts.tsx";
 import type { Work } from "../deadlines/work.ts";
@@ -25,7 +25,7 @@ const CaseList = (props: { data: ProgramData }) => {
           {(entry) => (
             <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
               <h3 class={typedTextClass}>
-                <Link class={linkClass} to="/akten/$id" params={{ id: entry().id }}>
+                <Link class={linkTargetClass} to="/akten/$id" params={{ id: entry().id }}>
                   {entry().name}
                 </Link>
               </h3>
@@ -36,7 +36,7 @@ const CaseList = (props: { data: ProgramData }) => {
               <p class={typedTextClass}>
                 <Show when={idea(entry().ideaId)} fallback={m.case_without_idea()}>
                   {(found) => (
-                    <Link class={linkClass} to="/ideen/$id" params={{ id: found().id }}>
+                    <Link class={linkTargetClass} to="/ideen/$id" params={{ id: found().id }}>
                       {m.case_idea({ title: found().title })}
                     </Link>
                   )}

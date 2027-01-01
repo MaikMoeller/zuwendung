@@ -1,4 +1,4 @@
-import { actionsClass, Button, errorClass, formClass, linkClass } from "@zuwendung/ui";
+import { actionsClass, Button, errorClass, formClass, linkTargetClass } from "@zuwendung/ui";
 import { createSignal, flush, Show } from "solid-js";
 import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
@@ -148,7 +148,7 @@ export const StatusMessages = (props: { change: StatusChange }) => (
       </p>
     </Show>
     <Show when={props.change.conflict()}>
-      <a class={linkClass} href={props.change.endpoint()} target="_blank" rel="noopener">
+      <a class={linkTargetClass} href={props.change.endpoint()} target="_blank" rel="noopener">
         {m.current_record()}
       </a>
     </Show>

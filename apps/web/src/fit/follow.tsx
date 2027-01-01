@@ -7,7 +7,7 @@ import {
   controlClass,
   formClass,
   labelClass,
-  linkClass,
+  linkTargetClass,
   typedTextClass,
 } from "@zuwendung/ui";
 import { createSignal, For, flush, Show } from "solid-js";
@@ -142,7 +142,12 @@ const Running = (props: { follow: Follow }) => (
         <For each={props.follow.running()} keyed={(entry) => entry.id}>
           {(entry) => (
             <li class={typedTextClass}>
-              <Link class={linkClass} to="/akten/$id" params={{ id: entry().id }} target="_blank">
+              <Link
+                class={linkTargetClass}
+                to="/akten/$id"
+                params={{ id: entry().id }}
+                target="_blank"
+              >
                 {entry().name}
               </Link>{" "}
               · {statusLabel[entry().status]()}

@@ -7,7 +7,7 @@ import {
   formClass,
   hintClass,
   labelClass,
-  linkClass,
+  linkTargetClass,
   typedTextClass,
 } from "@zuwendung/ui";
 import { Upload } from "lucide";
@@ -236,7 +236,7 @@ const NoticeFile = (props: { work: Work; notice: Notice }) => {
         {(file) => (
           <>
             <p class={typedTextClass}>
-              <a class={linkClass} href={`/api${props.work.base}/bescheid/datei`} download>
+              <a class={linkTargetClass} href={`/api${props.work.base}/bescheid/datei`} download>
                 {file().name}
               </a>{" "}
               ({sizeLabel(file().size)})

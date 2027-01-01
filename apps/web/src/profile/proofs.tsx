@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router";
-import { Badge, Button, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import { Badge, Button, hintClass, linkTargetClass, typedTextClass } from "@zuwendung/ui";
 import { Check } from "lucide";
 import { For, Show } from "solid-js";
 import { busyState, Messages, Section, validLabel } from "../antrag/parts.tsx";
@@ -32,7 +32,7 @@ export const Proofs = (props: { work: Work; profile: Profile; files: FileInfo[] 
         when={props.files.length}
         fallback={
           <p>
-            <Link class={linkClass} to="/vereinsunterlagen">
+            <Link class={linkTargetClass} to="/vereinsunterlagen">
               {m.proofs_empty()}
             </Link>
           </p>

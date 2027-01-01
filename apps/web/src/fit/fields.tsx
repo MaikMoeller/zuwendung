@@ -1,4 +1,4 @@
-import { linkClass, SelectField, TextAreaField, TextField } from "@zuwendung/ui";
+import { linkTargetClass, SelectField, TextAreaField, TextField } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { source } from "../../../../packages/foerderung/src/fields.ts";
 import type { Field } from "../antrag/field.ts";
@@ -65,7 +65,7 @@ export const Select = (props: Common & { options: readonly (readonly [string, st
 export const ExternalLink = (props: { url: string }) => (
   <Show when={source(props.url)?.href} fallback={<span>{props.url}</span>}>
     {(href) => (
-      <a class={linkClass} href={href()} target="_blank" rel="noopener noreferrer">
+      <a class={linkTargetClass} href={href()} target="_blank" rel="noopener noreferrer">
         {props.url}
       </a>
     )}

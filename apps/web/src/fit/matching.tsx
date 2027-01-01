@@ -6,7 +6,7 @@ import {
   checkClass,
   formClass,
   hintClass,
-  linkClass,
+  linkTargetClass,
   typedTextClass,
 } from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
@@ -209,7 +209,7 @@ const Decided = (props: Props & { match: NonNullable<ExpectedDuty["match"]> }) =
       <Show
         when={props.match.decision === "verworfen"}
         fallback={
-          <a class={linkClass} href="#pflichten">
+          <a class={linkTargetClass} href="#pflichten">
             {m.matching_show()}
           </a>
         }
@@ -256,7 +256,7 @@ const Item = (props: Props & { trefferId: string | null }) => (
               <strong>{m.matching_unconfirmed()}</strong>{" "}
               <Show when={props.trefferId}>
                 {(id) => (
-                  <Link class={linkClass} to="/treffer/$id" params={{ id: id() }}>
+                  <Link class={linkTargetClass} to="/treffer/$id" params={{ id: id() }}>
                     {m.open_lead()}
                   </Link>
                 )}

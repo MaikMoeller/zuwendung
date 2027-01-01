@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router";
-import { errorClass, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import { errorClass, hintClass, linkTargetClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { Section, validLabel } from "../antrag/parts.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -75,7 +75,7 @@ export const CaseFitSections = (props: { fit: CaseFit }) => {
         <Show when={props.fit.idea} fallback={<p>{m.case_without_idea()}</p>}>
           {(idea) => (
             <p class={typedTextClass}>
-              <Link class={linkClass} to="/ideen/$id" params={{ id: idea().id }}>
+              <Link class={linkTargetClass} to="/ideen/$id" params={{ id: idea().id }}>
                 {idea().title}
               </Link>
             </p>
