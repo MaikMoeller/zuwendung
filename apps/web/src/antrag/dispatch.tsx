@@ -141,7 +141,7 @@ export const DispatchSection = (props: {
   };
   return (
     <Section id="versand" title={m.dispatch_title()}>
-      <p role="status" class={known()?.bad ? "error" : undefined}>
+      <p role="status" class={known()?.bad ? errorClass : undefined}>
         {known()?.text ?? ""}
       </p>
       <Show when={!props.draft.mailEnabled && status() !== "sent"}>
@@ -172,7 +172,7 @@ export const DispatchSection = (props: {
         </Show>
         <Button
           type="button"
-          variant="primary"
+          variant={props.draft.approval ? "primary" : "outline"}
           aria-disabled={
             action.busy() || blocked(props.app) || !props.draft.approval ? "true" : "false"
           }

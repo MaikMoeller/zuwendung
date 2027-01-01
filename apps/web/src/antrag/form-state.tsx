@@ -4,13 +4,14 @@ import {
   errorClass,
   factsClass,
   hintClass,
+  SaveButton,
   typedTextClass,
 } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
-import { type App, createAction } from "./action.ts";
+import { type Action, type App, createAction } from "./action.ts";
 import type { Tracked } from "./field.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
 
@@ -51,6 +52,19 @@ export const FormState = (props: { focusId: string; entries: Entry[] }) => {
   );
 };
 
+/** Saving and leaving a form that was opened to add something */
+export const FormActions = (props: { label: string; action: Action; cancel: () => void }) => (
+  <div class={actionsClass}>
+    <SaveButton label={props.label} busyLabel={m.saving()} busy={props.action.busy()} />
+    <Button
+      aria-disabled={busyState(props.action)}
+      onClick={() => props.action.busy() || props.cancel()}
+    >
+      {m.cancel()}
+    </Button>
+  </div>
+);
+
 /** Explains why approval and dispatch have to wait. */
 export const UnsavedNotice = (props: { app: App; focusId: string }) => {
   const discard = async () => {
@@ -61,6 +75,11 @@ export const UnsavedNotice = (props: { app: App; focusId: string }) => {
   return (
     <Show when={props.app.inputs.unsaved()}>
       <p>{m.unsaved_block()}</p>
+      <Show when={props.app.inputs.unsavedLabels().length}>
+        <p class={`${hintClass} wrap-anywhere`}>
+          {m.unsaved_where({ names: props.app.inputs.unsavedLabels().join(", ") })}
+        </p>
+      </Show>
       <Button onClick={discard}>{m.unsaved_discard()}</Button>
     </Show>
   );

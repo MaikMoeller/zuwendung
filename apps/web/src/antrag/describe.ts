@@ -1,10 +1,7 @@
-import { linkClass, typedTextClass } from "@zuwendung/ui";
-import { For, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
-import { Section } from "./parts.tsx";
 import type { Draft, OpenPoint, Preview } from "./types.ts";
 
-const describe = (point: OpenPoint, preview: Preview) => {
+export const describePoint = (point: OpenPoint, preview: Preview) => {
   const text = () => preview.texts.find((entry) => "id" in point && entry.id === point.id);
   switch (point.code) {
     case "way_missing":
@@ -41,39 +38,9 @@ const describe = (point: OpenPoint, preview: Preview) => {
   }
 };
 
-export const OpenPoints = (props: { draft: Draft; preview: Preview }) => (
-  <Section id="offen" title={m.open_points_title()}>
-    <Show when={props.preview.openPoints.length} fallback={<p>{m.open_points_none()}</p>}>
-      <ul>
-        <For each={props.preview.openPoints}>
-          {(point) => {
-            const entry = () => describe(point, props.preview);
-            return (
-              <li class={typedTextClass}>
-                <a class={linkClass} href={entry().href}>
-                  {entry().label}
-                </a>
-              </li>
-            );
-          }}
-        </For>
-      </ul>
-    </Show>
-    <Show when={props.draft.hints.length}>
-      <h3 class="font-semibold wrap-anywhere">{m.hints_title()}</h3>
-      <ul>
-        <For each={props.draft.hints}>
-          {(hint) => (
-            <li class={typedTextClass}>
-              {hint.code === "deadline_expired"
-                ? m.hint_deadline()
-                : m.hint_document({
-                    name: props.draft.files.find((file) => file.id === hint.id)?.name ?? "",
-                  })}
-            </li>
-          )}
-        </For>
-      </ul>
-    </Show>
-  </Section>
-);
+export const describeHints = (draft: Draft) =>
+  draft.hints.map((hint) =>
+    hint.code === "deadline_expired"
+      ? m.hint_deadline()
+      : m.hint_document({ name: draft.files.find((file) => file.id === hint.id)?.name ?? "" }),
+  );

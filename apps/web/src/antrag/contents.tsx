@@ -9,7 +9,12 @@ import type { Preview } from "./types.ts";
 
 export const PortalLink = (props: { url: string }) => (
   <Show when={portalAddress(props.url)} fallback={props.url}>
-    <a class={linkClass} href={props.url} target="_blank" rel="noopener noreferrer">
+    <a
+      class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+      href={props.url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {props.url}
     </a>
   </Show>
@@ -71,7 +76,7 @@ export const CoverText = (props: { view: Sending }) => (
     {(mail) => (
       <>
         <h3 class="font-semibold wrap-anywhere">{m.cover_title()}</h3>
-        <p class={typedTextClass}>{mail().body}</p>
+        <p class={typedTextClass}>{mail().body || m.unknown()}</p>
       </>
     )}
   </Show>
@@ -104,7 +109,11 @@ export const FileList = (props: {
       <Show when={props.pdf}>
         {(pdf) => (
           <li>
-            <a class={linkClass} href={props.pdfHref} download>
+            <a
+              class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+              href={props.pdfHref}
+              download
+            >
               {pdf().name}
             </a>
             <span class={hintClass}>{sizeLabel(pdf().size)}</span>
@@ -114,7 +123,11 @@ export const FileList = (props: {
       <For each={props.files} keyed={(file) => file.id}>
         {(file) => (
           <li>
-            <a class={linkClass} href={props.fileHref(file().id)} download>
+            <a
+              class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+              href={props.fileHref(file().id)}
+              download
+            >
               {file().name}
             </a>
             <span class={hintClass}>{sizeLabel(file().size)}</span>

@@ -138,3 +138,4 @@ export const createChange = (app: App) => {
     });
   return { ...action, change };
 };
+export type Change = ReturnType<typeof createChange>;

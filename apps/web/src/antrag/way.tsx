@@ -1,11 +1,11 @@
-import { Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
+import { controlClass, formClass, labelClass, SaveButton } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField, createForm, sameTrimmed } from "./field.ts";
 import { FormState } from "./form-state.tsx";
-import { busyState, Messages, Section } from "./parts.tsx";
+import { Messages, Section } from "./parts.tsx";
 import type { Draft } from "./types.ts";
 
 const wayLabels: Record<string, () => string> = {
@@ -112,9 +112,12 @@ export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
             { label: m.portal_url(), field: url, stored: stored.url },
           ]}
         />
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.way_save()}
-        </Button>
+        <SaveButton
+          variant="outline"
+          label={m.way_save()}
+          busyLabel={m.saving()}
+          busy={action.busy()}
+        />
         <Messages action={action} />
       </form>
     </Section>
@@ -169,9 +172,12 @@ export const CoverSection = (props: { app: App; draft: Pick<Draft, "way"> }) => 
             { label: m.cover_body(), field: body, stored: stored.body },
           ]}
         />
-        <Button type="submit" aria-disabled={busyState(action)}>
-          {m.cover_save()}
-        </Button>
+        <SaveButton
+          variant="outline"
+          label={m.cover_save()}
+          busyLabel={m.saving()}
+          busy={action.busy()}
+        />
         <Messages action={action} />
       </form>
     </Section>

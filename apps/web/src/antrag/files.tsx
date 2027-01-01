@@ -3,8 +3,9 @@ import { Button, controlClass, formClass, hintClass, labelClass, linkClass } fro
 import { createSignal, For, Show, untrack } from "solid-js";
 import { maxFileBytes } from "../../../../packages/foerderung/src/application.ts";
 import { ask } from "../frame/ask.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
-import { type App, createChange } from "./action.ts";
+import { type App, type Change, createChange } from "./action.ts";
 import { createField } from "./field.ts";
 import { busyState, Messages, Section, sizeLabel, validLabel } from "./parts.tsx";
 import type { Draft, FileInfo } from "./types.ts";
@@ -27,17 +28,19 @@ export const clearPicked = (form: HTMLFormElement, sent: File) => {
 /** A picked file counts as unsaved until it is uploaded. */
 export const createPick = (app: Pick<App, "inputs">) => {
   const [picked, setPicked] = createSignal<HTMLInputElement>();
-  app.inputs.track(m.file_upload_label(), {
+  const input = app.inputs.track(m.file_upload_label(), {
     dirty: () => picked() !== undefined,
     // A picked file cannot be shown again without its form. It is still on the computer.
     typed: () => null,
     discard: () => {
-      const input = untrack(picked);
-      if (input) input.value = "";
+      const current = untrack(picked);
+      if (current) current.value = "";
       setPicked(undefined);
     },
   });
   return {
+    dirty: input.dirty,
+    discard: input.discard,
     pick: (input: HTMLInputElement) => setPicked(input.files?.length ? input : undefined),
     uploaded: (form: HTMLFormElement, file: File) => {
       if (clearPicked(form, file)) setPicked(undefined);
@@ -49,7 +52,7 @@ const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) =
   <li>
     <div>
       <a
-        class={linkClass}
+        class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
         href={`/api${props.app.base}/dateien/${encodeURIComponent(props.file.id)}`}
         download
       >
@@ -66,44 +69,41 @@ const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) =
   </li>
 );
 
-export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[] }) => {
-  const action = createChange(props.app);
+const AddFile = (props: { app: App; action: Change; library: FileInfo[]; close: () => void }) => {
   const chosen = createField(() => "");
   props.app.inputs.track(m.library_choose(), { ...chosen, typed: () => null });
-  const { pick, uploaded } = createPick(props.app);
+  const picked = createPick(props.app);
+  // What was picked while saving stays in the form.
+  const finish = (saved: boolean) => {
+    if (saved && !picked.dirty() && !chosen.dirty()) props.close();
+  };
+  const cancel = () => {
+    picked.discard();
+    chosen.discard();
+    props.close();
+  };
   const upload = async (event: SubmitEvent) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const file = pickedFile(form);
     if (!file) {
-      action.setNotice("");
-      return void action.setError(m.file_rejected());
+      props.action.setNotice("");
+      return void props.action.setError(m.file_rejected());
     }
     const data = new FormData();
     data.set("file", file);
-    await action.change("/dateien", "POST", data, { settle: () => uploaded(form, file) });
+    const settle = () => picked.uploaded(form, file);
+    finish(await props.action.change("/dateien", "POST", data, { settle }));
   };
   const select = async (event: SubmitEvent) => {
     event.preventDefault();
     const documentId = chosen.value();
-    if (!documentId) return void action.setError(m.file_choose_document());
+    if (!documentId) return void props.action.setError(m.file_choose_document());
     const settle = () => chosen.settle(documentId);
-    await action.change("/unterlagen", "POST", { documentId }, { settle });
-  };
-  const remove = async (file: FileInfo) => {
-    if (!(await ask(m.file_remove_confirm({ name: file.name }), m.remove_action()))) return;
-    if (await action.change(`/dateien/${encodeURIComponent(file.id)}`, "DELETE"))
-      props.app.focus("anlagen");
+    finish(await props.action.change("/unterlagen", "POST", { documentId }, { settle }));
   };
   return (
-    <Section id="anlagen" title={m.files_title()}>
-      <Show when={props.draft.files.length} fallback={<p>{m.files_empty()}</p>}>
-        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
-          <For each={props.draft.files} keyed={(file) => file.id}>
-            {(file) => <FileEntry app={props.app} file={file()} remove={(f) => void remove(f)} />}
-          </For>
-        </ul>
-      </Show>
+    <>
       <form class={formClass} onSubmit={upload}>
         <label class={labelClass}>
           {m.file_upload_label()}
@@ -114,13 +114,13 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
             accept={accept}
             required
             aria-describedby="file-hint"
-            onChange={(event) => pick(event.currentTarget)}
+            onChange={(event) => picked.pick(event.currentTarget)}
           />
         </label>
         <p class={hintClass} id="file-hint">
           {m.file_hint()}
         </p>
-        <Button type="submit" aria-disabled={busyState(action)}>
+        <Button variant="primary" type="submit" aria-disabled={busyState(props.action)}>
           {m.file_upload()}
         </Button>
       </form>
@@ -128,7 +128,10 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
         when={props.library.length}
         fallback={
           <p>
-            <Link class={linkClass} to="/vereinsunterlagen">
+            <Link
+              class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+              to="/vereinsunterlagen"
+            >
               {m.library_add_first()}
             </Link>
           </p>
@@ -152,11 +155,44 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
               </For>
             </select>
           </label>
-          <Button type="submit" aria-disabled={busyState(action)}>
+          <Button type="submit" aria-disabled={busyState(props.action)}>
             {m.library_attach()}
           </Button>
         </form>
       </Show>
+      <div>
+        <Button
+          aria-disabled={busyState(props.action)}
+          onClick={() => props.action.busy() || cancel()}
+        >
+          {m.cancel()}
+        </Button>
+      </div>
+    </>
+  );
+};
+
+export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[] }) => {
+  const action = createChange(props.app);
+  const remove = async (file: FileInfo) => {
+    if (!(await ask(m.file_remove_confirm({ name: file.name }), m.remove_action()))) return;
+    if (await action.change(`/dateien/${encodeURIComponent(file.id)}`, "DELETE"))
+      props.app.focus("anlagen");
+  };
+  return (
+    <Section id="anlagen" title={m.files_title()}>
+      <Show when={props.draft.files.length} fallback={<p>{m.files_empty()}</p>}>
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
+          <For each={props.draft.files} keyed={(file) => file.id}>
+            {(file) => <FileEntry app={props.app} file={file()} remove={(f) => void remove(f)} />}
+          </For>
+        </ul>
+      </Show>
+      <OpenForm id="file-add" label={m.file_add()}>
+        {(close) => (
+          <AddFile app={props.app} action={action} library={props.library} close={close} />
+        )}
+      </OpenForm>
       <Messages action={action} />
     </Section>
   );
