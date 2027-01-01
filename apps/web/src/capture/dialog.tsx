@@ -9,7 +9,15 @@ import {
   List,
   rowClass,
 } from "@zuwendung/ui";
-import { Calendar, ChevronLeft, ChevronRight, Folder, Inbox, Receipt, StickyNote } from "lucide";
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Folder,
+  Inbox,
+  ReceiptEuro,
+  StickyNote,
+} from "lucide";
 import type { Element } from "solid-js";
 import { createEffect, createSignal, For, Match, Show, Switch } from "solid-js";
 import { focus } from "../forms.tsx";
@@ -45,7 +53,7 @@ const Choices = (props: { choose: (target: Target) => void }) => {
     <List>
       <li>
         <Link to="/zahlungen" hash="ausgaben" class={row} onClick={closeCapture}>
-          <Text icon={Receipt} title={m.capture_receipt()} hint={m.capture_receipt_hint()} />
+          <Text icon={ReceiptEuro} title={m.capture_receipt()} hint={m.capture_receipt_hint()} />
         </Link>
       </li>
       <li>
