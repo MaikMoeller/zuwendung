@@ -10,15 +10,17 @@ const NewCase = () => {
   const [dirty, setDirty] = createSignal(false);
   guardInputs(dirty);
   return (
-    <section class="grid w-full max-w-[33rem] grid-cols-1 gap-4">
+    <section class="grid w-full max-w-[33rem] grid-cols-1">
       <PageHead title={m.new_case()} note={m.external_case()} />
-      <FundingForm
-        group="akten"
-        onDirtyChange={setDirty}
-        onSaved={async (id) => {
-          await navigate({ to: "/akten/$id", params: { id }, ignoreBlocker: true });
-        }}
-      />
+      <div class="grid grid-cols-1 gap-4">
+        <FundingForm
+          group="akten"
+          onDirtyChange={setDirty}
+          onSaved={async (id) => {
+            await navigate({ to: "/akten/$id", params: { id }, ignoreBlocker: true });
+          }}
+        />
+      </div>
     </section>
   );
 };

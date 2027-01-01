@@ -20,13 +20,15 @@ export const GiverPage = (props: { loaded: GiverData }) => {
   return (
     <>
       <PageHead title={data().giver.name} id="giver-heading" />
-      <Show when={data().overdue}>
-        <p>
-          <strong>{m.giver_overdue()}</strong>
-        </p>
-      </Show>
-      <OutdatedNotice app={work} focusId="giver-heading" />
-      <LeftInputs app={work} focusId="giver-heading" />
+      <div class="grid grid-cols-1 gap-3 *:last:mb-8">
+        <Show when={data().overdue}>
+          <p>
+            <strong>{m.giver_overdue()}</strong>
+          </p>
+        </Show>
+        <OutdatedNotice app={work} focusId="giver-heading" />
+        <LeftInputs app={work} focusId="giver-heading" />
+      </div>
       <GiverForm
         work={work}
         data={data()}

@@ -8,26 +8,28 @@ import { m } from "../paraglide/messages.js";
 const Setup = () => {
   const setup = Route.useLoaderData();
   return (
-    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
+    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem]">
       <PageHead title={m.setup()} />
-      <Show when={!setup().configured} fallback={<p>{m.setup_closed()}</p>}>
-        <Enroll endpoint="/setup" action={m.setup()}>
-          <TextField label={m.club_name()} name="club" required maxlength={120} />
-          <TextField
-            label={m.setup_code()}
-            name="code"
-            required
-            maxlength={64}
-            spellcheck={false}
-            autocomplete="off"
-          />
-        </Enroll>
-      </Show>
-      <p>
-        <Link class={linkTargetClass} to="/anmelden">
-          {m.sign_in()}
-        </Link>
-      </p>
+      <div class="grid grid-cols-1 gap-4">
+        <Show when={!setup().configured} fallback={<p>{m.setup_closed()}</p>}>
+          <Enroll endpoint="/setup" action={m.setup()}>
+            <TextField label={m.club_name()} name="club" required maxlength={120} />
+            <TextField
+              label={m.setup_code()}
+              name="code"
+              required
+              maxlength={64}
+              spellcheck={false}
+              autocomplete="off"
+            />
+          </Enroll>
+        </Show>
+        <p>
+          <Link class={linkTargetClass} to="/anmelden">
+            {m.sign_in()}
+          </Link>
+        </p>
+      </div>
     </section>
   );
 };

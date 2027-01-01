@@ -11,8 +11,12 @@ import { focus } from "../forms.tsx";
 export const OpenForm = (props: {
   id: string;
   label: string;
+  /** The accessible name if the label alone does not say what it is about. Starts with it. */
+  name?: string;
   icon?: IconNode;
   variant?: "primary" | "outline" | "ghost";
+  /** In the head of a page: beside the title on wide screens, below it on phones */
+  head?: boolean;
   children: (close: () => void) => Element;
 }) => {
   const [open, setOpen] = createSignal(false);
@@ -30,8 +34,13 @@ export const OpenForm = (props: {
     <Show
       when={open()}
       fallback={
-        <div>
-          <Button id={props.id} variant={props.variant ?? "outline"} onClick={show}>
+        <div class={props.head ? "w-full md:w-auto" : undefined}>
+          <Button
+            id={props.id}
+            variant={props.variant ?? "outline"}
+            aria-label={props.name}
+            onClick={show}
+          >
             <Icon icon={props.icon ?? Plus} />
             {props.label}
           </Button>
@@ -42,7 +51,7 @@ export const OpenForm = (props: {
         ref={(element) => {
           box = element;
         }}
-        class="grid grid-cols-1 min-w-0 gap-4 rounded-lg border border-border p-4"
+        class="grid grid-cols-1 w-full min-w-0 gap-4 rounded-lg border border-border p-4"
       >
         {props.children(close)}
       </div>

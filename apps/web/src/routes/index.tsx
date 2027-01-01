@@ -123,7 +123,7 @@ const Home = () => {
           <CaptureButton variant="outline" />
         </div>
       </PageHead>
-      <div class="grid gap-x-10 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,27.5rem)]">
+      <div class="-mt-5 grid gap-x-10 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,27.5rem)]">
         <Todo
           rows={data().open}
           details={data().details}

@@ -10,15 +10,17 @@ const NewLead = () => {
   const [dirty, setDirty] = createSignal(false);
   guardInputs(dirty);
   return (
-    <section class="grid w-full max-w-[33rem] grid-cols-1 gap-4">
+    <section class="grid w-full max-w-[33rem] grid-cols-1">
       <PageHead title={m.new_lead()} />
-      <FundingForm
-        group="treffer"
-        onDirtyChange={setDirty}
-        onSaved={async (id) => {
-          await navigate({ to: "/treffer/$id", params: { id }, ignoreBlocker: true });
-        }}
-      />
+      <div class="grid grid-cols-1 gap-4">
+        <FundingForm
+          group="treffer"
+          onDirtyChange={setDirty}
+          onSaved={async (id) => {
+            await navigate({ to: "/treffer/$id", params: { id }, ignoreBlocker: true });
+          }}
+        />
+      </div>
     </section>
   );
 };

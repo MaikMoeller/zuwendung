@@ -6,6 +6,7 @@ import {
   List,
   PageHead,
   StateMessage,
+  sectionClass,
   TextField,
 } from "@zuwendung/ui";
 import { KeyRound } from "lucide";
@@ -64,10 +65,7 @@ const People = () => {
   return (
     <>
       <PageHead title={m.members()} id="members-title" />
-      <section
-        class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-        aria-label={m.members()}
-      >
+      <section class={sectionClass} aria-label={m.members()}>
         <List>
           <For each={members().people}>
             {(person) => (
@@ -166,10 +164,7 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
     }
   };
   return (
-    <section
-      class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-      aria-labelledby="passkeys-title"
-    >
+    <section class={sectionClass} aria-labelledby="passkeys-title">
       <h2 class="font-semibold text-xl wrap-anywhere" id="passkeys-title" tabindex={-1}>
         {m.passkeys()}
       </h2>

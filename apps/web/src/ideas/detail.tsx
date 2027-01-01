@@ -27,19 +27,21 @@ export const IdeaPage = (props: { loaded: IdeaData }) => {
   return (
     <>
       <PageHead title={data().idea.title} id="idea-heading" />
-      <Show when={archived()}>
-        <p>
-          <strong>{m.idea_archived()}</strong> {m.idea_archived_hint()}
-        </p>
-      </Show>
-      <div class={actionsClass}>
-        <Button aria-disabled={busyState(action)} onClick={() => void archive()}>
-          {archived() ? m.idea_reopen() : m.idea_archive()}
-        </Button>
+      <div class="mb-8 grid grid-cols-1 gap-3 [&>p:empty]:-mt-3">
+        <Show when={archived()}>
+          <p>
+            <strong>{m.idea_archived()}</strong> {m.idea_archived_hint()}
+          </p>
+        </Show>
+        <div class={actionsClass}>
+          <Button aria-disabled={busyState(action)} onClick={() => void archive()}>
+            {archived() ? m.idea_reopen() : m.idea_archive()}
+          </Button>
+        </div>
+        <Messages action={action} />
+        <OutdatedNotice app={work} focusId="idea-heading" />
+        <LeftInputs app={work} focusId="idea-heading" />
       </div>
-      <Messages action={action} />
-      <OutdatedNotice app={work} focusId="idea-heading" />
-      <LeftInputs app={work} focusId="idea-heading" />
       <IdeaForm work={work} idea={data().idea} />
       <IdeaPrograms work={work} data={data()} />
       <HistoryEntries entries={data().history} />
