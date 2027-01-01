@@ -63,6 +63,8 @@ Im Image sind Host, Port, Datenordner und Webverzeichnis bereits gesetzt. Lass M
 ausgeschaltet. Solange Mail aus ist, gibt es keine Erinnerungen an Fristen. Setze bei der späteren Einrichtung
 zusätzlich die entsprechenden Variablen unter `environment`. Das Format steht in [Entwicklung](entwicklung.md).
 
+Die Lizenztexte der App und der eingebauten Pakete liegen im Image unter `/usr/share/licenses/zuwendung`.
+
 Ein Reverse Proxy auf dem Docker-Host verbindet sich mit `127.0.0.1:8210`. Im App-Container kommt die
 Verbindung in der Regel von der Gateway-Adresse des Docker-Netzes an. Wähle bei Konflikten ein freies Subnetz
 und passe Gateway und `ZUWENDUNG_TRUSTED_PROXIES` gemeinsam an. Trage nur diese eine Adresse ein.

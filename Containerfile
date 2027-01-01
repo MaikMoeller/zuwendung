@@ -6,11 +6,14 @@ COPY apps/web/package.json apps/web/
 COPY packages/foerderung/package.json packages/foerderung/
 RUN bun install --frozen-lockfile
 COPY . .
-RUN bun run build && mkdir /data
+RUN bun run build && mkdir /data /licenses \
+ && bun scripts/licenses.ts > /licenses/THIRD-PARTY-LICENSES.txt \
+ && cp LICENSE NOTICE /licenses/
 
 FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
 COPY --from=build /src/apps/server/dist/zuwendung /usr/local/bin/zuwendung
 COPY --from=build /src/apps/web/dist /app/web
+COPY --from=build /licenses /usr/share/licenses/zuwendung
 COPY --from=build --chown=65532:65532 /data /data
 ENV ZUWENDUNG_HOST=0.0.0.0 \
     ZUWENDUNG_PORT=8210 \
