@@ -217,10 +217,11 @@ Speicherorte und der Zeitplan gehören in den privaten Serverplan.
    können wieder gültig sein. Gleiche die Mitglieder unter **Personen** ab und entferne ausgeschiedene
    Mitglieder erneut. Lass jedes verbleibende Mitglied unter **Personen** bei **Passkeys** seine eigenen
    Passkeys prüfen und seitdem entfernte Schlüssel erneut löschen. Gleiche unter **Zugänge** die MCP-Zugänge
-   ab und sperre seit dem Backup entzogene Zugänge erneut. Gib die App danach für alle frei.
+   ab und sperre seit dem Backup entzogene Zugänge erneut.
 
    Einladungslinks, die beim Backup noch offen waren, können wieder gelten. Ist das nicht auszuschließen, lass
    bis 48 Stunden nach dem Backup nur einzelne bekannte Mitglieder zu, auch für die Prüfung ihrer Passkeys.
+   Gib die App erst danach für alle frei.
 
 6. Prüfe den Zustand mit `docker compose ps`, melde dich an und öffne Treffer, Akten und Dateien. Bei einer
    Rücksicherungsprobe mit Beispieldaten vergleichst du die heruntergeladene Datei Byte für Byte und prüfst,
