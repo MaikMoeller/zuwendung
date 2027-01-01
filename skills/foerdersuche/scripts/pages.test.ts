@@ -183,6 +183,7 @@ test("never fetches private targets or excluded domains, even after redirects or
   });
   const base = `http://weiter.example:${server.port}`;
   try {
+    const looked: string[] = [];
     const results = await checkPages(
       [
         { id: "loopback", url: `http://127.0.0.1:${server.port}`, hash: null },
@@ -191,8 +192,15 @@ test("never fetches private targets or excluded domains, even after redirects or
         { id: "stiftungssuche", url: "https://www.stiftungssuche.de/stiftung", hash: null },
       ],
       folder,
+      {
+        resolve: async (host) => {
+          looked.push(host);
+          return [{ address: "127.0.0.1", family: 4 }];
+        },
+      },
     );
     expect(results.every(({ ergebnis }) => ergebnis === "nicht_pruefbar")).toBe(true);
+    expect(looked).toEqual([]);
     expect(seen).toEqual([]);
     const [redirect] = await checkPages(
       [{ id: "weiter", url: base, hash: null }],

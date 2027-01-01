@@ -105,6 +105,33 @@ test("filters real export shapes while preserving unknowns and source attributio
   expect(land.value?.map(({ gebiete }) => gebiete)).toEqual([["sachsen_anhalt"]]);
 });
 
+test("names the topics of the export instead of silently finding nothing", async () => {
+  const bytes = makeZip([
+    [path("Bund", "kultur"), program("Kultur", "", { topic: "kultur_medien_sport" })],
+    [path("Bund", "soziales"), program("Soziales", "", { topic: "gesundheit_soziales" })],
+    [path("Bund", "ohne"), program("Ohne Thema", "")],
+  ]);
+  const wrong = await listExport(
+    bytes,
+    folder,
+    { ...filter, bereiche: ["sport", "gesundheit_soziales"] },
+    time,
+  );
+  expect(wrong.error).toBe(
+    "Diese Themen gibt es auf der Ebene bund nicht: sport. Möglich sind: gesundheit_soziales, kultur_medien_sport.",
+  );
+  const right = await listExport(
+    bytes,
+    folder,
+    { ...filter, bereiche: ["kultur_medien_sport"] },
+    time,
+  );
+  expect(right.value?.map(({ titel }) => titel)).toEqual([
+    "Kultur für alle",
+    "Ohne Thema für alle",
+  ]);
+});
+
 test("finds programmes of the EU, which sit directly in their folder", async () => {
   const eu = (name: string) => `BMWI/FDB/Content/DE/Foerderprogramm/EU/${name}.xml`;
   const bytes = makeZip([
