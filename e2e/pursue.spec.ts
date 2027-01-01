@@ -5,6 +5,7 @@ import {
   chooseWay,
   headers,
   openApplication,
+  openPart,
   section,
   setUp,
   waiveCosts,
@@ -117,6 +118,7 @@ test("Verfolgen mit Idee, zweite Akte und Ausschluss", async ({ page }) => {
     await expect(fit.getByRole("button")).toHaveCount(0);
     await axe(page);
     await page.getByRole("link", { name: "Antrag öffnen" }).click();
+    await openPart(page, "Fragen");
     await expect(section(page, "Fragen")).toContainText(
       `Ausschlussgrund klären: ${exclusion} (Fundstelle: Richtlinie Abschnitt 2)`,
     );

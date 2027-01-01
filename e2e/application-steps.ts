@@ -56,8 +56,24 @@ export const section = (page: Page, name: string) =>
 export const openApplication = async (page: Page, id: string) => {
   await page.goto(`/akten/${id}`);
   await page.getByRole("link", { name: "Antrag öffnen" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Antrag:/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Antrag", exact: true })).toBeVisible();
 };
+
+/** Opens a part of an application or a report in the list of its parts. */
+export const openPart = async (page: Page, name: string) => {
+  const link = page
+    .getByRole("navigation", { name: "Abschnitte" })
+    .getByRole("link", { name: new RegExp(`^${name}`) });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+};
+
+/** What still has to be settled, above the parts */
+export const openPoints = (page: Page) =>
+  page.getByRole("region", { name: /Punkte? vor der Freigabe klären|^Offene Punkte/ });
+
+export const backToCase = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Pfad" }).getByRole("link", { name, exact: true });
 
 /** Presses a button and checks that the focus stays on it. */
 export const press = async (button: Locator) => {
@@ -65,16 +81,23 @@ export const press = async (button: Locator) => {
   await expect(button).toBeFocused();
 };
 
-export const addText = async (page: Page, heading: string, text: string) => {
-  const texts = section(page, "Antragstexte").getByRole("form", { name: "Neuer Text" });
-  await texts.getByLabel("Überschrift").fill(heading);
-  await texts.getByRole("textbox", { name: "Text", exact: true }).fill(text);
-  await press(texts.getByRole("button", { name: "Text hinzufügen" }));
+export const addText = async (page: Page, heading: string, text: string, part = "Antragstexte") => {
+  await openPart(page, part);
+  const texts = section(page, part);
+  const add = texts.getByRole("button", { name: "Text hinzufügen" });
+  await add.click();
+  const form = texts.getByRole("form", { name: "Neuer Text" });
+  await expect(form.getByLabel("Überschrift")).toBeFocused();
+  await form.getByLabel("Überschrift").fill(heading);
+  await form.getByRole("textbox", { name: "Text", exact: true }).fill(text);
+  await form.getByRole("button", { name: "Text hinzufügen" }).click();
   await expect(page.getByRole("form", { name: heading, exact: true })).toBeVisible();
-  await expect(texts.getByLabel("Überschrift")).toHaveValue("");
+  await expect(form).toHaveCount(0);
+  await expect(add).toBeFocused();
 };
 
 export const chooseWay = async (page: Page, way: "email" | "portal" | "post", target = "") => {
+  await openPart(page, "Weg und Anschreiben");
   const form = section(page, "Weg der Einreichung");
   await form.getByRole("combobox", { name: "Weg", exact: true }).selectOption(way);
   if (way !== "post")
@@ -84,6 +107,7 @@ export const chooseWay = async (page: Page, way: "email" | "portal" | "post", ta
 };
 
 export const writeCover = async (page: Page) => {
+  await openPart(page, "Weg und Anschreiben");
   const cover = section(page, "Anschreiben");
   await cover.getByLabel("Betreff").fill("Antrag Sommerwerkstatt");
   await cover
@@ -94,12 +118,14 @@ export const writeCover = async (page: Page) => {
 };
 
 export const waiveCosts = async (page: Page) => {
+  await openPart(page, "Kosten und Finanzierung");
   const costs = section(page, "Kosten und Finanzierung");
   await costs.getByRole("button", { name: "Kein Kostenplan nötig" }).click();
   await expect(costs.getByText("Für diesen Antrag ist kein Kostenplan nötig.")).toBeVisible();
 };
 
 export const approve = async (page: Page) => {
+  await openPart(page, "Prüfen und freigeben");
   const preview = section(page, "Vorschau und Freigabe");
   await preview.getByRole("button", { name: "Diesen Stand freigeben" }).click();
   await expect(preview.getByText(/^Freigegeben von Testperson Alpha/)).toBeVisible();
