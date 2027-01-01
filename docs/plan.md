@@ -20,7 +20,8 @@
 6. CSV-Import, Belege, Bericht als PDF ([Auftrag](pakete/06-belege-berichte.md))
 7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung ([Auftrag](pakete/07-profil-passung.md))
 8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht ([Auftrag](pakete/08-suchlauf.md))
-9. Betrieb mit Backup
+9. Betrieb mit Backup ([Auftrag](pakete/09-betrieb.md))
+10. Automatischer Suchlauf auf dem Server mit eigenem Benutzer und Token
 
 Nicht in der ersten Fassung: einzelne Großspender, Telegram, eigene KI in der App, Formulare von Behörden, EU-Pauschalen.
 
