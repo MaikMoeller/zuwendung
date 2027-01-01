@@ -59,9 +59,9 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-16 | Eine neu gefundene Förderung läuft einmal von der Suche bis zum Abschlussbericht durch | Vorgabe | offen | 17 |  |  |
 | V-17 | Release-Workflow von firsttris | Vorgabe | abweichend | 9 | Er verlangt Docker Hub und testet das fertige Image nicht. Das eigene release.yml veröffentlicht genau das getestete Image | 2027-01-01 |
 | V-18 | Vorlagen und PR-Regeln der Werkbank | Vorgabe | abweichend | 13 | Die Werkbank hat keine Lizenz. Eigene Vorlagen und der PR-Check kommen aus grundlagen | 2027-01-01 |
-| V-19 | Skills der Werkbank | Vorgabe | offen | 16 |  |  |
+| V-19 | Skills der Werkbank | Vorgabe | abweichend | 16 | Die Werkbank hat keine Lizenz. Eigene Skills `paket-pruefen` und `fehler-eingrenzen` liegen in grundlagen und nennen sie als Vorbild, `AGENTS.md` verweist darauf | 2027-01-01 |
 | V-20 | Jede Angabe zu Frist, Höhe und Voraussetzung hat Quelle und Prüfdatum | Vorgabe | abweichend |  | Link und Prüfdatum stehen am Förderprogramm. Einzelne Voraussetzungen nennen nur ihre Fundstelle als Text. Von Hand angelegte Akten dürfen ohne Quelle sein, die App zeigt dann „Ohne Quelle“ | 2027-01-01 |
-| V-21 | Titel und Issue-Bezug eines Pull Requests prüft die CI | Vorgabe | offen | 16 |  | |
+| V-21 | Titel und Issue-Bezug eines Pull Requests prüft die CI | Vorgabe | abweichend | 16 | Das Projekt arbeitet mit Paketen statt Issues, und ob ein Titel verständlich ist, erkennt keine Maschine. Darauf achtet der Prüfer nach `paket-pruefen` | 2027-01-01 |
 | V-22 | PDFs erzeugt die App selbst mit pdf-lib, der Baustein pdf zeigt nur an | Vorgabe | übernommen | 4 | `apps/server/src/dispatch/pdf.ts`, `apps/server/src/application/pdf.ts`, `apps/server/src/application/pdf.test.ts`, `NOTICE` | |
 | V-23 | Jede Person vom Vorstand hat einen eigenen Zugang, eine Freigabe reicht und wird protokolliert | Vorgabe | übernommen | 4 | `apps/server/src/app.test.ts`, `apps/server/src/dispatch/approval.ts`, `apps/server/src/application/approval.test.ts`, `apps/server/src/db/schema.test.ts` | |
 | V-24 | Treffer und Akten lassen sich von Hand anlegen, Ablehnen und Verwerfen brauchen einen Grund und sind zurücknehmbar | Vorgabe | übernommen | 2 | `apps/server/src/funding-api.test.ts`, `packages/foerderung/src/status.test.ts` | |

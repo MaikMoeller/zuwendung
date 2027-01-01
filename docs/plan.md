@@ -28,7 +28,7 @@
 13. Anschluss an die gemeinsamen [Grundlagen](https://github.com/MaikMoeller/grundlagen) ([Auftrag](pakete/13-grundlagen.md))
 14. Zustandscheck mit live und ready ([Auftrag](pakete/14-zustandscheck.md))
 15. Daten laden mit TanStack Query ([Auftrag](pakete/15-tanstack-query.md))
-16. Arbeits-Skills der Werkbank ([Auftrag](pakete/16-werkbank-skills.md))
+16. Arbeits-Skills für Prüfung und Fehlersuche ([Auftrag](pakete/16-werkbank-skills.md))
 17. Abnahme mit einer echten Förderung ([Auftrag](pakete/17-abnahme.md))
 18. EU und Stiftungssuche ([Auftrag](pakete/18-suchquellen.md))
 
