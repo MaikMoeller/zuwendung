@@ -71,8 +71,8 @@ und hält dieselben Kontraste ein. Das Logo des Vereins steht in den Vereinsdate
   laufenden Akten oder die Ausschlussgründe mit Fundstelle und behält alle Eingaben.
 - **Akte:** Status und nächster Schritt stehen über den Reitern. Bewilligte Akten haben einen eigenen Bereich für
   Bescheid, Pflichten, Kostenplan und Zuordnungen. Die Passung ist hier nur zum Lesen.
-- **Fristen:** alles Offene nach Datum. „Eigener Termin“ und „Frist des Fördergebers“ sind immer benannt. Darunter steht,
-  ob Mails und Kalender aus, in Ordnung oder gestört sind.
+- **Fristen:** alles Offene nach Datum, mit Art und Akte. „Eigener Termin“ und „Frist des Fördergebers“ sind immer benannt.
+  Darunter steht, ob Mails und Kalender aus, in Ordnung oder gestört sind.
 - **Antrag:** oben die offenen Punkte mit Sprung zur Stelle, darunter die Abschnitte mit Status. Am Handy ist jeder
   Abschnitt eine eigene Ansicht, am PC steht die Abschnittsleiste links.
 

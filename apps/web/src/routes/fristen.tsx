@@ -3,10 +3,9 @@ import { buttonClass, PageHead, SectionHead, SelectField, StateMessage } from "@
 import { CircleCheck } from "lucide";
 import { For, Show } from "solid-js";
 import { Channels } from "../deadlines/channels.tsx";
-import { loadDetails } from "../deadlines/load-details.ts";
-import { loadSchedule } from "../deadlines/load-schedule.ts";
+import { loadOpen } from "../deadlines/load-open.ts";
 import { byUrgency, filterRows, nobody } from "../deadlines/model.ts";
-import { Incomplete, OpenList, TickMessages } from "../deadlines/open-list.tsx";
+import { OpenList, OpenProblem, TickMessages } from "../deadlines/open-list.tsx";
 import { createTicks } from "../deadlines/tick.ts";
 import { loadError } from "../frame/states.tsx";
 import { m } from "../paraglide/messages.js";
@@ -23,7 +22,7 @@ const Deadlines = () => {
       <section aria-labelledby="offen">
         <SectionHead id="offen" title={m.schedule_open()} />
         <TickMessages ticks={ticks} />
-        <Incomplete when={data().incomplete} />
+        <OpenProblem problem={data().problem} />
         <div class="mb-3 max-w-72">
           <SelectField
             label={m.assignee()}
@@ -80,8 +79,9 @@ export const Route = createFileRoute("/fristen")({
     typeof search.person === "string" && search.person ? { person: search.person } : {},
   loaderDeps: ({ search }) => ({ person: search.person }),
   loader: async ({ deps }) => {
-    const schedule = await loadSchedule();
-    const rows = byUrgency(filterRows(schedule.rows, deps.person));
-    return { ...schedule, rows, ...(await loadDetails(rows)) };
+    const { schedule, open, details, problem } = await loadOpen((rows) =>
+      byUrgency(filterRows(rows, deps.person)),
+    );
+    return { ...schedule, rows: open, details, problem };
   },
 });

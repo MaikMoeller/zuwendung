@@ -142,3 +142,43 @@ test("Die Tabelle am PC bricht weder Spaltentitel noch Datum mitten im Wort um",
   );
   expect(scrolls).toBe(false);
 });
+
+test("Die Übersicht zeigt je Bereich fünf Einträge und führt zu allen", async ({ page }) => {
+  await setUp(page);
+  const id = await addRecord(page, "akten", "Akte 1");
+  for (const number of [1, 2, 3, 4, 5, 6]) {
+    await addEntry(page, id, `Aufgabe ${number}`, null);
+    await addRecord(page, "treffer", `Treffer ${number}`);
+    if (number > 1) await addRecord(page, "akten", `Akte ${number}`);
+  }
+  await page.reload();
+  for (const [name, link, path] of [
+    ["Zu erledigen", "Alle Fristen", "/fristen"],
+    ["Neue Treffer", "Alle ansehen", "/treffer"],
+    ["Laufende Akten", "Alle ansehen", "/akten"],
+  ] as const) {
+    const part = section(page, name);
+    await expect(part.getByRole("listitem"), name).toHaveCount(5);
+    await expect(part.getByRole("heading", { level: 2 }).locator(".."), name).toContainText("6");
+    await expect(part.getByRole("link", { name: link })).toHaveAttribute("href", path);
+  }
+});
+
+test("Frist und Aufgabe mit gleichem Namen sind in der Liste zu unterscheiden", async ({
+  page,
+}) => {
+  await setUp(page);
+  const id = await addRecord(page, "akten", "Sommerwerkstatt");
+  const same = { title: "Bericht", due: "2099-05-01", note: "", assigneeId: null };
+  await post(page, `/api/akten/${id}/fristen`, { ...same, kind: "frist" });
+  await post(page, `/api/akten/${id}/fristen`, { ...same, kind: "aufgabe" });
+  await page.goto("/fristen");
+  const list = section(page, "Offene Fristen und Aufgaben");
+  for (const kind of ["Frist", "Aufgabe"]) {
+    const row = list.getByRole("listitem").filter({ hasText: `${kind} · Sommerwerkstatt` });
+    await expect(row).toHaveCount(1);
+    await expect(
+      row.getByRole("button", { name: "Bericht erledigen" }),
+    ).toHaveAccessibleDescription(`Eigener Termin 01.05.2099 ${kind} · Sommerwerkstatt`);
+  }
+});

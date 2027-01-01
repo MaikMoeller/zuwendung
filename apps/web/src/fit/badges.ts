@@ -1,14 +1,13 @@
 import type { IconNode, Tone } from "@zuwendung/ui";
 import { Ban, Check, CircleQuestionMark, Sparkles } from "lucide";
 import { m } from "../paraglide/messages.js";
+import { counted, isChecked } from "./counts.ts";
 import type { Counts, Summary } from "./types.ts";
 
 export type FitBadge = { tone: Tone; icon?: IconNode; text: string };
 
 export const hasCounts = ({ counts }: { counts: Counts }) =>
   Object.values(counts).some((count) => count > 0);
-const counted = (count: number, one: () => string, many: (input: { count: number }) => string) =>
-  count === 1 ? one() : many({ count });
 
 /**
  * The numbers for the badges. Those of an idea include the conditions of the club, while without an
@@ -23,11 +22,12 @@ const badgeCounts = ({ counts, ideas }: Summary): Counts => {
 
 /**
  * How a programme fits, for a row of the list. The server counts conditions without a rating as
- * unclear, like those rated as unclear. So only a programme without any number was not checked yet.
+ * unclear, like those rated as unclear. So only a programme without any of these numbers was not
+ * checked yet, no matter how many suggestions wait for someone.
  */
 export const fitBadges = (fit: Summary): FitBadge[] => {
   const { erfuellt, unklar, ausschluss, vorschlaege } = badgeCounts(fit);
-  const unchecked = !hasCounts(fit) && !fit.ideas.some(hasCounts);
+  const unchecked = ![fit, ...fit.ideas].some(({ counts }) => isChecked(counts));
   const badges: (FitBadge | false)[] = [
     unchecked && { tone: "neutral", text: m.fit_unchecked() },
     ausschluss > 0 && {
@@ -42,7 +42,11 @@ export const fitBadges = (fit: Summary): FitBadge[] => {
     },
     erfuellt > 0 &&
       !unklar &&
-      !ausschluss && { tone: "success", icon: Check, text: m.fit_all_met() },
+      !ausschluss && {
+        tone: "success",
+        icon: Check,
+        text: vorschlaege ? m.fit_confirmed_met() : m.fit_all_met(),
+      },
     vorschlaege > 0 && {
       tone: "info",
       icon: Sparkles,

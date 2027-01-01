@@ -25,6 +25,12 @@ it("says that nobody checked a programme without any rating", () => {
   expect(texts(fit({}))).toEqual(["Passung noch nicht geprüft"]);
 });
 
+it("does not take suggestions for a check", () => {
+  const open = ["Passung noch nicht geprüft", "1 offener Vorschlag"];
+  expect(texts(fit({ vorschlaege: 1 }))).toEqual(open);
+  expect(texts(fit({}, [{ vorschlaege: 1 }]))).toEqual(open);
+});
+
 // The counts do not tell a condition without a rating from one rated as unclear.
 it("does not claim that nobody checked if conditions are unclear", () => {
   expect(texts(fit({ unklar: 2 }))).toEqual(["2 Bedingungen unklar"]);
@@ -46,7 +52,7 @@ it("shows exclusions first and never hides what is unclear", () => {
 it("calls all conditions met only if nothing is open", () => {
   expect(texts(fit({ erfuellt: 2 }))).toEqual(["Alle Bedingungen erfüllt"]);
   expect(texts(fit({ erfuellt: 2, vorschlaege: 1 }))).toEqual([
-    "Alle Bedingungen erfüllt",
+    "Alle bestätigten Bedingungen erfüllt",
     "1 offener Vorschlag",
   ]);
 });

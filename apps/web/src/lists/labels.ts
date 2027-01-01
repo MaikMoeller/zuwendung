@@ -1,3 +1,4 @@
+import { compareDays } from "../deadlines/model.ts";
 import type { Fields, RecordSummary } from "../funding.ts";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -40,6 +41,6 @@ export const factLine = (row: Deadline & Amount, today: string) => {
 
 /** The next deadline first. Past and missing ones come last, in the order of the server. */
 export const byNextDeadline = (rows: RecordSummary[], today: string) => {
-  const key = ({ deadline }: RecordSummary) => (deadline && deadline >= today ? deadline : "9999");
-  return rows.toSorted((first, second) => key(first).localeCompare(key(second)));
+  const key = ({ deadline }: RecordSummary) => (deadline && deadline >= today ? deadline : null);
+  return rows.toSorted((first, second) => compareDays(key(first), key(second)));
 };

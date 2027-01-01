@@ -37,12 +37,14 @@ it("puts the next deadline first and past ones behind it", () => {
   const rows = [
     row("none", null),
     row("past", "2026-12-01"),
+    row("far", "9999-12-31"),
     row("later", "2027-03-01"),
     row("next", "2027-01-01"),
   ];
   expect(byNextDeadline(rows, "2027-01-01").map(({ id }) => id)).toEqual([
     "next",
     "later",
+    "far",
     "none",
     "past",
   ]);

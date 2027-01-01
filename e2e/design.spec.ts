@@ -61,6 +61,7 @@ test("Lange Namen machen bei 360 px auch die übrigen Bereiche nicht breiter", a
 test("Lange Namen machen bei 360 px keine einzelne Seite breiter", async ({ page }) => {
   const records = await fillWithLongNames(page);
   await expectFit(page, ["/treffer/neu", "/akten/neu", ...records, "/gibt-es-nicht"]);
+  expect(await tooSmall(page.getByRole("banner"))).toEqual([]);
   await page.context().clearCookies();
   await expectFit(page, ["/anmelden", "/einrichtung", "/einladung"]);
 });
@@ -160,6 +161,7 @@ test("Alle Bereiche sind über die Navigation erreichbar", async ({ page }) => {
       "aria-current",
       "true",
     );
+    expect(await tooSmall(page.getByRole("banner")), path).toEqual([]);
     await page.getByRole("banner").getByRole("link", { name: "Mehr" }).click();
     await open(page, "/mehr");
     await expectArrival(page);
@@ -168,6 +170,8 @@ test("Alle Bereiche sind über die Navigation erreichbar", async ({ page }) => {
   await expect(page).toHaveURL(/\/anmelden$/);
   await expect(navigation(page)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Rechtliches" })).toBeVisible();
+  expect(await tooSmall(page.getByRole("banner"))).toEqual([]);
+  expect(await tooSmall(page.getByRole("contentinfo"))).toEqual([]);
 });
 
 test("Erfassen führt zum richtigen Formular und gibt den Fokus zurück", async ({ page }) => {

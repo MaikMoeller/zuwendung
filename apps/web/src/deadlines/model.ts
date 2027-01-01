@@ -11,9 +11,16 @@ export const filterRows = (rows: Row[], person: string | undefined) => {
   return rows.filter((row) => (row.assignee?.id ?? nobody) === person);
 };
 
+/** Earlier days first and missing ones last */
+export const compareDays = (first: string | null, second: string | null) => {
+  if (first === second) return 0;
+  if (first === null || second === null) return first === null ? 1 : -1;
+  return first < second ? -1 : 1;
+};
+
 /** Open entries by date, so overdue ones come first. Entries without a date come last. */
 export const byUrgency = (rows: Row[]) =>
-  rows.toSorted((first, second) => (first.due ?? "9999").localeCompare(second.due ?? "9999"));
+  rows.toSorted((first, second) => compareDays(first.due, second.due));
 
 /** Whole days from today, negative in the past */
 export const daysUntil = (day: string, today: string) =>
@@ -35,7 +42,7 @@ export const originOf = (row: Row, detail: Detail | undefined): Origin => {
 };
 
 /** Whether the case still knows the entry as the list shows it, which comes from another request */
-const unchanged = (row: Row, detail: Detail) =>
+export const unchanged = (row: Row, detail: Detail) =>
   detail.doneAt === null &&
   detail.title === row.title &&
   detail.due === row.due &&

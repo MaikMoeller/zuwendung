@@ -6,6 +6,7 @@ import { busyState } from "../antrag/parts.tsx";
 import { RetryButton } from "../frame/states.tsx";
 import { m } from "../paraglide/messages.js";
 import { dueText } from "./due-text.ts";
+import type { Problem } from "./load-open.ts";
 import { type Detail, originOf, type Tick, tickOf } from "./model.ts";
 import { personName } from "./people.tsx";
 import type { Ticks } from "./tick.ts";
@@ -32,10 +33,19 @@ const DueLine = (props: { row: Row; detail: Detail | undefined; today: string })
   );
 };
 
-const TickButton = (props: { title: string; ticks: Ticks; complete: () => void }) => (
+const kindText = { frist: m.entry_frist, aufgabe: m.entry_task };
+
+const TickButton = (props: {
+  title: string;
+  /** Ids of what tells entries with the same title apart */
+  describedBy: string;
+  ticks: Ticks;
+  complete: () => void;
+}) => (
   <button
     type="button"
     aria-label={m.entry_complete({ name: props.title })}
+    aria-describedby={props.describedBy}
     aria-disabled={busyState(props.ticks)}
     class="group grid size-11 shrink-0 place-items-center rounded-md aria-disabled:cursor-wait"
     onClick={props.complete}
@@ -60,6 +70,7 @@ const OpenRow = (props: {
           {(version) => (
             <TickButton
               title={title()}
+              describedBy={`due-${props.row.id} case-${props.row.id}`}
               ticks={props.ticks}
               complete={() => void props.ticks.complete(props.row, version())}
             />
@@ -74,10 +85,13 @@ const OpenRow = (props: {
       >
         <span class="min-w-0 grow">
           <span class="block font-semibold">{title()}</span>
-          <span class="block">
+          <span id={`due-${props.row.id}`} class="block">
             <DueLine row={props.row} detail={props.detail} today={props.today} />
           </span>
-          <span class="block text-muted-foreground text-sm">{props.row.akteName}</span>
+          <span id={`case-${props.row.id}`} class="block text-muted-foreground text-sm">
+            {props.row.kind === "antragsfrist" ? "" : `${kindText[props.row.kind]()} · `}
+            {props.row.akteName}
+          </span>
           <Show when={props.person}>
             <span class="block text-muted-foreground text-sm">
               {m.assignee()}: {personName(props.row.assignee)}
@@ -114,11 +128,13 @@ export const OpenList = (props: {
   </List>
 );
 
-/** Without their case, entries have no known origin and no box. That must not look intended. */
-export const Incomplete = (props: { when: boolean }) => (
-  <Show when={props.when}>
+/** Entries without a box because their case is missing or differs. That must not look intended. */
+export const OpenProblem = (props: { problem: Problem }) => (
+  <Show when={props.problem}>
     <div class="mb-3">
-      <p class="mb-2 text-sm">{m.details_incomplete()}</p>
+      <p class="mb-2 text-sm">
+        {props.problem === "outdated" ? m.details_outdated() : m.details_incomplete()}
+      </p>
       <RetryButton />
     </div>
   </Show>

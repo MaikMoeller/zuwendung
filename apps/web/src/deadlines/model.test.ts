@@ -56,12 +56,14 @@ it("puts overdue entries first and those without a date last", () => {
     row("task", { kind: "aufgabe", due: "2027-01-15" }),
     row("today", { due: "2027-01-01" }),
     row("past", { due: "2026-12-01" }),
+    row("far", { due: "9999-12-31" }),
   ];
   expect(byUrgency(rows).map(({ id }) => id)).toEqual([
     "past",
     "today",
     "task",
     "application",
+    "far",
     "undated",
   ]);
   expect(rows[0]?.id).toBe("undated");

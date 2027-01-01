@@ -4,10 +4,9 @@ import { CircleCheck } from "lucide";
 import type { Element } from "solid-js";
 import { Show } from "solid-js";
 import { CaptureButton } from "../capture/button.tsx";
-import { loadDetails } from "../deadlines/load-details.ts";
-import { loadSchedule } from "../deadlines/load-schedule.ts";
+import { loadOpen, type Problem } from "../deadlines/load-open.ts";
 import { byUrgency, type Detail } from "../deadlines/model.ts";
-import { Incomplete, OpenList, TickMessages } from "../deadlines/open-list.tsx";
+import { OpenList, OpenProblem, TickMessages } from "../deadlines/open-list.tsx";
 import { createTicks } from "../deadlines/tick.ts";
 import type { Row } from "../deadlines/types.ts";
 import { loadError } from "../frame/states.tsx";
@@ -51,26 +50,22 @@ const Part = (props: {
 const Todo = (props: {
   rows: Row[];
   details: Map<string, Detail>;
-  incomplete: boolean;
+  count: number;
+  problem: Problem;
   today: string;
 }) => {
   const ticks = createTicks("todo");
   return (
-    <Part id="todo" title={m.todo()} count={props.rows.length} to="/fristen" link={m.todo_all()}>
+    <Part id="todo" title={m.todo()} count={props.count} to="/fristen" link={m.todo_all()}>
       <TickMessages ticks={ticks} />
-      <Incomplete when={props.incomplete} />
+      <OpenProblem problem={props.problem} />
       <Show
         when={props.rows.length}
         fallback={
           <StateMessage icon={CircleCheck} title={m.todo_empty()} text={m.todo_empty_text()} />
         }
       >
-        <OpenList
-          rows={props.rows.slice(0, shown)}
-          details={props.details}
-          today={props.today}
-          ticks={ticks}
-        />
+        <OpenList rows={props.rows} details={props.details} today={props.today} ticks={ticks} />
       </Show>
     </Part>
   );
@@ -132,7 +127,8 @@ const Home = () => {
         <Todo
           rows={data().open}
           details={data().details}
-          incomplete={data().incomplete}
+          count={data().count}
+          problem={data().problem}
           today={data().today}
         />
         {/* Second on phones, where a new lead is decided; beside both on wide screens */}
@@ -152,18 +148,19 @@ export const Route = createFileRoute("/")({
   component: Home,
   errorComponent: loadError(m.load_failed_overview),
   loader: async () => {
-    const [leads, cases, schedule] = await Promise.all([
+    const [leads, cases, todo] = await Promise.all([
       listRecords("treffer"),
       listRecords("akten"),
-      loadSchedule(),
+      loadOpen((rows) => byUrgency(rows).slice(0, shown)),
     ]);
-    const open = byUrgency(schedule.rows);
     return {
-      today: schedule.today,
+      today: todo.schedule.today,
       leads: byNextDeadline(leads.rows, leads.today),
       cases: cases.rows,
-      open,
-      ...(await loadDetails(open.slice(0, shown))),
+      open: todo.open,
+      count: todo.schedule.rows.length,
+      details: todo.details,
+      problem: todo.problem,
     };
   },
 });
