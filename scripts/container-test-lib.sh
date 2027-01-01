@@ -25,8 +25,8 @@ start_app() {
 }
 
 wait_for_health() {
-    local attempt
-    for ((attempt=0; attempt<40; attempt++)); do
+    local deadline=$((SECONDS + 8))
+    while ((SECONDS < deadline)); do
         if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then
             break
         fi

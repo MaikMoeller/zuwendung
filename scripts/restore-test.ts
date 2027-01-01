@@ -33,7 +33,7 @@ const api = async (path: string, status = 200, body?: object, cookie?: string) =
   const response = await fetch(`${origin}/api${path}`, {
     method: body ? "POST" : "GET",
     headers,
-    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : null,
     signal: AbortSignal.timeout(3000),
   });
   assert.equal(response.status, status, `Unexpected HTTP status for ${path}`);
