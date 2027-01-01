@@ -101,8 +101,8 @@ Danach schaltet der Maintainer das Repo öffentlich. **Was einmal öffentlich wa
   Secret Scanning mit Push-Schutz und private Meldung von Sicherheitslücken einschalten.
 - Diese Regeln stehen vor dem ersten Tag. Bei einem Tag gilt die Workflow-Datei des getaggten Commits, der Workflow
   selbst schützt also nicht vor jemandem mit Schreibrecht.
-- Tag `v0.1.0` setzen. Das Paket auf `ghcr.io` ist zuerst privat. Erst das geprüfte Image wird öffentlich geschaltet, auch
-  das lässt sich nicht rückgängig machen.
+- Tag `v0.1.0` setzen. Das Paket auf `ghcr.io` ist öffentlich. Das lässt sich nicht rückgängig machen, deshalb
+  geht dem Tag die Prüfung des Images voraus.
 - Prüfen: Abruf ohne Anmeldung, Quelltext-Link der App im privaten Fenster, Version im Repo und im Image gleich.
 
 ## Schritt 4: Server
