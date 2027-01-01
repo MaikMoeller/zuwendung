@@ -51,14 +51,14 @@ const Todo = (props: {
   rows: Row[];
   details: Map<string, Detail>;
   count: number;
-  problem: Problem;
+  problems: Problem[];
   today: string;
 }) => {
   const ticks = createTicks("todo");
   return (
     <Part id="todo" title={m.todo()} count={props.count} to="/fristen" link={m.todo_all()}>
       <TickMessages ticks={ticks} />
-      <OpenProblem problem={props.problem} />
+      <OpenProblem problems={props.problems} />
       <Show
         when={props.rows.length}
         fallback={
@@ -128,7 +128,7 @@ const Home = () => {
           rows={data().open}
           details={data().details}
           count={data().count}
-          problem={data().problem}
+          problems={data().problems}
           today={data().today}
         />
         {/* Second on phones, where a new lead is decided; beside both on wide screens */}
@@ -160,7 +160,7 @@ export const Route = createFileRoute("/")({
       open: todo.open,
       count: todo.schedule.rows.length,
       details: todo.details,
-      problem: todo.problem,
+      problems: todo.problems,
     };
   },
 });

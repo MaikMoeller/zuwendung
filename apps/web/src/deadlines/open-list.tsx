@@ -128,13 +128,15 @@ export const OpenList = (props: {
   </List>
 );
 
+const problemText = { outdated: m.details_outdated, incomplete: m.details_incomplete };
+
 /** Entries without a box because their case is missing or differs. That must not look intended. */
-export const OpenProblem = (props: { problem: Problem }) => (
-  <Show when={props.problem}>
+export const OpenProblem = (props: { problems: Problem[] }) => (
+  <Show when={props.problems.length}>
     <div class="mb-3">
-      <p class="mb-2 text-sm">
-        {props.problem === "outdated" ? m.details_outdated() : m.details_incomplete()}
-      </p>
+      <For each={props.problems}>
+        {(problem) => <p class="mb-2 text-sm">{problemText[problem]()}</p>}
+      </For>
       <RetryButton />
     </div>
   </Show>

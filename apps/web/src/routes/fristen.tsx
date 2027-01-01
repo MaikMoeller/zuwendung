@@ -22,7 +22,7 @@ const Deadlines = () => {
       <section aria-labelledby="offen">
         <SectionHead id="offen" title={m.schedule_open()} />
         <TickMessages ticks={ticks} />
-        <OpenProblem problem={data().problem} />
+        <OpenProblem problems={data().problems} />
         <div class="mb-3 max-w-72">
           <SelectField
             label={m.assignee()}
@@ -79,9 +79,9 @@ export const Route = createFileRoute("/fristen")({
     typeof search.person === "string" && search.person ? { person: search.person } : {},
   loaderDeps: ({ search }) => ({ person: search.person }),
   loader: async ({ deps }) => {
-    const { schedule, open, details, problem } = await loadOpen((rows) =>
+    const { schedule, open, details, problems } = await loadOpen((rows) =>
       byUrgency(filterRows(rows, deps.person)),
     );
-    return { ...schedule, rows: open, details, problem };
+    return { ...schedule, rows: open, details, problems };
   },
 });
