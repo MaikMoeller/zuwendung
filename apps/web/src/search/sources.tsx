@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/solid-router";
+import { actionsClass, Button, factsClass, linkClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { nextCheck } from "../../../../packages/foerderung/src/search.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { ExternalLink } from "../fit/fields.tsx";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import {
@@ -39,14 +41,14 @@ const SourceFacts = (props: { source: Source; showGiver: boolean }) => (
       <p>
         <Show when={props.source.giverId} fallback={m.search_no_giver()}>
           {(id) => (
-            <Link to="/foerdergeber/$id" params={{ id: id() }}>
+            <Link class={linkClass} to="/foerdergeber/$id" params={{ id: id() }}>
               {props.source.giverName || m.unknown()}
             </Link>
           )}
         </Show>
       </p>
     </Show>
-    <dl class="facts">
+    <dl class={factsClass}>
       <div>
         <dt>{m.search_rhythm()}</dt>
         <dd>{rhythmLabels[props.source.rhythm]()}</dd>
@@ -96,7 +98,7 @@ export const Sources = (props: {
   };
   const remove = async (source: Source) => {
     if (action.busy()) return;
-    if (!window.confirm(m.entry_remove_confirm({ name: source.url }))) return;
+    if (!(await ask(m.entry_remove_confirm({ name: source.url }), m.delete_action()))) return;
     if (
       await action.send(
         `${sourcesPath}/${encodeURIComponent(source.id)}`,
@@ -113,9 +115,9 @@ export const Sources = (props: {
       <Show
         when={formOpen()}
         fallback={
-          <button type="button" aria-disabled={busyState(action)} onClick={() => open(null)}>
+          <Button aria-disabled={busyState(action)} onClick={() => open(null)}>
             {m.giver_add_source()}
-          </button>
+          </Button>
         }
       >
         <SourceForm
@@ -129,28 +131,26 @@ export const Sources = (props: {
       </Show>
       <Messages action={action} />
       <Show when={props.sources.length} fallback={<p>{m.search_no_sources()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.sources} keyed={(source) => source.id}>
             {(source) => (
-              <li class="entry">
+              <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
                 <SourceFacts source={source()} showGiver={Boolean(props.givers)} />
-                <div class="record-actions">
-                  <button
-                    type="button"
+                <div class={actionsClass}>
+                  <Button
                     aria-disabled={busyState(action)}
                     disabled={Boolean(formOpen())}
                     onClick={() => open(source().id)}
                   >
                     {m.entry_edit_name({ name: source().url })}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
                     aria-disabled={busyState(action)}
                     disabled={Boolean(formOpen())}
                     onClick={() => void remove(source())}
                   >
                     {m.entry_remove({ name: source().url })}
-                  </button>
+                  </Button>
                 </div>
               </li>
             )}

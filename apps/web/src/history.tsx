@@ -1,3 +1,4 @@
+import { typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { fitHistoryLabels } from "./fit/history.ts";
 import { type History, statusLabel, timestampLabel } from "./funding.ts";
@@ -79,10 +80,15 @@ const historyTitle = (entry: History) => {
 };
 
 export const HistoryEntries = (props: { entries: History[] }) => (
-  <section class="panel" aria-labelledby="history">
-    <h2 id="history">{m.history()}</h2>
+  <section
+    class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+    aria-labelledby="history"
+  >
+    <h2 class="font-semibold text-xl wrap-anywhere" id="history">
+      {m.history()}
+    </h2>
     <Show when={props.entries.length} fallback={<p>{m.history_empty()}</p>}>
-      <ol class="history-list">
+      <ol class="grid grid-cols-1 gap-3 text-sm wrap-anywhere">
         <For each={props.entries} keyed={(entry) => entry.id}>
           {(entry) => (
             <li>
@@ -96,7 +102,7 @@ export const HistoryEntries = (props: { entries: History[] }) => (
                 <p>{historyText(entry())}</p>
               </Show>
               <Show when={entry().details?.title}>
-                <p class="record-text">{historyTitle(entry())}</p>
+                <p class={typedTextClass}>{historyTitle(entry())}</p>
               </Show>
               <Show
                 when={
@@ -111,7 +117,7 @@ export const HistoryEntries = (props: { entries: History[] }) => (
               </Show>
               <Show when={caseStatus(entry())}>{(status) => <p>{status()()}</p>}</Show>
               <Show when={entry().details?.reason}>
-                <p class="record-text">{entry().details?.reason}</p>
+                <p class={typedTextClass}>{entry().details?.reason}</p>
               </Show>
             </li>
           )}

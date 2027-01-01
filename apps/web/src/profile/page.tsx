@@ -22,7 +22,11 @@ export const ProfilePage = (props: { loaded: Awaited<ReturnType<typeof loadProfi
   const { work, data } = createPage(() => props.loaded, loadProfile);
   return (
     <>
-      <h1 id="profile-heading" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="profile-heading"
+        tabindex={-1}
+      >
         {m.profile_title()}
       </h1>
       <p>{m.profile_intro()}</p>

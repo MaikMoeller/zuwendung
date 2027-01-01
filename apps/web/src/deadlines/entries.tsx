@@ -1,6 +1,8 @@
+import { actionsClass, Button, buttonClass, hintClass, typedTextClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { EntryForm, kindName } from "./entry-form.tsx";
@@ -12,7 +14,7 @@ type Props = { work: Work; data: CaseData; readOnly: boolean };
 
 const EntryFacts = (props: { entry: Entry; today: string }) => (
   <>
-    <p class="hint">
+    <p class={hintClass}>
       {kindName[props.entry.kind]()} · {m.entry_due()}:{" "}
       <Due day={props.entry.due} today={props.today} done={props.entry.doneAt !== null} /> ·{" "}
       {m.assignee()}: {personName(props.entry.assignee)}
@@ -28,7 +30,7 @@ const EntryFacts = (props: { entry: Entry; today: string }) => (
       )}
     </Show>
     <Show when={props.entry.note}>
-      <p class="record-text">{props.entry.note}</p>
+      <p class={typedTextClass}>{props.entry.note}</p>
     </Show>
   </>
 );
@@ -46,14 +48,15 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
       focus(target);
   };
   const remove = async () => {
-    if (!window.confirm(m.entry_remove_confirm({ name: props.entry.title }))) return;
+    if (!(await ask(m.entry_remove_confirm({ name: props.entry.title }), m.delete_action())))
+      return;
     const body = { version: props.entry.version };
     if (await props.action.send(path(), "DELETE", body, undefined, m.entry_removed()))
       focus("fristen");
   };
   return (
-    <li class="entry">
-      <h3 id={heading()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={heading()} tabindex={-1} class={typedTextClass}>
         {props.entry.title}
       </h3>
       <EntryFacts entry={props.entry} today={props.data.today} />
@@ -61,7 +64,7 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
         {(id) => (
           <p>
             {m.entry_from_obligation()}{" "}
-            <a class="action-link" href={`#pflicht-${id()}`}>
+            <a class={buttonClass({ variant: "ghost" })} href={`#pflicht-${id()}`}>
               {m.entry_to_obligation({ name: props.entry.title })}
             </a>
           </p>
@@ -71,34 +74,22 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
         <Show
           when={editing() && (!done() || props.entry.obligationId)}
           fallback={
-            <div class="record-actions">
+            <div class={actionsClass}>
               <Show when={!props.entry.obligationId}>
-                <button
-                  type="button"
-                  aria-disabled={busyState(props.action)}
-                  onClick={() => void toggle()}
-                >
+                <Button aria-disabled={busyState(props.action)} onClick={() => void toggle()}>
                   {done()
                     ? m.entry_reopen({ name: props.entry.title })
                     : m.entry_complete({ name: props.entry.title })}
-                </button>
+                </Button>
               </Show>
               <Show when={!done() || props.entry.obligationId}>
-                <button
-                  type="button"
-                  id={`edit-${props.entry.id}`}
-                  onClick={() => setEditing(true)}
-                >
+                <Button id={`edit-${props.entry.id}`} onClick={() => setEditing(true)}>
                   {m.entry_edit_name({ name: props.entry.title })}
-                </button>
+                </Button>
                 <Show when={!props.entry.obligationId}>
-                  <button
-                    type="button"
-                    aria-disabled={busyState(props.action)}
-                    onClick={() => void remove()}
-                  >
+                  <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
                     {m.entry_remove({ name: props.entry.title })}
-                  </button>
+                  </Button>
                 </Show>
               </Show>
             </div>
@@ -125,7 +116,7 @@ export const EntriesSection = (props: Props) => {
         <p>{m.entries_read_only()}</p>
       </Show>
       <Show when={props.data.entries.length} fallback={<p>{m.entries_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.data.entries} keyed={(entry) => entry.id}>
             {(entry) => (
               <EntryItem
@@ -141,7 +132,7 @@ export const EntriesSection = (props: Props) => {
       </Show>
       <Messages action={action} />
       <Show when={!props.readOnly}>
-        <h3>{m.entry_new()}</h3>
+        <h3 class="font-semibold wrap-anywhere">{m.entry_new()}</h3>
         <EntryForm work={props.work} people={props.data.people} assignee={props.data.assignee} />
       </Show>
     </Section>

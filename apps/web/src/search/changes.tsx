@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { Button, factsClass, formClass, linkClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
@@ -23,7 +24,7 @@ const CaseDeadlines = (props: { cases: ChangeCase[] }) => (
       <For each={props.cases} keyed={(row) => row.id}>
         {(row) => (
           <li>
-            <Link to="/akten/$id" params={{ id: row().id }}>
+            <Link class={linkClass} to="/akten/$id" params={{ id: row().id }}>
               {row().name}
             </Link>{" "}
             {m.search_case_deadline({ date: caseDeadline(row()) })}
@@ -65,6 +66,7 @@ const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
   };
   return (
     <form
+      class={formClass}
       aria-label={name()}
       onSubmit={(event) => {
         event.preventDefault();
@@ -72,9 +74,9 @@ const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
       }}
     >
       <div>
-        <button
+        <Button
           type="button"
-          class="primary"
+          variant="primary"
           aria-label={`${m.search_accept()}: ${name()}`}
           // A really disabled button would lose the focus when the proposal turns out to be outdated.
           aria-disabled={props.change.outdated ? "true" : busyState(props.action)}
@@ -83,7 +85,7 @@ const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
           }}
         >
           {m.search_accept()}
-        </button>
+        </Button>
       </div>
       <Area
         field={form.fields.reason}
@@ -92,13 +94,13 @@ const Review = (props: { change: Change; work: Work; action: WorkAction }) => {
         rows={2}
       />
       <div>
-        <button
+        <Button
           type="submit"
           aria-label={`${m.search_discard()}: ${name()}`}
           aria-disabled={busyState(props.action)}
         >
           {m.search_discard()}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -109,13 +111,13 @@ export const Changes = (props: { changes: Change[]; work?: Work }) => {
   return (
     <Section id={heading} title={m.search_changes()}>
       <Show when={props.changes.length} fallback={<p>{m.search_no_changes()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.changes} keyed={(change) => change.id}>
             {(change) => (
-              <li class="entry">
-                <h3>{changeLabels[change().group]()}</h3>
+              <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+                <h3 class="font-semibold wrap-anywhere">{changeLabels[change().group]()}</h3>
                 <Show when={!action}>
-                  <Link to="/treffer/$id" params={{ id: change().trefferId }}>
+                  <Link class={linkClass} to="/treffer/$id" params={{ id: change().trefferId }}>
                     {change().trefferName}
                   </Link>
                 </Show>
@@ -124,20 +126,20 @@ export const Changes = (props: { changes: Change[]; work?: Work }) => {
                     <strong>{m.search_outdated()}</strong>
                   </p>
                 </Show>
-                <div class="facts">
+                <div class={factsClass}>
                   <div>
-                    <h4>{m.search_old()}</h4>
+                    <h4 class="font-semibold wrap-anywhere">{m.search_old()}</h4>
                     <ChangeValues values={change().old} />
                   </div>
                   <div>
-                    <h4>{m.search_new()}</h4>
+                    <h4 class="font-semibold wrap-anywhere">{m.search_new()}</h4>
                     <ChangeValues values={change().new} />
                   </div>
                 </div>
-                <dl class="facts">
+                <dl class={factsClass}>
                   <div>
                     <dt>{m.condition_source()}</dt>
-                    <dd class="record-text">{change().passage}</dd>
+                    <dd class={typedTextClass}>{change().passage}</dd>
                   </div>
                   <div>
                     <dt>{m.source()}</dt>
@@ -175,15 +177,15 @@ export const GiverExperience = (props: { experience: Experience }) => {
         <For each={groups()}>
           {(status) => (
             <>
-              <h3>{statusLabel[status]()}</h3>
+              <h3 class="font-semibold wrap-anywhere">{statusLabel[status]()}</h3>
               <ul>
                 <For
                   each={props.experience.cases.filter((row) => row.status === status)}
                   keyed={(row) => row.id}
                 >
                   {(row) => (
-                    <li class="record-text">
-                      <Link to="/akten/$id" params={{ id: row().id }}>
+                    <li class={typedTextClass}>
+                      <Link class={linkClass} to="/akten/$id" params={{ id: row().id }}>
                         {row().name}
                       </Link>
                     </li>
@@ -194,12 +196,12 @@ export const GiverExperience = (props: { experience: Experience }) => {
           )}
         </For>
         <Show when={props.experience.rejected.length}>
-          <h3>{m.search_rejected_programs()}</h3>
+          <h3 class="font-semibold wrap-anywhere">{m.search_rejected_programs()}</h3>
           <ul>
             <For each={props.experience.rejected} keyed={(row) => row.id}>
               {(row) => (
-                <li class="record-text">
-                  <Link to="/treffer/$id" params={{ id: row().id }}>
+                <li class={typedTextClass}>
+                  <Link class={linkClass} to="/treffer/$id" params={{ id: row().id }}>
                     {row().name}
                   </Link>
                   <p>{m.search_rejection_reason({ reason: row().reason || m.unknown() })}</p>

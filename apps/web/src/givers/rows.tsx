@@ -1,3 +1,4 @@
+import { Button, controlClass, labelClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { createField, type Field } from "../antrag/field.ts";
 import type { Work } from "../deadlines/work.ts";
@@ -61,17 +62,18 @@ export const RowList = (props: {
     focus(`${props.id}-add`);
   };
   return (
-    <fieldset>
+    <fieldset class="grid grid-cols-1 min-w-0 gap-4 rounded-lg border border-border p-4">
       <legend>{props.title}</legend>
       <For each={rows()} keyed={(row) => row.key}>
         {(row, index) => (
-          <fieldset class="entry">
+          <fieldset class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
             <legend>{props.name(index())}</legend>
             <For each={props.columns}>
               {(column) => (
-                <label>
+                <label class={labelClass}>
                   {column.label()}
                   <input
+                    class={controlClass}
                     id={`${props.id}-${row().key}-${column.key}`}
                     type={column.type ?? "text"}
                     required={column.required ?? false}
@@ -82,16 +84,16 @@ export const RowList = (props: {
                 </label>
               )}
             </For>
-            <button type="button" onClick={() => remove(row().key)}>
+            <Button onClick={() => remove(row().key)}>
               {m.entry_remove({ name: props.name(index()) })}
-            </button>
+            </Button>
           </fieldset>
         )}
       </For>
       <Show when={rows().length < props.max}>
-        <button type="button" id={`${props.id}-add`} onClick={append}>
+        <Button id={`${props.id}-add`} onClick={append}>
           {props.add}
-        </button>
+        </Button>
       </Show>
     </fieldset>
   );

@@ -1,3 +1,12 @@
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { createAction, uploadError } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -61,16 +70,17 @@ const UnknownFiles = (props: { upload: ReturnType<typeof createUpload>; expenses
     );
   };
   return (
-    <form onSubmit={link} aria-labelledby="unbekannt">
-      <h3 id="unbekannt" tabindex={-1}>
+    <form class={formClass} onSubmit={link} aria-labelledby="unbekannt">
+      <h3 class="font-semibold wrap-anywhere" id="unbekannt" tabindex={-1}>
         {m.receipts_unknown_title()}
       </h3>
-      <p class="hint">{m.receipts_unknown_hint()}</p>
+      <p class={hintClass}>{m.receipts_unknown_hint()}</p>
       <For each={props.upload.unknown()} keyed={(entry) => entry.key}>
         {(entry) => (
-          <label class="record-text">
+          <label class={typedTextClass}>
             {m.receipts_booking_for({ name: entry().file.name })}
             <select
+              class={controlClass}
               value={entry().paymentId}
               onChange={(event) => choose(entry().key, event.currentTarget.value)}
             >
@@ -82,13 +92,11 @@ const UnknownFiles = (props: { upload: ReturnType<typeof createUpload>; expenses
           </label>
         )}
       </For>
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(props.upload.action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(props.upload.action)}>
           {m.receipts_link()}
-        </button>
-        <button type="button" onClick={() => props.upload.setUnknown([])}>
-          {m.receipts_discard()}
-        </button>
+        </Button>
+        <Button onClick={() => props.upload.setUnknown([])}>{m.receipts_discard()}</Button>
       </div>
     </form>
   );
@@ -112,10 +120,11 @@ export const UploadSection = (props: { work: Work; expenses: Expense[] }) => {
   };
   return (
     <Section id="belege" title={m.receipts_title()}>
-      <form onSubmit={submit}>
-        <label>
+      <form class={formClass} onSubmit={submit}>
+        <label class={labelClass}>
           {m.receipts_files()}
           <input
+            class={controlClass}
             type="file"
             multiple
             required
@@ -123,12 +132,12 @@ export const UploadSection = (props: { work: Work; expenses: Expense[] }) => {
             aria-describedby="belege-hint"
           />
         </label>
-        <p class="hint" id="belege-hint">
+        <p class={hintClass} id="belege-hint">
           {m.receipt_hint()}
         </p>
-        <button type="submit" aria-disabled={busyState(upload.action)}>
+        <Button type="submit" aria-disabled={busyState(upload.action)}>
           {m.receipts_upload()}
-        </button>
+        </Button>
       </form>
       <Show when={upload.unknown().length}>
         <UnknownFiles upload={upload} expenses={props.expenses} />

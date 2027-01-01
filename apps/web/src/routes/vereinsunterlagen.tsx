@@ -1,4 +1,13 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+  linkClass,
+} from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { applicationError, createAction, uploadError } from "../antrag/action.ts";
 import { createField } from "../antrag/field.ts";
@@ -7,6 +16,7 @@ import { busyState, Messages, Section, sizeLabel, validLabel } from "../antrag/p
 import type { FileInfo } from "../antrag/types.ts";
 import { api } from "../api.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 
 const createLibraryAction = () => {
@@ -48,25 +58,33 @@ const Upload = () => {
   };
   return (
     <Section id="upload" title={m.library_upload_title()}>
-      <form onSubmit={upload}>
-        <label>
+      <form class={formClass} onSubmit={upload}>
+        <label class={labelClass}>
           {m.file_upload_label()}
-          <input type="file" name="file" accept={accept} required aria-describedby="library-hint" />
+          <input
+            class={controlClass}
+            type="file"
+            name="file"
+            accept={accept}
+            required
+            aria-describedby="library-hint"
+          />
         </label>
-        <p class="hint" id="library-hint">
+        <p class={hintClass} id="library-hint">
           {m.file_hint()}
         </p>
-        <label>
+        <label class={labelClass}>
           {m.valid_until_optional()}
           <input
+            class={controlClass}
             type="date"
             value={validUntil.value()}
             onInput={(event) => validUntil.set(event.currentTarget.value)}
           />
         </label>
-        <button type="submit" class="primary" aria-disabled={busyState(action)}>
+        <Button type="submit" variant="primary" aria-disabled={busyState(action)}>
           {m.file_upload()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>
@@ -84,35 +102,37 @@ const LibraryEntry = (props: { file: FileInfo }) => {
     if (await action.request(path(), "PUT", body, m.saved())) day.settle(sent);
   };
   const remove = async () => {
-    if (!window.confirm(m.library_remove_confirm({ name: props.file.name }))) return;
+    if (!(await ask(m.library_remove_confirm({ name: props.file.name }), m.delete_action())))
+      return;
     if (await action.request(path(), "DELETE", undefined, "")) focus("unterlagen");
   };
   return (
     <li>
       <div>
-        <a href={`/api/vereinsunterlagen${path()}`} download>
+        <a class={linkClass} href={`/api/vereinsunterlagen${path()}`} download>
           {props.file.name}
         </a>
-        <p class="hint">
+        <p class={hintClass}>
           {sizeLabel(props.file.size)} · {validLabel(props.file.validUntil)}
         </p>
       </div>
-      <form onSubmit={save}>
-        <label>
+      <form class={formClass} onSubmit={save}>
+        <label class={labelClass}>
           {m.valid_until_for({ name: props.file.name })}
           <input
+            class={controlClass}
             type="date"
             value={day.value()}
             onInput={(event) => day.set(event.currentTarget.value)}
           />
         </label>
-        <div class="record-actions">
-          <button type="submit" aria-disabled={busyState(action)}>
+        <div class={actionsClass}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.valid_until_save()}
-          </button>
-          <button type="button" aria-disabled={busyState(action)} onClick={() => void remove()}>
+          </Button>
+          <Button aria-disabled={busyState(action)} onClick={() => void remove()}>
             {m.library_remove({ name: props.file.name })}
-          </button>
+          </Button>
         </div>
         <Messages action={action} />
       </form>
@@ -124,12 +144,14 @@ const Library = () => {
   const files = Route.useLoaderData();
   return (
     <>
-      <h1>{m.library_title()}</h1>
+      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
+        {m.library_title()}
+      </h1>
       <p>{m.library_intro()}</p>
       <Upload />
       <Section id="unterlagen" title={m.library_existing()}>
         <Show when={files().length} fallback={<p>{m.library_empty()}</p>}>
-          <ul class="entries">
+          <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
             <For each={files()} keyed={(file) => file.id}>
               {(file) => <LibraryEntry file={file()} />}
             </For>

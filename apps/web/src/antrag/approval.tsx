@@ -1,3 +1,4 @@
+import { Button, errorClass, hintClass } from "@zuwendung/ui";
 import { type Component, Show } from "solid-js";
 import { api } from "../api.ts";
 import { timestampLabel } from "../funding.ts";
@@ -57,7 +58,7 @@ export const ApprovalSection = <V extends Sealed>(props: {
       : (props.draftFile?.(id) ?? `/api${props.app.base}/dateien/${encodeURIComponent(id)}`);
   return (
     <Section id="vorschau" title={m.preview_title()}>
-      <p class="hint">{m.preview_hint()}</p>
+      <p class={hintClass}>{m.preview_hint()}</p>
       <props.Contents view={view()} pdfHref={path() + checksum()} fileHref={filePath} />
       <UnsavedNotice app={props.app} focusId="vorschau" />
       <Show
@@ -65,12 +66,12 @@ export const ApprovalSection = <V extends Sealed>(props: {
         fallback={
           <>
             <Show when={props.lost}>
-              <p class="error">{props.app.words.revoked()}</p>
+              <p class={errorClass}>{props.app.words.revoked()}</p>
             </Show>
             <p>{m.approval_none()}</p>
-            <button
+            <Button
               type="button"
-              class="primary"
+              variant="primary"
               aria-disabled={
                 action.busy() || blocked(props.app) || props.preview.openPoints.length
                   ? "true"
@@ -79,7 +80,7 @@ export const ApprovalSection = <V extends Sealed>(props: {
               onClick={approve}
             >
               {m.approve_version()}
-            </button>
+            </Button>
           </>
         }
       >
@@ -93,13 +94,12 @@ export const ApprovalSection = <V extends Sealed>(props: {
                 })}
               </strong>
             </p>
-            <button
-              type="button"
+            <Button
               aria-disabled={busyState(action)}
               onClick={() => void send("DELETE", approval().checksum, m.approval_removed())}
             >
               {m.revoke_approval()}
-            </button>
+            </Button>
           </>
         )}
       </Show>

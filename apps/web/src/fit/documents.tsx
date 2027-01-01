@@ -1,9 +1,11 @@
+import { actionsClass, Button, formClass, hintClass, typedTextClass } from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section, validLabel } from "../antrag/parts.tsx";
 import type { FileInfo } from "../antrag/types.ts";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { Input, Select } from "./fields.tsx";
 import type { ProgramData } from "./load.ts";
@@ -46,7 +48,11 @@ const DocumentForm = (props: FormProps) => {
     if (saved && props.close && !form.dirty()) props.close();
   };
   return (
-    <form onSubmit={submit} aria-label={current() ? m.document_edit() : m.document_new()}>
+    <form
+      class={formClass}
+      onSubmit={submit}
+      aria-label={current() ? m.document_edit() : m.document_new()}
+    >
       <Input label={m.document_name()} field={form.fields.name} required maxlength={200} />
       <Input label={m.condition_source()} field={form.fields.source} required maxlength={500} />
       <Select
@@ -58,20 +64,19 @@ const DocumentForm = (props: FormProps) => {
         ]}
       />
       <FormState focusId="noetige-unterlagen" entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {current() ? m.document_save() : m.document_add()}
-        </button>
+        </Button>
         <Show when={props.close}>
-          <button
-            type="button"
+          <Button
             onClick={() => {
               form.discard();
               props.close?.();
             }}
           >
             {m.cancel()}
-          </button>
+          </Button>
         </Show>
       </div>
       <Messages action={action} />
@@ -82,41 +87,38 @@ const DocumentForm = (props: FormProps) => {
 const Item = (props: FormProps & { document: RequiredDocument; action: WorkAction }) => {
   const [editing, setEditing] = createSignal(false);
   const remove = async () => {
-    if (!window.confirm(m.document_remove_confirm({ name: props.document.name }))) return;
+    if (!(await ask(m.document_remove_confirm({ name: props.document.name }), m.remove_action())))
+      return;
     const path = `${props.path}/${encodeURIComponent(props.document.id)}`;
     const body = { version: props.document.version };
     if (await props.action.send(path, "DELETE", body)) focus("noetige-unterlagen");
   };
   return (
-    <li class="entry">
-      <h3 class="record-text">{props.document.name}</h3>
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 class={typedTextClass}>{props.document.name}</h3>
       <p>
         <strong>{documentLabels[props.document.status]()}</strong>
       </p>
       <Show when={props.document.fileName}>
         {(name) => (
-          <p class="record-text">
+          <p class={typedTextClass}>
             {name()} · {validLabel(props.document.validUntil)}
           </p>
         )}
       </Show>
-      <p class="hint record-text">
+      <p class={`${hintClass} ${typedTextClass}`}>
         {m.condition_source()}: {props.document.source}
       </p>
       <Show
         when={editing()}
         fallback={
-          <div class="record-actions">
-            <button type="button" onClick={() => setEditing(true)}>
+          <div class={actionsClass}>
+            <Button onClick={() => setEditing(true)}>
               {m.entry_edit_name({ name: props.document.name })}
-            </button>
-            <button
-              type="button"
-              aria-disabled={busyState(props.action)}
-              onClick={() => void remove()}
-            >
+            </Button>
+            <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
               {m.entry_remove({ name: props.document.name })}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -138,7 +140,7 @@ export const DocumentsSection = (props: { work: Work; data: ProgramData }) => {
   return (
     <Section id="noetige-unterlagen" title={m.documents_title()}>
       <Show when={props.data.fit.documents.length} fallback={<p>{m.documents_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.data.fit.documents} keyed={(entry) => entry.id}>
             {(entry) => (
               <Item
@@ -153,7 +155,7 @@ export const DocumentsSection = (props: { work: Work; data: ProgramData }) => {
         </ul>
       </Show>
       <Messages action={action} />
-      <h3>{m.document_new()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.document_new()}</h3>
       <DocumentForm work={props.work} path={path()} files={props.data.files} />
     </Section>
   );

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import { linkClass } from "@zuwendung/ui";
 import { createMemo, createSignal, Loading, onSettled, Show } from "solid-js";
 import { api } from "../api.ts";
 import { Enroll } from "../forms.tsx";
@@ -19,8 +20,10 @@ const Invitation = () => {
     return response.status === 410 ? { invalid: true } : { failed: true };
   });
   return (
-    <section class="panel narrow">
-      <h1>{m.invite()}</h1>
+    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
+      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
+        {m.invite()}
+      </h1>
       <Loading on={token()} fallback={<p role="status">{m.loading()}</p>}>
         <Show
           when={result().candidate}
@@ -33,7 +36,9 @@ const Invitation = () => {
         </Show>
       </Loading>
       <p>
-        <Link to="/anmelden">{m.sign_in()}</Link>
+        <Link class={linkClass} to="/anmelden">
+          {m.sign_in()}
+        </Link>
       </p>
     </section>
   );

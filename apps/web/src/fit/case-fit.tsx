@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { errorClass, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { Section, validLabel } from "../antrag/parts.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -17,8 +18,8 @@ const Rated = (props: { entry: Assessment }) => (
     <p>
       <strong>{ratingLabels[props.entry.rating]()}</strong>
     </p>
-    <p class="record-text">{props.entry.reason}</p>
-    <p class="hint">
+    <p class={typedTextClass}>{props.entry.reason}</p>
+    <p class={hintClass}>
       {m.by_at({ name: props.entry.authorName, date: timestampLabel(props.entry.assessedAt) })}
       <Show when={props.entry.accessName}>
         {(access) => <> · {m.via_access({ access: access() })}</>}
@@ -35,9 +36,9 @@ const Rated = (props: { entry: Assessment }) => (
 const ConditionEntry = (props: { condition: Condition }) => {
   const confirmed = () => props.condition.assessments.find((entry) => entry.state === "bestaetigt");
   return (
-    <li class="entry">
-      <h3 class="record-text">{props.condition.text}</h3>
-      <p class="hint record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 class={typedTextClass}>{props.condition.text}</h3>
+      <p class={`${hintClass} ${typedTextClass}`}>
         {kindLabels[props.condition.kind]()} · {m.condition_source()}: {props.condition.source}
       </p>
       <Show when={props.condition.state === "vorschlag"}>
@@ -53,7 +54,7 @@ const ConditionEntry = (props: { condition: Condition }) => {
       <Show
         when={props.condition.state === "bestaetigt" && confirmed()?.rating === "nicht_erfuellt"}
       >
-        <p class="error">{m.exclusion()}</p>
+        <p class={errorClass}>{m.exclusion()}</p>
       </Show>
       <For each={props.condition.assessments} keyed={(entry) => entry.id}>
         {(entry) => <Rated entry={entry()} />}
@@ -68,8 +69,8 @@ export const CaseFitSections = (props: { fit: CaseFit }) => (
     <Section id="akte-idee" title={m.case_idea_title()}>
       <Show when={props.fit.idea} fallback={<p>{m.case_without_idea()}</p>}>
         {(idea) => (
-          <p class="record-text">
-            <Link to="/ideen/$id" params={{ id: idea().id }}>
+          <p class={typedTextClass}>
+            <Link class={linkClass} to="/ideen/$id" params={{ id: idea().id }}>
               {idea().title}
             </Link>
           </p>
@@ -77,10 +78,10 @@ export const CaseFitSections = (props: { fit: CaseFit }) => (
       </Show>
     </Section>
     <Section id="akte-passung" title={m.fit_title()}>
-      <p class="hint">{m.case_fit_hint()}</p>
+      <p class={hintClass}>{m.case_fit_hint()}</p>
       <Show when={props.fit.counts}>{(counts) => <p>{countsText(counts())}</p>}</Show>
       <Show when={props.fit.conditions.length} fallback={<p>{m.condition_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.fit.conditions} keyed={(entry) => entry.id}>
             {(entry) => <ConditionEntry condition={entry()} />}
           </For>
@@ -89,22 +90,22 @@ export const CaseFitSections = (props: { fit: CaseFit }) => (
     </Section>
     <Section id="akte-unterlagen" title={m.documents_title()}>
       <Show when={props.fit.documents.length} fallback={<p>{m.documents_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.fit.documents} keyed={(entry) => entry.id}>
             {(entry) => (
-              <li class="entry">
-                <h3 class="record-text">{entry().name}</h3>
+              <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+                <h3 class={typedTextClass}>{entry().name}</h3>
                 <p>
                   <strong>{documentLabels[entry().status]()}</strong>
                 </p>
                 <Show when={entry().fileName}>
                   {(name) => (
-                    <p class="record-text">
+                    <p class={typedTextClass}>
                       {name()} · {validLabel(entry().validUntil)}
                     </p>
                   )}
                 </Show>
-                <p class="hint record-text">
+                <p class={`${hintClass} ${typedTextClass}`}>
                   {m.condition_source()}: {entry().source}
                 </p>
               </li>

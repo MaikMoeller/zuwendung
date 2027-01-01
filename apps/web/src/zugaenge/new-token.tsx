@@ -1,3 +1,11 @@
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+} from "@zuwendung/ui";
 import { createSignal } from "solid-js";
 import { ErrorMessage } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
@@ -18,13 +26,14 @@ export const NewToken = (props: { token: string; onClose: () => void }) => {
   };
 
   return (
-    <div class="link-field">
-      <p class="hint" id="token-once" role="status">
+    <div class={formClass}>
+      <p class={hintClass} id="token-once" role="status">
         {m.access_once()}
       </p>
-      <label>
+      <label class={labelClass}>
         {m.access_token()}
         <input
+          class={controlClass}
           id="new-mcp-token"
           type="text"
           readonly
@@ -39,13 +48,9 @@ export const NewToken = (props: { token: string; onClose: () => void }) => {
           onFocus={(event) => event.currentTarget.select()}
         />
       </label>
-      <div class="record-actions">
-        <button type="button" onClick={() => void copy()}>
-          {m.access_copy()}
-        </button>
-        <button type="button" onClick={props.onClose}>
-          {m.access_hide()}
-        </button>
+      <div class={actionsClass}>
+        <Button onClick={() => void copy()}>{m.access_copy()}</Button>
+        <Button onClick={props.onClose}>{m.access_hide()}</Button>
       </div>
       <p role="status">{copied() ? m.access_copied() : ""}</p>
       <ErrorMessage text={error()} />

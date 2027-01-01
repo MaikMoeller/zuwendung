@@ -1,3 +1,4 @@
+import { Button, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -36,9 +37,9 @@ const RunStatus = (props: { data: Data; work: Work }) => {
       <Show when={props.data.paused}>
         <p>{m.search_paused()}</p>
       </Show>
-      <button type="button" aria-disabled={busyState(action)} onClick={toggle}>
+      <Button aria-disabled={busyState(action)} onClick={toggle}>
         {props.data.paused ? m.search_resume() : m.search_pause()}
-      </button>
+      </Button>
       <Messages action={action} />
     </Section>
   );
@@ -69,7 +70,7 @@ const RunDetails = (props: { run: Run }) => {
         </ul>
       </Show>
       <Show when={props.run.remark}>
-        <p class="record-text">{props.run.remark}</p>
+        <p class={typedTextClass}>{props.run.remark}</p>
       </Show>
     </>
   );
@@ -79,7 +80,11 @@ export const SearchPage = (props: { loaded: Data }) => {
   const { work, data } = createPage(() => props.loaded, loadSearch);
   return (
     <>
-      <h1 id="search-heading" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="search-heading"
+        tabindex={-1}
+      >
         {m.search_title()}
       </h1>
       <OutdatedNotice app={work} focusId="search-heading" />
@@ -89,7 +94,7 @@ export const SearchPage = (props: { loaded: Data }) => {
       <Sources work={work} sources={data().sources} givers={data().givers} />
       <Section id="search-runs" title={m.search_recent_runs()}>
         <Show when={data().runs.length} fallback={<p>{m.search_no_runs()}</p>}>
-          <ol class="history-list">
+          <ol class="grid grid-cols-1 gap-3 text-sm wrap-anywhere">
             <For each={data().runs} keyed={(run) => run.id}>
               {(run) => (
                 <li>

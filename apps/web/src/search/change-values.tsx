@@ -1,3 +1,4 @@
+import { typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { kindText } from "../fit/key-data.tsx";
 import { deadlineKind } from "../fit/key-values.ts";
@@ -64,7 +65,7 @@ export const ChangeValues = (props: { values: Values }) => {
             return (
               <>
                 <dt>{label()}</dt>
-                <dd class="record-text">
+                <dd class={typedTextClass}>
                   {format
                     ? format(value(), props.values)
                     : String(value() ?? "").trim() || m.unknown()}

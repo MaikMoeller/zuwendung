@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { headers, pdf, press, section, setUp } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 
 const caseName = "Sommerwerkstatt";
@@ -117,11 +118,11 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   await expect(button(page, `${task} ändern`)).toHaveCount(0);
   await button(page, `${task} wieder öffnen`).click();
   await expect(button(page, `${task} ändern`)).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.dismiss());
   await button(page, `${task} löschen`).click();
+  await answer(page, false);
   await expect(page.getByRole("heading", { level: 3, name: task })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await button(page, `${task} löschen`).click();
+  await answer(page, true);
   await expect(page.getByRole("heading", { level: 3, name: task })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Fristen und Aufgaben" })).toBeFocused();
   const history = section(page, "Verlauf");
@@ -200,8 +201,8 @@ test("Bescheid mit Datei eintragen", async ({ page }) => {
   await press(notice.getByRole("button", { name: "Hochladen" }));
   await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toBeVisible();
   await axe(page);
-  page.once("dialog", (dialog) => void dialog.accept());
   await button(page, "bescheid.pdf entfernen").click();
+  await answer(page, true);
   await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toHaveCount(0);
 });
 

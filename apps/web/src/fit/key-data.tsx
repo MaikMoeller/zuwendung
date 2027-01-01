@@ -1,3 +1,4 @@
+import { actionsClass, Button, factsClass, formClass, typedTextClass } from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -32,10 +33,10 @@ const Facts = (props: { data: ProgramData }) => {
   const effort = () => row().effort;
   return (
     <>
-      <dl class="facts">
+      <dl class={factsClass}>
         <div>
           <dt>{m.key_funding_type()}</dt>
-          <dd class="record-text">{fact(row().fundingType)}</dd>
+          <dd class={typedTextClass}>{fact(row().fundingType)}</dd>
         </div>
         <div>
           <dt>{m.key_rate()}</dt>
@@ -43,11 +44,11 @@ const Facts = (props: { data: ProgramData }) => {
         </div>
         <div>
           <dt>{m.key_own_share()}</dt>
-          <dd class="record-text">{fact(row().ownShare)}</dd>
+          <dd class={typedTextClass}>{fact(row().ownShare)}</dd>
         </div>
         <div>
           <dt>{m.key_eligible()}</dt>
-          <dd class="record-text">{fact(row().eligibleCosts)}</dd>
+          <dd class={typedTextClass}>{fact(row().eligibleCosts)}</dd>
         </div>
         <div>
           <dt>{m.key_early_start()}</dt>
@@ -55,7 +56,7 @@ const Facts = (props: { data: ProgramData }) => {
         </div>
         <div>
           <dt>{m.key_reporting()}</dt>
-          <dd class="record-text">{fact(row().reportingDuties)}</dd>
+          <dd class={typedTextClass}>{fact(row().reportingDuties)}</dd>
         </div>
         <div>
           <dt>{m.key_effort()}</dt>
@@ -130,7 +131,7 @@ const KeyForm = (props: Props & { close: () => void }) => {
     if (saved && !form.dirty()) close();
   };
   return (
-    <form onSubmit={submit} aria-label={m.key_edit()}>
+    <form class={formClass} onSubmit={submit} aria-label={m.key_edit()}>
       <Input label={m.key_funding_type()} field={f.fundingType} maxlength={500} />
       <Input label={m.key_rate()} field={f.fundingRate} inputmode="numeric" maxlength={3} />
       <Area label={m.key_own_share()} field={f.ownShare} maxlength={1000} rows={2} />
@@ -161,19 +162,18 @@ const KeyForm = (props: Props & { close: () => void }) => {
         <Input label={m.key_deadline()} field={f.deadline} type="date" />
       </Show>
       <FormState focusId="eckdaten" entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.key_save()}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={() => {
             form.discard();
             close();
           }}
         >
           {m.cancel()}
-        </button>
+        </Button>
       </div>
       <Messages action={action} />
     </form>
@@ -187,11 +187,7 @@ export const KeyDataSection = (props: Props) => {
       <Facts data={props.data} />
       <Show
         when={editing()}
-        fallback={
-          <button type="button" onClick={() => setEditing(true)}>
-            {m.key_edit()}
-          </button>
-        }
+        fallback={<Button onClick={() => setEditing(true)}>{m.key_edit()}</Button>}
       >
         <KeyForm work={props.work} data={props.data} close={() => setEditing(false)} />
       </Show>

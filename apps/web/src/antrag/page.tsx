@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { buttonClass } from "@zuwendung/ui";
 import { Show, untrack } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import type { App } from "./action.ts";
@@ -71,11 +72,19 @@ export const ApplicationPage = (props: { akteId: string; data: ApplicationData }
   };
   return (
     <>
-      <h1 id="antrag" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="antrag"
+        tabindex={-1}
+      >
         {m.application_title({ name: data().name })}
       </h1>
       <p>
-        <Link class="action-link" to="/akten/$id" params={{ id: props.akteId }}>
+        <Link
+          class={buttonClass({ variant: "ghost" })}
+          to="/akten/$id"
+          params={{ id: props.akteId }}
+        >
           {m.back_to_case()}
         </Link>
       </p>

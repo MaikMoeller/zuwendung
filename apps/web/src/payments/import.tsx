@@ -1,3 +1,4 @@
+import { Button, controlClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import { applicationError, createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -136,19 +137,32 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
   };
   return (
     <Section id="import" title={m.import_title()}>
-      <p class="hint">{m.import_hint()}</p>
-      <form id="import-form" onSubmit={submit}>
-        <label>
+      <p class={hintClass}>{m.import_hint()}</p>
+      <form class={formClass} id="import-form" onSubmit={submit}>
+        <label class={labelClass}>
           {m.import_bookings_file()}
-          <input type="file" name="bookings" accept=".csv" required onChange={form.drop} />
+          <input
+            class={controlClass}
+            type="file"
+            name="bookings"
+            accept=".csv"
+            required
+            onChange={form.drop}
+          />
         </label>
-        <label>
+        <label class={labelClass}>
           {m.import_receipts_optional()}
-          <input type="file" name="receipts" accept=".csv" onChange={form.drop} />
+          <input
+            class={controlClass}
+            type="file"
+            name="receipts"
+            accept=".csv"
+            onChange={form.drop}
+          />
         </label>
-        <button type="submit" aria-disabled={busyState(form.action)}>
+        <Button type="submit" aria-disabled={busyState(form.action)}>
           {m.import_preview()}
-        </button>
+        </Button>
       </form>
       <Show when={form.shown()}>
         {(current) => (
@@ -160,9 +174,9 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
               expenses={props.expenses}
               cases={props.cases}
             />
-            <button
+            <Button
               type="button"
-              class="primary"
+              variant="primary"
               aria-disabled={busyState(form.action)}
               onClick={(event) => {
                 const element = event.currentTarget.closest("section")?.querySelector("form");
@@ -170,7 +184,7 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
               }}
             >
               {m.import_run()}
-            </button>
+            </Button>
           </>
         )}
       </Show>

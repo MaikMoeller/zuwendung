@@ -1,3 +1,4 @@
+import { actionsClass, Button, formClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { type IdeaField, ideaFields } from "../../../../packages/foerderung/src/fit.ts";
@@ -73,16 +74,12 @@ const Release = (props: {
   const filled = () => stored(props.idea, props.field) !== "";
   const name = () => labels[props.field]();
   return (
-    <div class="record-actions">
+    <div class={actionsClass}>
       <span>{released() ? m.release_state_on() : m.release_state_off()}</span>
       <Show when={released() || filled()}>
-        <button
-          type="button"
-          aria-disabled={props.busy}
-          onClick={() => props.toggle(props.field, !released())}
-        >
+        <Button aria-disabled={props.busy} onClick={() => props.toggle(props.field, !released())}>
           {released() ? m.release_off({ name: name() }) : m.release_on({ name: name() })}
-        </button>
+        </Button>
       </Show>
     </div>
   );
@@ -149,10 +146,10 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
   return (
     <Section id="idee-angaben" title={m.idea_fields()}>
       <p>{m.release_meaning()}</p>
-      <form onSubmit={save} aria-label={m.idea_fields()}>
+      <form class={formClass} onSubmit={save} aria-label={m.idea_fields()}>
         <For each={ideaFields}>
           {(field) => (
-            <div class="entry">
+            <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
               <FieldInput field={field} form={form} />
               <Release
                 field={field}
@@ -164,9 +161,9 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
           )}
         </For>
         <FormState focusId="idee-angaben" entries={form.states()} />
-        <button type="submit" class="primary" aria-disabled={busyState(action)}>
+        <Button type="submit" variant="primary" aria-disabled={busyState(action)}>
           {m.idea_save()}
-        </button>
+        </Button>
         <p role="status">{lapsed()}</p>
         <Messages action={action} />
       </form>

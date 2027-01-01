@@ -1,5 +1,14 @@
+import {
+  actionsClass,
+  Button,
+  errorClass,
+  factsClass,
+  hintClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createAction } from "./action.ts";
 import type { Tracked } from "./field.ts";
@@ -17,28 +26,24 @@ export const FormState = (props: { focusId: string; entries: Entry[] }) => {
   return (
     <>
       <Show when={props.entries.some(({ field }) => field.dirty())}>
-        <p class="hint">{m.unsaved_hint()}</p>
+        <p class={hintClass}>{m.unsaved_hint()}</p>
       </Show>
       <Show when={conflicts().length}>
-        <div class="entry">
-          <p class="error">{m.conflict_hint()}</p>
-          <dl class="facts">
+        <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+          <p class={errorClass}>{m.conflict_hint()}</p>
+          <dl class={factsClass}>
             <For each={conflicts()}>
               {(entry) => (
                 <div>
                   <dt>{m.conflict_stored({ label: entry.label })}</dt>
-                  <dd class="record-text">{entry.stored() || m.conflict_empty()}</dd>
+                  <dd class={typedTextClass}>{entry.stored() || m.conflict_empty()}</dd>
                 </div>
               )}
             </For>
           </dl>
-          <div class="record-actions">
-            <button type="button" onClick={() => decide("keep")}>
-              {m.conflict_keep()}
-            </button>
-            <button type="button" onClick={() => decide("discard")}>
-              {m.conflict_take()}
-            </button>
+          <div class={actionsClass}>
+            <Button onClick={() => decide("keep")}>{m.conflict_keep()}</Button>
+            <Button onClick={() => decide("discard")}>{m.conflict_take()}</Button>
           </div>
         </div>
       </Show>
@@ -48,50 +53,46 @@ export const FormState = (props: { focusId: string; entries: Entry[] }) => {
 
 /** Explains why approval and dispatch have to wait. */
 export const UnsavedNotice = (props: { app: App; focusId: string }) => {
-  const discard = () => {
-    if (!window.confirm(m.unsaved_discard_confirm())) return;
+  const discard = async () => {
+    if (!(await ask(m.unsaved_discard_confirm(), m.discard_action()))) return;
     props.app.inputs.discard();
     focus(props.focusId);
   };
   return (
     <Show when={props.app.inputs.unsaved()}>
       <p>{m.unsaved_block()}</p>
-      <button type="button" onClick={discard}>
-        {m.unsaved_discard()}
-      </button>
+      <Button onClick={discard}>{m.unsaved_discard()}</Button>
     </Show>
   );
 };
 
 /** Typed text whose field is gone, so it can still be copied. */
 export const LeftInputs = (props: { app: Pick<App, "inputs">; focusId: string }) => {
-  const discard = () => {
-    if (!window.confirm(m.left_discard_confirm())) return;
+  const discard = async () => {
+    if (!(await ask(m.left_discard_confirm(), m.discard_action()))) return;
     props.app.inputs.discardLeft();
     focus(props.focusId);
   };
   const count = () => props.app.inputs.left().length;
   return (
     <>
-      <p role="status" class="visually-hidden">
+      <p role="status" class="sr-only">
         {count() ? m.left_title() : ""}
       </p>
       <Show when={count()}>
         <Section id="eingaben" title={m.left_title()}>
           <p>{m.left_hint()}</p>
-          <dl class="facts">
+          <dl class={factsClass}>
             <For each={props.app.inputs.left()}>
               {(entry) => (
                 <div>
                   <dt>{entry.label}</dt>
-                  <dd class="record-text">{entry.input.typed() || m.conflict_empty()}</dd>
+                  <dd class={typedTextClass}>{entry.input.typed() || m.conflict_empty()}</dd>
                 </div>
               )}
             </For>
           </dl>
-          <button type="button" onClick={discard}>
-            {m.left_discard()}
-          </button>
+          <Button onClick={discard}>{m.left_discard()}</Button>
         </Section>
       </Show>
     </>
@@ -114,11 +115,11 @@ export const OutdatedNotice = (props: {
   };
   return (
     <Show when={props.app.outdated()}>
-      <div class="entry">
-        <p class="error">{m.outdated_hint()}</p>
-        <button type="button" aria-disabled={busyState(action)} onClick={() => void reload()}>
+      <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+        <p class={errorClass}>{m.outdated_hint()}</p>
+        <Button aria-disabled={busyState(action)} onClick={() => void reload()}>
           {m.reload_state()}
-        </button>
+        </Button>
         <Messages action={action} />
       </div>
     </Show>

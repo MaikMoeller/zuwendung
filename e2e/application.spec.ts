@@ -14,6 +14,7 @@ import {
   waiveCosts,
   writeCover,
 } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 
 const writeCosts = async (page: Page) => {
@@ -76,8 +77,8 @@ const attach = async (page: Page) => {
   });
   await files.getByRole("button", { name: "Hochladen" }).click();
   await expect(files.getByRole("link", { name: "plan.pdf" })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await files.getByRole("button", { name: "plan.pdf entfernen" }).click();
+  await answer(page, true);
   await expect(files.getByRole("link", { name: "plan.pdf" })).toBeHidden();
   await expect(files.getByRole("heading", { name: "Anlagen" })).toBeFocused();
 };
@@ -165,19 +166,16 @@ test("Der Wechsel weg von E-Mail löscht das Anschreiben erst nach Rückfrage", 
   await way.getByRole("combobox", { name: "Weg", exact: true }).selectOption("post");
   const save = way.getByRole("button", { name: "Weg speichern" });
 
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Anschreiben");
-    void dialog.dismiss();
-  });
   await save.click();
+  await answer(page, false, "Anschreiben");
   await page.reload();
   await expect(section(page, "Anschreiben").getByLabel("Betreff")).toHaveValue(
     "Antrag Sommerwerkstatt",
   );
 
   await way.getByRole("combobox", { name: "Weg", exact: true }).selectOption("post");
-  page.once("dialog", (dialog) => void dialog.accept());
-  await press(save);
+  await save.click();
+  await answer(page, true);
   await expect(section(page, "Anschreiben")).toBeHidden();
 });
 
@@ -194,8 +192,8 @@ test("Unklarer Versand lässt sich klären", async ({ page }) => {
   await expect(dispatch.getByRole("button", { name: "Ist nicht angekommen" })).toBeVisible();
   await expect(section(page, "Vorschau und Freigabe")).toBeHidden();
   await axe(page);
-  page.once("dialog", (dialog) => void dialog.accept());
   await dispatch.getByRole("button", { name: "Ist nicht angekommen" }).click();
+  await answer(page, true);
   await expect(dispatch.getByRole("status")).toContainText("ist nicht angekommen");
   await expect(dispatch.getByText(/Es ging nichts raus/)).toHaveCount(0);
   await expect(dispatch.getByRole("button", { name: "Antrag senden" })).toBeVisible();

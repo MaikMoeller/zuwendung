@@ -1,3 +1,4 @@
+import { Button, formClass } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -110,7 +111,7 @@ export const GiverForm = (props: {
       <Show when={props.data.aliases.length}>
         <p>{m.giver_aliases({ names: props.data.aliases.join(", ") })}</p>
       </Show>
-      <form onSubmit={save} aria-label={m.giver_details()}>
+      <form class={formClass} onSubmit={save} aria-label={m.giver_details()}>
         <Input label={m.giver_name()} field={form.text.fields.name} required maxlength={200} />
         <Area
           label={m.giver_new_aliases()}
@@ -122,9 +123,9 @@ export const GiverForm = (props: {
         <Area label={m.giver_region()} field={form.text.fields.region} maxlength={1000} rows={2} />
         <Lists work={props.work} form={form} />
         <FormState focusId="geber-angaben" entries={form.states()} />
-        <button type="submit" class="primary" aria-disabled={busyState(action)}>
+        <Button type="submit" variant="primary" aria-disabled={busyState(action)}>
           {m.giver_save()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>

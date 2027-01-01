@@ -15,6 +15,7 @@ import {
   waiveCosts,
   writeCover,
 } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 
 const prepare = async (page: Page) => {
@@ -101,8 +102,8 @@ test("Ungespeicherte Eingaben sperren Freigabe und Versand", async ({ page }) =>
   await button.click({ force: true });
   await expect(preview.getByRole("alert")).toContainText("noch nicht gespeichert");
   await axe(page);
-  page.once("dialog", (dialog) => void dialog.accept());
   await preview.getByRole("button", { name: "Ungespeicherte Eingaben verwerfen" }).click();
+  await answer(page, true);
   await expect(cover.getByLabel("Betreff")).toHaveValue("Antrag Sommerwerkstatt");
   await expect(preview.getByRole("heading", { name: "Vorschau und Freigabe" })).toBeFocused();
   await approve(page);
@@ -115,8 +116,8 @@ test("Ungespeicherte Eingaben sperren Freigabe und Versand", async ({ page }) =>
   await sendButton.click({ force: true });
   await expect(dispatch.getByRole("alert")).toContainText("noch nicht gespeichert");
   expect(await mails(page)).toEqual([]);
-  page.once("dialog", (dialog) => void dialog.accept());
   await preview.getByRole("button", { name: "Ungespeicherte Eingaben verwerfen" }).click();
+  await answer(page, true);
   await expect(file).toHaveValue("");
   await expect(sendButton).toBeEnabled();
 });
@@ -156,8 +157,6 @@ test("Ein laufendes Hochladen lässt die nächste Auswahl stehen", async ({ page
 });
 
 const rescued = (page: Page) => section(page, "Übrig gebliebene Eingaben");
-const accept = (page: Page) => page.once("dialog", (dialog) => void dialog.accept());
-
 test("Eingaben in einem fremd gelöschten Text bleiben erhalten", async ({ page }) => {
   const base = await prepare(page);
   await goalText(page).fill("Meine lange Fassung.");
@@ -172,8 +171,8 @@ test("Eingaben in einem fremd gelöschten Text bleiben erhalten", async ({ page 
   const approval = section(page, "Vorschau und Freigabe");
   const button = approval.getByRole("button", { name: "Diesen Stand freigeben" });
   await expect(button).toHaveAttribute("aria-disabled", "true");
-  accept(page);
   await rescued(page).getByRole("button", { name: "Übrig gebliebene Eingaben verwerfen" }).click();
+  await answer(page, true);
   await expect(rescued(page)).toHaveCount(0);
 });
 
@@ -216,11 +215,8 @@ test("Verlassen mit ungespeicherten Eingaben fragt nach", async ({ page }) => {
   const back = page.getByRole("link", { name: "Zurück zur Akte" });
   await goalText(page).fill("Noch nicht gespeichert.");
   const asked: string[] = [];
-  page.once("dialog", (dialog) => {
-    asked.push(dialog.type());
-    void dialog.dismiss();
-  });
   await back.click();
+  await answer(page, false);
   await expect(goalText(page)).toHaveValue("Noch nicht gespeichert.");
   page.once("dialog", (dialog) => {
     asked.push(dialog.type());
@@ -228,15 +224,15 @@ test("Verlassen mit ungespeicherten Eingaben fragt nach", async ({ page }) => {
   });
   await page.reload();
   await expect(goalText(page)).toHaveValue("Erste Fassung.");
-  expect(asked).toEqual(["confirm", "beforeunload"]);
+  expect(asked).toEqual(["beforeunload"]);
   await goalText(page).fill("Wieder nicht gespeichert.");
-  accept(page);
   await back.click();
+  await answer(page, true);
   await expect(page.getByRole("heading", { level: 1, name: "Sommerwerkstatt" })).toBeVisible();
   await page.getByRole("link", { name: "Antrag öffnen" }).click();
   await goalText(page).fill("Noch ein Versuch.");
-  page.once("dialog", (dialog) => void dialog.dismiss());
   await page.evaluate(() => history.back());
+  await answer(page, false);
   await expect(goalText(page)).toHaveValue("Noch ein Versuch.");
   await expect(page).toHaveURL(/\/antrag$/);
 });
@@ -309,15 +305,15 @@ test("Beim Entfernen ist der Text gesperrt, bis das Ergebnis da ist", async ({ p
     await route.abort();
   });
   await goalText(page).fill("Kann weg.");
-  accept(page);
   await goal(page).getByRole("button", { name: "Text entfernen" }).click();
+  await answer(page, true);
   await expect(goalText(page)).not.toBeEditable();
   release.resolve();
   await expect(goalText(page)).toBeEditable();
   await expect(goalText(page)).toHaveValue("Kann weg.");
   await page.unroute(`**${base}/texte/*`);
-  accept(page);
   await goal(page).getByRole("button", { name: "Text entfernen" }).click();
+  await answer(page, true);
   await expect(goal(page)).toHaveCount(0);
   await expect(rescued(page)).toHaveCount(0);
   await expect(section(page, "Antragstexte").getByRole("heading", { level: 2 })).toBeFocused();

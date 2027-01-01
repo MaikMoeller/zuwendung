@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { onOverview } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 import { apiOrigin, webOrigin } from "./ports.ts";
 
@@ -157,11 +158,11 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
       await expect(page.getByRole("heading", { name: "Passkeys" })).toBeFocused();
 
       const remove = page.getByRole("button", { name: `Zugang für ${second.name} entfernen` });
-      page.once("dialog", (dialog) => void dialog.dismiss());
       await remove.press("Enter");
+      await answer(page, false);
       await expect(remove).toBeFocused();
-      page.once("dialog", (dialog) => void dialog.accept());
       await remove.press("Enter");
+      await answer(page, true);
       await expect(page.getByText(`${second.name} wurde entfernt.`)).toBeVisible();
       await expect(remove).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Personen", level: 1 })).toBeFocused();
@@ -523,11 +524,11 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await page.getByRole("link", { name: "Zugänge" }).click();
   await expect(page.getByText("Zuletzt genutzt am", { exact: false })).toBeVisible();
   const revoke = page.getByRole("button", { name: "Zugang Testsuche sperren" });
-  page.once("dialog", (dialog) => void dialog.dismiss());
   await revoke.click();
+  await answer(page, false);
   await expect(revoke).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await revoke.click();
+  await answer(page, true);
   await expect(revoke).toHaveCount(0);
   await expect(page.getByText("Zugang Testsuche gesperrt.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vorhandene Zugänge" })).toBeFocused();

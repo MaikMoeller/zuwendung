@@ -1,3 +1,4 @@
+import { factsClass, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { source } from "../../../packages/foerderung/src/fields.ts";
 import {
@@ -12,7 +13,7 @@ import {
 import { m } from "./paraglide/messages.js";
 
 export const Facts = (props: { row: Fields; today: string }) => (
-  <dl class="facts">
+  <dl class={factsClass}>
     <div>
       <dt>{m.deadline()}</dt>
       <dd>{deadlineLabel(props.row, props.today)}</dd>
@@ -28,7 +29,11 @@ export const Facts = (props: { row: Fields; today: string }) => (
           when={props.row.sourceUrl && source(props.row.sourceUrl)?.href}
           fallback={m.no_source()}
         >
-          {(url) => <a href={url()}>{url()}</a>}
+          {(url) => (
+            <a class={linkClass} href={url()}>
+              {url()}
+            </a>
+          )}
         </Show>
       </dd>
     </div>
@@ -40,11 +45,14 @@ export const Facts = (props: { row: Fields; today: string }) => (
 );
 
 export const RecordFacts = (props: { row: RecordSummary; today: string }) => (
-  <section class="panel" aria-label={m.funding_details()}>
+  <section
+    class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+    aria-label={m.funding_details()}
+  >
     <p>
       {m.status()} · <strong>{statusLabel[props.row.status]()}</strong>
     </p>
-    <dl class="facts">
+    <dl class={factsClass}>
       <div>
         <dt>{m.giver()}</dt>
         <dd>{props.row.giver ?? m.unknown()}</dd>
@@ -55,7 +63,7 @@ export const RecordFacts = (props: { row: RecordSummary; today: string }) => (
       </div>
     </dl>
     <Facts row={props.row} today={props.today} />
-    <p class="hint">{m.rationale()}</p>
-    <p class="record-text">{props.row.rationale ?? m.unknown()}</p>
+    <p class={hintClass}>{m.rationale()}</p>
+    <p class={typedTextClass}>{props.row.rationale ?? m.unknown()}</p>
   </section>
 );

@@ -1,9 +1,19 @@
+import {
+  actionsClass,
+  Button,
+  checkboxClass,
+  checkClass,
+  formClass,
+  hintClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { obligationKinds } from "../../../../packages/foerderung/src/report.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { kindLabels } from "../granted/labels.ts";
 import type { ObligationKind } from "../granted/types.ts";
 import { m } from "../paraglide/messages.js";
@@ -59,7 +69,11 @@ const DutyForm = (props: FormProps) => {
     if (saved && props.close && !form.dirty()) props.close();
   };
   return (
-    <form onSubmit={submit} aria-label={props.duty ? m.duty_edit() : m.duty_new()}>
+    <form
+      class={formClass}
+      onSubmit={submit}
+      aria-label={props.duty ? m.duty_edit() : m.duty_new()}
+    >
       <Select
         label={m.obligation_kind()}
         field={f.kind}
@@ -69,8 +83,9 @@ const DutyForm = (props: FormProps) => {
       <Input label={m.duty_timing()} field={f.timing} required maxlength={500} />
       <Input label={m.condition_source()} field={f.source} required maxlength={500} />
       <Area label={m.obligation_requirements()} field={f.requirements} maxlength={5000} />
-      <label class="check">
+      <label class={checkClass}>
         <input
+          class={checkboxClass}
           type="checkbox"
           checked={f.receipts.value() === "ja"}
           onChange={(event) => f.receipts.set(event.currentTarget.checked ? "ja" : "")}
@@ -78,20 +93,19 @@ const DutyForm = (props: FormProps) => {
         {m.obligation_receipts()}
       </label>
       <FormState focusId="erwartete-pflichten" entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {props.duty ? m.duty_save() : m.duty_add()}
-        </button>
+        </Button>
         <Show when={props.close}>
-          <button
-            type="button"
+          <Button
             onClick={() => {
               form.discard();
               props.close?.();
             }}
           >
             {m.cancel()}
-          </button>
+          </Button>
         </Show>
       </div>
       <Messages action={action} />
@@ -107,22 +121,22 @@ const Item = (props: { work: Work; path: string; duty: Duty; action: WorkAction 
     const body = { version: props.duty.version };
     if (await props.action.send(`${one()}${suffix}`, method, body)) focus(target);
   };
-  const remove = () => {
-    if (!window.confirm(m.duty_remove_confirm({ name: props.duty.title }))) return;
+  const remove = async () => {
+    if (!(await ask(m.duty_remove_confirm({ name: props.duty.title }), m.remove_action()))) return;
     void send("", "DELETE", "erwartete-pflichten");
   };
   return (
-    <li class="entry">
-      <h3 id={heading()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={heading()} tabindex={-1} class={typedTextClass}>
         {props.duty.title}
       </h3>
-      <p class="hint record-text">
+      <p class={`${hintClass} ${typedTextClass}`}>
         {kindLabels[props.duty.kind]()} · {m.duty_timing()}: {props.duty.timing}
       </p>
-      <p class="record-text">
+      <p class={typedTextClass}>
         {m.condition_source()}: {props.duty.source}
       </p>
-      <p class="record-text">
+      <p class={typedTextClass}>
         {m.obligation_requirements()}: {props.duty.requirements || m.unknown()}
       </p>
       <Show when={props.duty.includeReceipts}>
@@ -135,24 +149,23 @@ const Item = (props: { work: Work; path: string; duty: Duty; action: WorkAction 
             {(access) => <> · {m.via_access({ access: access() })}</>}
           </Show>
         </p>
-        <button
-          type="button"
+        <Button
           aria-disabled={busyState(props.action)}
           onClick={() => void send("/bestaetigen", "POST", heading())}
         >
           {m.duty_confirm({ name: props.duty.title })}
-        </button>
+        </Button>
       </Show>
       <Show
         when={editing()}
         fallback={
-          <div class="record-actions">
-            <button type="button" onClick={() => setEditing(true)}>
+          <div class={actionsClass}>
+            <Button onClick={() => setEditing(true)}>
               {m.entry_edit_name({ name: props.duty.title })}
-            </button>
-            <button type="button" aria-disabled={busyState(props.action)} onClick={remove}>
+            </Button>
+            <Button aria-disabled={busyState(props.action)} onClick={remove}>
               {m.entry_remove({ name: props.duty.title })}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -175,16 +188,16 @@ export const DutiesSection = (props: { work: Work; data: ProgramData }) => {
   const path = () => `/treffer/${encodeURIComponent(props.data.row.id)}/programmpflichten`;
   return (
     <Section id="erwartete-pflichten" title={m.duties_title()}>
-      <p class="hint">{m.duties_hint()}</p>
+      <p class={hintClass}>{m.duties_hint()}</p>
       <Show when={props.data.fit.obligations.length} fallback={<p>{m.duties_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.data.fit.obligations} keyed={(entry) => entry.id}>
             {(entry) => <Item work={props.work} path={path()} duty={entry()} action={action} />}
           </For>
         </ul>
       </Show>
       <Messages action={action} />
-      <h3>{m.duty_new()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.duty_new()}</h3>
       <DutyForm work={props.work} path={path()} />
     </Section>
   );

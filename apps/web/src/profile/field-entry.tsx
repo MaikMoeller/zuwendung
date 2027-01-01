@@ -1,3 +1,4 @@
+import { actionsClass, Button, formClass, hintClass } from "@zuwendung/ui";
 import { createSignal, Show, untrack } from "solid-js";
 import type { ProfileField } from "../../../../packages/foerderung/src/fit.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -50,33 +51,32 @@ export const FieldEntry = (props: { work: Work; field: FieldState }) => {
   };
   return (
     <Section id={`profil-${props.field.field}`} title={name()}>
-      <form onSubmit={save} aria-label={name()}>
+      <form class={formClass} onSubmit={save} aria-label={name()}>
         <Area
           label={m.profile_text_for({ name: name() })}
           field={form.fields.text}
           maxlength={5000}
         />
         <Show when={!props.field.text}>
-          <p class="hint">
+          <p class={hintClass}>
             <strong>{m.unknown()}</strong> · {m.profile_empty()}
           </p>
         </Show>
         <FormState focusId={`profil-${props.field.field}`} entries={form.states()} />
         <p>{props.field.released ? m.release_state_on() : m.release_state_off()}</p>
-        <div class="record-actions">
-          <button type="submit" aria-disabled={busyState(action)}>
+        <div class={actionsClass}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.profile_save({ name: name() })}
-          </button>
+          </Button>
           <Show when={props.field.released || props.field.text}>
-            <button
-              type="button"
+            <Button
               aria-disabled={busyState(action)}
               onClick={() => void release(!props.field.released)}
             >
               {props.field.released
                 ? m.release_off({ name: name() })
                 : m.release_on({ name: name() })}
-            </button>
+            </Button>
           </Show>
         </div>
         <p role="status">{lapsed() ? m.release_lapsed() : ""}</p>

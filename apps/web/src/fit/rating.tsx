@@ -1,3 +1,11 @@
+import {
+  actionsClass,
+  Button,
+  errorClass,
+  formClass,
+  hintClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, Show, untrack } from "solid-js";
 import { ratings } from "../../../../packages/foerderung/src/fit.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -28,8 +36,8 @@ const Entry = (props: { entry: Assessment }) => (
     <p>
       <strong>{ratingLabels[props.entry.rating]()}</strong>
     </p>
-    <p class="record-text">{props.entry.reason}</p>
-    <p class="hint">
+    <p class={typedTextClass}>{props.entry.reason}</p>
+    <p class={hintClass}>
       {m.by_at({ name: props.entry.authorName, date: timestampLabel(props.entry.assessedAt) })}
       <Show when={props.entry.accessName}>
         {(access) => <> · {m.via_access({ access: access() })}</>}
@@ -101,7 +109,11 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
     if (saved && !form.dirty()) close();
   };
   return (
-    <form onSubmit={submit} aria-label={m.rating_for({ text: props.condition.text })}>
+    <form
+      class={formClass}
+      onSubmit={submit}
+      aria-label={m.rating_for({ text: props.condition.text })}
+    >
       <Select
         id={`rating-${props.condition.id}`}
         label={m.rating_title()}
@@ -117,26 +129,23 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
       />
       <FormState focusId={`bedingung-${props.condition.id}`} entries={form.states()} />
       <Show when={changed()}>
-        <div class="entry">
-          <p class="error">{m.rating_contents_changed()}</p>
-          <button type="button" onClick={accept}>
-            {m.rating_contents_checked()}
-          </button>
+        <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+          <p class={errorClass}>{m.rating_contents_changed()}</p>
+          <Button onClick={accept}>{m.rating_contents_checked()}</Button>
         </div>
       </Show>
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.rating_save()}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={() => {
             form.discard();
             close();
           }}
         >
           {m.cancel()}
-        </button>
+        </Button>
       </div>
       <Messages action={action} />
     </form>
@@ -175,24 +184,18 @@ export const Rating = (props: Props) => {
         {(entry) => <Entry entry={entry()} />}
       </Show>
       <Show when={excluded()}>
-        <p class="error">{m.exclusion()}</p>
+        <p class={errorClass}>{m.exclusion()}</p>
       </Show>
       <Show when={proposal()}>
         {(entry) => (
-          <div class="entry">
-            <h4>{m.rating_proposal()}</h4>
+          <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+            <h4 class="font-semibold wrap-anywhere">{m.rating_proposal()}</h4>
             <Entry entry={entry()} />
-            <div class="record-actions">
-              <button
-                type="button"
-                aria-disabled={busyState(props.action)}
-                onClick={() => void confirm(entry())}
-              >
+            <div class={actionsClass}>
+              <Button aria-disabled={busyState(props.action)} onClick={() => void confirm(entry())}>
                 {m.rating_confirm()}
-              </button>
-              <button type="button" onClick={() => open(entry())}>
-                {m.rating_change_proposal()}
-              </button>
+              </Button>
+              <Button onClick={() => open(entry())}>{m.rating_change_proposal()}</Button>
             </div>
           </div>
         )}
@@ -200,9 +203,7 @@ export const Rating = (props: Props) => {
       <Show
         when={editing()}
         fallback={
-          <button type="button" onClick={() => open()}>
-            {current() ? m.rating_change() : m.rating_new()}
-          </button>
+          <Button onClick={() => open()}>{current() ? m.rating_change() : m.rating_new()}</Button>
         }
       >
         {(state) => (

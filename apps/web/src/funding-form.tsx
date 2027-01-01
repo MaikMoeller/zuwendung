@@ -1,4 +1,13 @@
 import { Link } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  fieldGridClass,
+  hintClass,
+  labelClass,
+  linkClass,
+} from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { euroToCents, kinds } from "../../../packages/foerderung/src/fields.ts";
 import { api } from "./api.ts";
@@ -114,7 +123,10 @@ export const FundingForm = (props: {
   };
 
   return (
-    <form class="panel" onSubmit={submit}>
+    <form
+      class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+      onSubmit={submit}
+    >
       <FundingFields
         focusName={Boolean(initial)}
         record={initial}
@@ -122,9 +134,10 @@ export const FundingForm = (props: {
         requireSource={requireSource}
       />
       <Show when={isCase}>
-        <label>
+        <label class={labelClass}>
           {m.notes()}
           <textarea
+            class={controlClass}
             name="notes"
             rows={4}
             maxlength={2500}
@@ -132,9 +145,9 @@ export const FundingForm = (props: {
           />
         </label>
         <Show when={!initial}>
-          <label>
+          <label class={labelClass}>
             {m.status()}
-            <select name="status">
+            <select class={controlClass} name="status">
               <For each={initialStatuses}>
                 {(status) => <option value={status}>{statusLabel[status]()}</option>}
               </For>
@@ -144,16 +157,17 @@ export const FundingForm = (props: {
       </Show>
       <ErrorMessage text={error()} />
       <Show when={conflict() && initial}>
-        <a href={endpoint} target="_blank" rel="noopener">
+        <a class={linkClass} href={endpoint} target="_blank" rel="noopener">
           {m.current_record()}
         </a>
       </Show>
       <Show when={matches().length}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={matches()}>
             {(entry) => (
               <li>
                 <a
+                  class={linkClass}
                   href={`/${entry.group}/${encodeURIComponent(entry.id)}`}
                   target="_blank"
                   rel="noopener"
@@ -169,22 +183,22 @@ export const FundingForm = (props: {
           </For>
         </ul>
       </Show>
-      <div class="record-actions">
-        <button type="submit" class="primary" disabled={busy()}>
+      <div class={actionsClass}>
+        <Button type="submit" variant="primary" disabled={busy()}>
           {m.save()}
-        </button>
+        </Button>
         <Show when={matches().length}>
-          <button type="submit" value="confirm" disabled={busy()}>
+          <Button type="submit" value="confirm" disabled={busy()}>
             {m.confirm_duplicate()}
-          </button>
+          </Button>
         </Show>
         <Show when={props.onCancel}>
-          <button type="button" onClick={props.onCancel}>
-            {m.cancel()}
-          </button>
+          <Button onClick={props.onCancel}>{m.cancel()}</Button>
         </Show>
         <Show when={!initial}>
-          <Link to={isLead ? "/treffer" : "/akten"}>{m.cancel()}</Link>
+          <Link class={linkClass} to={isLead ? "/treffer" : "/akten"}>
+            {m.cancel()}
+          </Link>
         </Show>
       </div>
     </form>
@@ -205,9 +219,10 @@ const FundingFields = (props: {
   );
   return (
     <>
-      <label>
+      <label class={labelClass}>
         {m.field_name()}
         <input
+          class={controlClass}
           name="name"
           required
           maxlength={200}
@@ -220,26 +235,33 @@ const FundingFields = (props: {
           }}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.giver()}
         <input
+          class={controlClass}
           name="giver"
           required={props.requireCore}
           maxlength={200}
           value={props.record?.giver ?? ""}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.kind()}
-        <select name="kind" required={props.requireCore} value={props.record?.kind ?? ""}>
+        <select
+          class={controlClass}
+          name="kind"
+          required={props.requireCore}
+          value={props.record?.kind ?? ""}
+        >
           <option value="">{m.choose()}</option>
           <For each={kinds}>{(kind) => <option value={kind}>{kindLabel[kind]()}</option>}</For>
         </select>
       </label>
-      <div class="field-grid">
-        <label>
+      <div class={fieldGridClass}>
+        <label class={labelClass}>
           {m.source()}
           <input
+            class={controlClass}
             type="url"
             name="sourceUrl"
             required={props.requireSource}
@@ -247,9 +269,10 @@ const FundingFields = (props: {
             value={props.record?.sourceUrl ?? ""}
           />
         </label>
-        <label>
+        <label class={labelClass}>
           {m.checked_at()}
           <input
+            class={controlClass}
             type="date"
             name="checkedAt"
             required={props.requireSource}
@@ -257,10 +280,11 @@ const FundingFields = (props: {
           />
         </label>
       </div>
-      <div class="field-grid">
-        <label>
+      <div class={fieldGridClass}>
+        <label class={labelClass}>
           {m.deadline()}
           <select
+            class={controlClass}
             name="deadlineState"
             value={deadlineState()}
             onChange={(event) => setDeadline(event.currentTarget.value as Fields["deadlineState"])}
@@ -270,9 +294,10 @@ const FundingFields = (props: {
             <option value="laufend">{m.ongoing()}</option>
           </select>
         </label>
-        <label hidden={deadlineState() !== "bekannt"}>
+        <label class={labelClass} hidden={deadlineState() !== "bekannt"}>
           {m.deadline_date()}
           <input
+            class={controlClass}
             type="date"
             name="deadline"
             required={deadlineState() === "bekannt"}
@@ -281,9 +306,10 @@ const FundingFields = (props: {
           />
         </label>
       </div>
-      <label>
+      <label class={labelClass}>
         {m.amount()}
         <select
+          class={controlClass}
           name="amountState"
           value={amountState()}
           onChange={(event) => setAmount(event.currentTarget.value as Fields["amountState"])}
@@ -293,13 +319,14 @@ const FundingFields = (props: {
         </select>
       </label>
       <div hidden={amountState() !== "bekannt"}>
-        <p class="hint" id="amount-hint">
+        <p class={hintClass} id="amount-hint">
           {m.amount_hint()}
         </p>
-        <div class="field-grid">
-          <label>
+        <div class={fieldGridClass}>
+          <label class={labelClass}>
             {m.amount_from()}
             <input
+              class={controlClass}
               name="amountFrom"
               inputmode="decimal"
               maxlength={24}
@@ -307,9 +334,10 @@ const FundingFields = (props: {
               value={germanEuros(props.record?.amountFromCents)}
             />
           </label>
-          <label>
+          <label class={labelClass}>
             {m.amount_to()}
             <input
+              class={controlClass}
               name="amountTo"
               inputmode="decimal"
               maxlength={24}
@@ -319,9 +347,10 @@ const FundingFields = (props: {
           </label>
         </div>
       </div>
-      <label>
+      <label class={labelClass}>
         {m.rationale()}
         <textarea
+          class={controlClass}
           name="rationale"
           required={props.requireCore && props.requireSource}
           rows={3}

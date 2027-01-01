@@ -1,3 +1,12 @@
+import {
+  checkboxClass,
+  checkClass,
+  controlClass,
+  fieldGridClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { dateLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
@@ -31,10 +40,11 @@ const IncomeChoice = (props: Props & { row: Row }) => {
   const funded = () =>
     props.cases.filter((entry) => ["bewilligt", "abgeschlossen"].includes(entry.status));
   return (
-    <div class="field-grid">
-      <label>
+    <div class={fieldGridClass}>
+      <label class={labelClass}>
         {m.import_income_kind({ number: number() })}
         <select
+          class={controlClass}
           value={role()}
           onChange={(event) => {
             props.change("target", number(), "");
@@ -47,11 +57,12 @@ const IncomeChoice = (props: Props & { row: Row }) => {
         </select>
       </label>
       <Show when={role()}>
-        <label>
+        <label class={labelClass}>
           {role() === "foerderung"
             ? m.import_income_case({ number: number() })
             : m.import_income_expense({ number: number() })}
           <select
+            class={controlClass}
             value={props.choices.target[number()] ?? ""}
             onChange={(event) => props.change("target", number(), event.currentTarget.value)}
           >
@@ -90,12 +101,12 @@ const IncomeChoice = (props: Props & { row: Row }) => {
 };
 
 const PreviewRow = (props: Props & { row: Row }) => (
-  <li class="entry">
-    <p class="record-text">
+  <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <p class={typedTextClass}>
       <strong>{stateNames[props.row.state]()}</strong> · {props.row.number} ·{" "}
       {dateLabel(props.row.date)} · {props.row.name} · {moneyLabel(props.row.amountCents)}
     </p>
-    <p class="record-text hint">{props.row.purpose}</p>
+    <p class={`${hintClass} ${typedTextClass}`}>{props.row.purpose}</p>
     <Show when={props.row.blocked}>
       {(reason) => (
         <p>
@@ -107,8 +118,9 @@ const PreviewRow = (props: Props & { row: Row }) => (
       <IncomeChoice {...props} row={props.row} />
     </Show>
     <Show when={props.row.requiresConfirmation}>
-      <label class="check">
+      <label class={checkClass}>
         <input
+          class={checkboxClass}
           type="checkbox"
           checked={Boolean(props.choices.confirmed[props.row.number])}
           onChange={(event) =>
@@ -126,7 +138,7 @@ export const PreviewList = (props: Props) => {
     props.preview.rows.filter((row) => row.state === state).length;
   return (
     <>
-      <h3 id="vorschau" tabindex={-1}>
+      <h3 class="font-semibold wrap-anywhere" id="vorschau" tabindex={-1}>
         {m.import_preview_title({ year: String(props.preview.year) })}
       </h3>
       <p>
@@ -151,7 +163,7 @@ export const PreviewList = (props: Props) => {
           </For>
         </ul>
       </Show>
-      <ul class="entry-list">
+      <ul class="grid grid-cols-1">
         <For each={props.preview.rows} keyed={(row) => row.number}>
           {(row) => <PreviewRow {...props} row={row()} />}
         </For>

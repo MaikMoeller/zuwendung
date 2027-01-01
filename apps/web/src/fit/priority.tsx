@@ -1,3 +1,4 @@
+import { actionsClass, Button, formClass, hintClass, typedTextClass } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -19,8 +20,8 @@ const Entry = (props: { entry: PriorityEntry }) => (
     <p>
       <strong>{priorityLabels[props.entry.priority]()}</strong>
     </p>
-    <p class="record-text">{props.entry.reason}</p>
-    <p class="hint">
+    <p class={typedTextClass}>{props.entry.reason}</p>
+    <p class={hintClass}>
       {m.by_at({ name: props.entry.authorName, date: timestampLabel(props.entry.setAt) })}
       <Show when={props.entry.accessName}>
         {(access) => <> · {m.via_access({ access: access() })}</>}
@@ -67,25 +68,19 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
       </Show>
       <Show when={fit().priorityProposal}>
         {(proposal) => (
-          <div class="entry">
-            <h3>{m.proposal()}</h3>
+          <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+            <h3 class="font-semibold wrap-anywhere">{m.proposal()}</h3>
             <Entry entry={proposal()} />
-            <div class="record-actions">
-              <button
-                type="button"
-                aria-disabled={busyState(action)}
-                onClick={() => void confirm(proposal())}
-              >
+            <div class={actionsClass}>
+              <Button aria-disabled={busyState(action)} onClick={() => void confirm(proposal())}>
                 {m.priority_confirm()}
-              </button>
-              <button type="button" onClick={() => adopt(proposal())}>
-                {m.priority_change()}
-              </button>
+              </Button>
+              <Button onClick={() => adopt(proposal())}>{m.priority_change()}</Button>
             </div>
           </div>
         )}
       </Show>
-      <form onSubmit={submit} aria-label={m.priority_set()}>
+      <form class={formClass} onSubmit={submit} aria-label={m.priority_set()}>
         <Select
           id="priority-value"
           label={m.priority_title()}
@@ -100,9 +95,9 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
           rows={2}
         />
         <FormState focusId="prioritaet" entries={form.states()} />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.priority_set()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>

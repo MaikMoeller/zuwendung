@@ -1,5 +1,7 @@
+import { actionsClass, Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField, createForm, sameTrimmed } from "./field.ts";
@@ -38,9 +40,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
   const limit = () => Number(props.form.fields.limit.value()) || 0;
   return (
     <>
-      <label>
+      <label class={labelClass}>
         {m.text_heading()}
         <input
+          class={controlClass}
           type="text"
           required
           readonly={props.locked}
@@ -49,9 +52,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.heading.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.text_instruction()}
         <textarea
+          class={controlClass}
           rows={2}
           readonly={props.locked}
           maxlength={5000}
@@ -59,9 +63,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.instruction.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.text_limit()}
         <input
+          class={controlClass}
           type="number"
           readonly={props.locked}
           min="1"
@@ -71,9 +76,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.limit.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.text_body()}
         <textarea
+          class={controlClass}
           rows={6}
           readonly={props.locked}
           maxlength={40000}
@@ -136,7 +142,8 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
     if (moved) props.app.focus(`${headingId()}-${direction}`);
   };
   const remove = async () => {
-    if (!window.confirm(m.text_remove_confirm({ name: props.text.heading }))) return;
+    if (!(await ask(m.text_remove_confirm({ name: props.text.heading }), m.remove_action())))
+      return;
     const path = `/texte/${encodeURIComponent(props.text.id)}`;
     // What was typed goes with the text, so nothing may be added until the answer is there.
     setRemoving(true);
@@ -145,35 +152,33 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
     if (removed) props.app.focus("texte");
   };
   return (
-    <li class="entry">
-      <h3 id={headingId()} tabindex={-1}>
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 class="font-semibold wrap-anywhere" id={headingId()} tabindex={-1}>
         {props.text.heading}
       </h3>
-      <form onSubmit={save} aria-labelledby={headingId()}>
+      <form class={formClass} onSubmit={save} aria-labelledby={headingId()}>
         <TextFields id={headingId()} form={form} locked={removing()} />
-        <div class="record-actions">
-          <button type="submit" aria-disabled={busyState(action)}>
+        <div class={actionsClass}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.text_save()}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             id={`${headingId()}-up`}
             aria-disabled={action.busy() || props.index === 0 ? "true" : "false"}
             onClick={() => void move("up")}
           >
             {m.text_up()}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             id={`${headingId()}-down`}
             aria-disabled={action.busy() || props.index === props.total - 1 ? "true" : "false"}
             onClick={() => void move("down")}
           >
             {m.text_down()}
-          </button>
-          <button type="button" aria-disabled={busyState(action)} onClick={() => void remove()}>
+          </Button>
+          <Button aria-disabled={busyState(action)} onClick={() => void remove()}>
             {m.text_remove()}
-          </button>
+          </Button>
         </div>
         <Messages action={action} />
       </form>
@@ -191,14 +196,14 @@ const NewText = (props: { app: App }) => {
   };
   return (
     <>
-      <h3 id="text-new" tabindex={-1}>
+      <h3 class="font-semibold wrap-anywhere" id="text-new" tabindex={-1}>
         {m.text_new()}
       </h3>
-      <form onSubmit={add} aria-labelledby="text-new">
+      <form class={formClass} onSubmit={add} aria-labelledby="text-new">
         <TextFields id="text-new" form={form} />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.text_add()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </>
@@ -208,7 +213,7 @@ const NewText = (props: { app: App }) => {
 export const TextsSection = (props: { app: App; draft: Pick<Draft, "texts"> }) => (
   <Section id="texte" title={props.app.words.texts()}>
     <Show when={props.draft.texts.length}>
-      <ol class="entry-list">
+      <ol class="grid grid-cols-1">
         <For each={props.draft.texts} keyed={(text) => text.id}>
           {(text, index) => (
             <TextEntry

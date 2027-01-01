@@ -1,3 +1,4 @@
+import { Button, controlClass, errorClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { createSignal, flush, Show } from "solid-js";
 import { api, auth } from "./api.ts";
@@ -10,7 +11,7 @@ export const focus = (id: string) => {
 
 export const ErrorMessage = (props: { text: string }) => (
   <Show when={props.text}>
-    <p class="error" role="alert">
+    <p class={errorClass} role="alert">
       {props.text}
     </p>
   </Show>
@@ -19,14 +20,15 @@ export const ErrorMessage = (props: { text: string }) => (
 export const Credentials = (props: { enrolling?: boolean }) => (
   <>
     <Show when={props.enrolling}>
-      <label>
+      <label class={labelClass}>
         {m.person_name()}
-        <input name="name" autocomplete="name" required maxlength={120} />
+        <input class={controlClass} name="name" autocomplete="name" required maxlength={120} />
       </label>
     </Show>
-    <label>
+    <label class={labelClass}>
       {m.email()}
       <input
+        class={controlClass}
         name="email"
         type="email"
         autocomplete="email"
@@ -36,9 +38,10 @@ export const Credentials = (props: { enrolling?: boolean }) => (
         autocapitalize="off"
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.password()}
       <input
+        class={controlClass}
         name="password"
         type="password"
         required
@@ -49,7 +52,7 @@ export const Credentials = (props: { enrolling?: boolean }) => (
       />
     </label>
     <Show when={props.enrolling}>
-      <p class="hint" id="password-hint">
+      <p class={hintClass} id="password-hint">
         {m.password_hint()}
       </p>
     </Show>
@@ -92,13 +95,13 @@ export const Enroll = (props: {
     }
   };
   return (
-    <form onSubmit={submit}>
+    <form class={formClass} onSubmit={submit}>
       {props.children}
       <Credentials enrolling />
       <ErrorMessage text={error()} />
-      <button class="primary" type="submit" disabled={busy()}>
+      <Button variant="primary" type="submit" disabled={busy()}>
         {props.action}
-      </button>
+      </Button>
     </form>
   );
 };

@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/solid-router";
+import { Button, controlClass, formClass, hintClass, labelClass, linkClass } from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { maxFileBytes } from "../../../../packages/foerderung/src/application.ts";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField } from "./field.ts";
@@ -46,17 +48,21 @@ export const createPick = (app: Pick<App, "inputs">) => {
 const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) => void }) => (
   <li>
     <div>
-      <a href={`/api${props.app.base}/dateien/${encodeURIComponent(props.file.id)}`} download>
+      <a
+        class={linkClass}
+        href={`/api${props.app.base}/dateien/${encodeURIComponent(props.file.id)}`}
+        download
+      >
         {props.file.name}
       </a>
-      <p class="hint">
+      <p class={hintClass}>
         {sizeLabel(props.file.size)}
         <Show when={props.file.validUntil}> · {validLabel(props.file.validUntil)}</Show>
       </p>
     </div>
-    <button type="button" onClick={() => props.remove(props.file)}>
+    <Button onClick={() => props.remove(props.file)}>
       {m.file_remove({ name: props.file.name })}
-    </button>
+    </Button>
   </li>
 );
 
@@ -85,23 +91,24 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
     await action.change("/unterlagen", "POST", { documentId }, { settle });
   };
   const remove = async (file: FileInfo) => {
-    if (!window.confirm(m.file_remove_confirm({ name: file.name }))) return;
+    if (!(await ask(m.file_remove_confirm({ name: file.name }), m.remove_action()))) return;
     if (await action.change(`/dateien/${encodeURIComponent(file.id)}`, "DELETE"))
       props.app.focus("anlagen");
   };
   return (
     <Section id="anlagen" title={m.files_title()}>
       <Show when={props.draft.files.length} fallback={<p>{m.files_empty()}</p>}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={props.draft.files} keyed={(file) => file.id}>
             {(file) => <FileEntry app={props.app} file={file()} remove={(f) => void remove(f)} />}
           </For>
         </ul>
       </Show>
-      <form onSubmit={upload}>
-        <label>
+      <form class={formClass} onSubmit={upload}>
+        <label class={labelClass}>
           {m.file_upload_label()}
           <input
+            class={controlClass}
             type="file"
             name="file"
             accept={accept}
@@ -110,25 +117,28 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
             onChange={(event) => pick(event.currentTarget)}
           />
         </label>
-        <p class="hint" id="file-hint">
+        <p class={hintClass} id="file-hint">
           {m.file_hint()}
         </p>
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.file_upload()}
-        </button>
+        </Button>
       </form>
       <Show
         when={props.library.length}
         fallback={
           <p>
-            <Link to="/vereinsunterlagen">{m.library_add_first()}</Link>
+            <Link class={linkClass} to="/vereinsunterlagen">
+              {m.library_add_first()}
+            </Link>
           </p>
         }
       >
-        <form onSubmit={select}>
-          <label>
+        <form class={formClass} onSubmit={select}>
+          <label class={labelClass}>
             {m.library_choose()}
             <select
+              class={controlClass}
               value={chosen.value()}
               onChange={(event) => chosen.set(event.currentTarget.value)}
             >
@@ -142,9 +152,9 @@ export const FilesSection = (props: { app: App; draft: Draft; library: FileInfo[
               </For>
             </select>
           </label>
-          <button type="submit" aria-disabled={busyState(action)}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.library_attach()}
-          </button>
+          </Button>
         </form>
       </Show>
       <Messages action={action} />

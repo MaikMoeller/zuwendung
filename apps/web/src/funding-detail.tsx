@@ -1,4 +1,15 @@
 import { Link, useRouter } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  buttonClass,
+  controlClass,
+  errorClass,
+  formClass,
+  labelClass,
+  linkClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { createSignal, For, flush, Show } from "solid-js";
 import { api } from "./api.ts";
@@ -97,13 +108,16 @@ const StatusActions = (props: {
           : ""}
       </p>
       <Show when={choices(props.row).length}>
-        <section class="panel" aria-label={m.status()}>
-          <div class="record-actions">
+        <section
+          class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+          aria-label={m.status()}
+        >
+          <div class={actionsClass}>
             <For each={choices(props.row).filter((choice) => !choice.withReason)}>
               {(choice) => (
-                <button type="button" disabled={busy()} onClick={() => void update(choice)}>
+                <Button disabled={busy()} onClick={() => void update(choice)}>
                   {choice.label()}
-                </button>
+                </Button>
               )}
             </For>
           </div>
@@ -114,25 +128,26 @@ const StatusActions = (props: {
           >
             {(choice) => (
               <form
+                class={formClass}
                 onSubmit={(event) => {
                   event.preventDefault();
                   const reason = new FormData(event.currentTarget).get("reason");
                   if (typeof reason === "string") void update(choice(), reason);
                 }}
               >
-                <label>
+                <label class={labelClass}>
                   {m.reason()}
-                  <textarea name="reason" required maxlength={1000} rows={2} />
+                  <textarea class={controlClass} name="reason" required maxlength={1000} rows={2} />
                 </label>
-                <button type="submit" disabled={busy()}>
+                <Button type="submit" disabled={busy()}>
                   {choice().label()}
-                </button>
+                </Button>
               </form>
             )}
           </For>
           <Show when={error()}>
             <p
-              class="error"
+              class={errorClass}
               role="alert"
               tabindex={-1}
               ref={(alert) =>
@@ -145,7 +160,7 @@ const StatusActions = (props: {
             </p>
           </Show>
           <Show when={conflict()}>
-            <a href={endpoint()} target="_blank" rel="noopener">
+            <a class={linkClass} href={endpoint()} target="_blank" rel="noopener">
               {m.current_record()}
             </a>
           </Show>
@@ -192,17 +207,21 @@ export const FundingDetail = (props: {
 
   return (
     <>
-      <h1 id="funding-heading" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="funding-heading"
+        tabindex={-1}
+      >
         {props.row.name}
       </h1>
       {props.top}
       <Show when={entry()?.external}>
         <p>{m.external_case()}</p>
       </Show>
-      <div class="record-actions">
+      <div class={actionsClass}>
         <Show when={entry()?.trefferId}>
           {(id) => (
-            <Link to="/treffer/$id" params={{ id: id() }}>
+            <Link class={linkClass} to="/treffer/$id" params={{ id: id() }}>
               {m.open_lead()}
             </Link>
           )}
@@ -211,7 +230,11 @@ export const FundingDetail = (props: {
       <Show when={entry()}>
         {(current) => (
           <p>
-            <Link class="action-link" to="/akten/$id/antrag" params={{ id: current().id }}>
+            <Link
+              class={buttonClass({ variant: "ghost" })}
+              to="/akten/$id/antrag"
+              params={{ id: current().id }}
+            >
               {m.open_application()}
             </Link>
           </p>
@@ -219,17 +242,20 @@ export const FundingDetail = (props: {
       </Show>
       <RecordFacts row={props.row} today={props.today} />
       <Show when={reason()}>
-        <p class="record-text">
+        <p class={typedTextClass}>
           <strong>{m.reason()}</strong> {reason()}
         </p>
       </Show>
       <Show when={entry()}>
         {(current) => (
-          <section class="panel" aria-labelledby="record-notes">
-            <h2 id="record-notes" tabindex={-1}>
+          <section
+            class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+            aria-labelledby="record-notes"
+          >
+            <h2 class="font-semibold text-xl wrap-anywhere" id="record-notes" tabindex={-1}>
               {m.notes()}
             </h2>
-            <p class="record-text">{current().notes || m.no_notes()}</p>
+            <p class={typedTextClass}>{current().notes || m.no_notes()}</p>
           </section>
         )}
       </Show>
@@ -237,8 +263,7 @@ export const FundingDetail = (props: {
         <Show
           when={editing()}
           fallback={
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setSaved(false);
                 setRevoked(false);
@@ -246,7 +271,7 @@ export const FundingDetail = (props: {
               }}
             >
               {m.edit_details()}
-            </button>
+            </Button>
           }
         >
           <FundingForm

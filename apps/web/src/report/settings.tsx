@@ -1,3 +1,12 @@
+import {
+  Button,
+  controlClass,
+  fieldGridClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import { type App, createChange } from "../antrag/action.ts";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
@@ -36,20 +45,22 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
   };
   return (
     <Section id="zeitraum" title={m.report_period()}>
-      <p class="hint">{m.report_period_hint()}</p>
-      <form onSubmit={save}>
-        <div class="field-grid">
-          <label>
+      <p class={hintClass}>{m.report_period_hint()}</p>
+      <form class={formClass} onSubmit={save}>
+        <div class={fieldGridClass}>
+          <label class={labelClass}>
             {m.period_from()}
             <input
+              class={controlClass}
               type="date"
               value={from.value()}
               onInput={(event) => from.set(event.currentTarget.value)}
             />
           </label>
-          <label>
+          <label class={labelClass}>
             {m.period_to()}
             <input
+              class={controlClass}
               type="date"
               value={to.value()}
               onInput={(event) => to.set(event.currentTarget.value)}
@@ -63,9 +74,9 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
             { label: m.period_to(), field: to, stored: () => label(stored.to()) },
           ]}
         />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.period_save()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>
@@ -90,14 +101,15 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
     );
   };
   return (
-    <li class="entry">
-      <h3 id={id()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={id()} tabindex={-1} class={typedTextClass}>
         {name()}
       </h3>
-      <form onSubmit={save} aria-labelledby={id()}>
-        <label>
+      <form class={formClass} onSubmit={save} aria-labelledby={id()}>
+        <label class={labelClass}>
           {m.explanation()}
           <textarea
+            class={controlClass}
             rows={3}
             maxlength={2000}
             value={field.value()}
@@ -105,9 +117,9 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
           />
         </label>
         <FormState focusId={id()} entries={[{ label: m.explanation(), field, stored }]} />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.explanation_save()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </li>
@@ -117,13 +129,13 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
 export const FiguresSection = (props: { app: App; report: ReportData }) => (
   <>
     <Section id="zahlen" title={m.report_figures()}>
-      <p class="hint">{m.report_figures_hint()}</p>
+      <p class={hintClass}>{m.report_figures_hint()}</p>
       <FiguresList figures={props.report.figures} />
     </Section>
     <Section id="erklaerungen" title={m.report_explanations()}>
       <Show when={props.report.deviations.length} fallback={<p>{m.deviations_none()}</p>}>
-        <p class="hint">{m.explanations_hint()}</p>
-        <ul class="entry-list">
+        <p class={hintClass}>{m.explanations_hint()}</p>
+        <ul class="grid grid-cols-1">
           <For each={props.report.deviations} keyed={(deviation) => deviation.key}>
             {(deviation) => (
               <Explanation app={props.app} report={props.report} deviation={deviation()} />

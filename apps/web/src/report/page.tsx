@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { buttonClass, linkClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import type { App } from "../antrag/action.ts";
 import { createApp } from "../antrag/app.ts";
@@ -26,8 +27,10 @@ const OpenPoints = (props: { report: ReportData; preview: ReportView }) => (
           {(point) => {
             const entry = () => describePoint(point, props.report);
             return (
-              <li class="record-text">
-                <a href={entry().href}>{entry().label}</a>
+              <li class={typedTextClass}>
+                <a class={linkClass} href={entry().href}>
+                  {entry().label}
+                </a>
               </li>
             );
           }}
@@ -35,10 +38,10 @@ const OpenPoints = (props: { report: ReportData; preview: ReportView }) => (
       </ul>
     </Show>
     <Show when={props.report.hints.length}>
-      <h3>{m.hints_title()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.hints_title()}</h3>
       <ul>
         <For each={props.report.hints}>
-          {(hint) => <li class="record-text">{describeHint(hint, props.report)}</li>}
+          {(hint) => <li class={typedTextClass}>{describeHint(hint, props.report)}</li>}
         </For>
       </ul>
     </Show>
@@ -128,17 +131,25 @@ export const ReportPage = (props: {
   };
   return (
     <>
-      <h1 id="bericht" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="bericht"
+        tabindex={-1}
+      >
         {m.report_title({ name: report().obligation.title })}
       </h1>
       <p>
-        <Link class="action-link" to="/akten/$id" params={{ id: props.akteId }}>
+        <Link
+          class={buttonClass({ variant: "ghost" })}
+          to="/akten/$id"
+          params={{ id: props.akteId }}
+        >
           {m.back_to_case()}
         </Link>
       </p>
-      <p class="record-text">{report().name}</p>
+      <p class={typedTextClass}>{report().name}</p>
       <Show when={report().obligation.requirements}>
-        <p class="record-text">
+        <p class={typedTextClass}>
           <strong>{m.obligation_requirements()}</strong> {report().obligation.requirements}
         </p>
       </Show>

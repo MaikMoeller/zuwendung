@@ -1,4 +1,14 @@
 import { Link, useRouter } from "@tanstack/solid-router";
+import {
+  Button,
+  checkboxClass,
+  checkClass,
+  controlClass,
+  formClass,
+  labelClass,
+  linkClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, For, flush, Show } from "solid-js";
 import { deadlineStates } from "../../../../packages/foerderung/src/fields.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -22,12 +32,12 @@ const CaseList = (props: { data: ProgramData }) => {
   const idea = (id: string | null) => props.data.ideas.find((entry) => entry.id === id);
   return (
     <Show when={props.data.akten.length} fallback={<p>{m.cases_none()}</p>}>
-      <ul class="entry-list">
+      <ul class="grid grid-cols-1">
         <For each={props.data.akten} keyed={(entry) => entry.id}>
           {(entry) => (
-            <li class="entry">
-              <h3 class="record-text">
-                <Link to="/akten/$id" params={{ id: entry().id }}>
+            <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+              <h3 class={typedTextClass}>
+                <Link class={linkClass} to="/akten/$id" params={{ id: entry().id }}>
                   {entry().name}
                 </Link>
               </h3>
@@ -35,10 +45,10 @@ const CaseList = (props: { data: ProgramData }) => {
                 <strong>{statusLabel[entry().status]()}</strong> · {m.deadline()}:{" "}
                 {deadlineLabel(entry(), props.data.today)}
               </p>
-              <p class="record-text">
+              <p class={typedTextClass}>
                 <Show when={idea(entry().ideaId)} fallback={m.case_without_idea()}>
                   {(found) => (
-                    <Link to="/ideen/$id" params={{ id: found().id }}>
+                    <Link class={linkClass} to="/ideen/$id" params={{ id: found().id }}>
                       {m.case_idea({ title: found().title })}
                     </Link>
                   )}
@@ -152,15 +162,15 @@ type Follow = ReturnType<typeof createFollow>;
 
 const Running = (props: { follow: Follow }) => (
   <Show when={props.follow.running().length}>
-    <div class="entry">
-      <h4 id="laufende-akten" tabindex={-1}>
+    <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h4 class="font-semibold wrap-anywhere" id="laufende-akten" tabindex={-1}>
         {m.follow_running()}
       </h4>
       <ul>
         <For each={props.follow.running()} keyed={(entry) => entry.id}>
           {(entry) => (
-            <li class="record-text">
-              <Link to="/akten/$id" params={{ id: entry().id }} target="_blank">
+            <li class={typedTextClass}>
+              <Link class={linkClass} to="/akten/$id" params={{ id: entry().id }} target="_blank">
                 {entry().name}
               </Link>{" "}
               · {statusLabel[entry().status]()}
@@ -168,8 +178,9 @@ const Running = (props: { follow: Follow }) => (
           )}
         </For>
       </ul>
-      <label class="check">
+      <label class={checkClass}>
         <input
+          class={checkboxClass}
           type="checkbox"
           required
           checked={props.follow.confirmed()}
@@ -183,14 +194,14 @@ const Running = (props: { follow: Follow }) => (
 
 const Exclusions = (props: { follow: Follow }) => (
   <Show when={props.follow.excluding().length}>
-    <div class="entry">
-      <h4 id="ausschlussgruende" tabindex={-1}>
+    <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h4 class="font-semibold wrap-anywhere" id="ausschlussgruende" tabindex={-1}>
         {m.follow_excluded()}
       </h4>
       <ul>
         <For each={props.follow.excluding()} keyed={(entry) => entry.id}>
           {(entry) => (
-            <li class="record-text">
+            <li class={typedTextClass}>
               {kindLabels[entry().kind]()}: {entry().text} ({m.condition_source()}: {entry().source}
               )
             </li>
@@ -213,11 +224,15 @@ const FollowForm = (props: Props) => {
   const follow = createFollow(props);
   const f = follow.form.fields;
   return (
-    <form onSubmit={follow.submit} aria-label={m.follow_title()}>
-      <h3>{m.follow_title()}</h3>
-      <label>
+    <form class={formClass} onSubmit={follow.submit} aria-label={m.follow_title()}>
+      <h3 class="font-semibold wrap-anywhere">{m.follow_title()}</h3>
+      <label class={labelClass}>
         {m.follow_idea()}
-        <select value={f.ideaId.value()} onChange={(e) => follow.chooseIdea(e.currentTarget.value)}>
+        <select
+          class={controlClass}
+          value={f.ideaId.value()}
+          onChange={(e) => follow.chooseIdea(e.currentTarget.value)}
+        >
           <option value="">{m.case_without_idea()}</option>
           <For each={follow.ideas()} keyed={(entry) => entry.id}>
             {(entry) => <option value={entry().id}>{entry().title}</option>}
@@ -235,9 +250,9 @@ const FollowForm = (props: Props) => {
       <Running follow={follow} />
       <Exclusions follow={follow} />
       <FormState focusId="akten" entries={follow.form.states()} />
-      <button type="submit" aria-disabled={follow.busy() ? "true" : "false"}>
+      <Button type="submit" aria-disabled={follow.busy() ? "true" : "false"}>
         {m.follow()}
-      </button>
+      </Button>
       <ErrorMessage text={follow.error()} />
     </form>
   );

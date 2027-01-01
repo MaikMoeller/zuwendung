@@ -1,3 +1,4 @@
+import { actionsClass, Button } from "@zuwendung/ui";
 import { Show, untrack } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
@@ -25,7 +26,11 @@ export const IdeaPage = (props: { loaded: IdeaData }) => {
   };
   return (
     <>
-      <h1 id="idea-heading" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="idea-heading"
+        tabindex={-1}
+      >
         {data().idea.title}
       </h1>
       <Show when={archived()}>
@@ -33,10 +38,10 @@ export const IdeaPage = (props: { loaded: IdeaData }) => {
           <strong>{m.idea_archived()}</strong> {m.idea_archived_hint()}
         </p>
       </Show>
-      <div class="record-actions">
-        <button type="button" aria-disabled={busyState(action)} onClick={() => void archive()}>
+      <div class={actionsClass}>
+        <Button aria-disabled={busyState(action)} onClick={() => void archive()}>
           {archived() ? m.idea_reopen() : m.idea_archive()}
-        </button>
+        </Button>
       </div>
       <Messages action={action} />
       <OutdatedNotice app={work} focusId="idea-heading" />

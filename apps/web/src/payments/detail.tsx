@@ -1,4 +1,13 @@
 import { Link } from "@tanstack/solid-router";
+import {
+  Button,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+  linkClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createEffect, For, Show, untrack } from "solid-js";
 import { uploadError } from "../antrag/action.ts";
 import { createField, sameTrimmed } from "../antrag/field.ts";
@@ -7,6 +16,7 @@ import { busyState, Messages, sizeLabel } from "../antrag/parts.tsx";
 import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { ask } from "../frame/ask.tsx";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -63,7 +73,7 @@ const ReceiptItem = (props: {
       .filter(Boolean)
       .join(", ");
   const unlink = async () => {
-    if (!window.confirm(m.receipt_unlink_confirm({ name: name() }))) return;
+    if (!(await ask(m.receipt_unlink_confirm({ name: name() }), m.unlink_action()))) return;
     await props.action.send(
       `/zahlungen/buchungen/${encodeURIComponent(props.payment.id)}/belege/${encodeURIComponent(props.receipt.id)}`,
       "DELETE",
@@ -71,21 +81,25 @@ const ReceiptItem = (props: {
     );
   };
   return (
-    <li class="record-text">
+    <li class={typedTextClass}>
       <div>
         <Show when={props.receipt.size !== null} fallback={<span>{name()}</span>}>
-          <a href={`/api/zahlungen/belege/${encodeURIComponent(props.receipt.id)}/datei`} download>
+          <a
+            class={linkClass}
+            href={`/api/zahlungen/belege/${encodeURIComponent(props.receipt.id)}/datei`}
+            download
+          >
             {name()}
           </a>
         </Show>
-        <p class="hint">{facts()}</p>
+        <p class={hintClass}>{facts()}</p>
         <Show when={props.receipt.size === null}>
-          <p class="hint">{m.receipt_file_missing()}</p>
+          <p class={hintClass}>{m.receipt_file_missing()}</p>
         </Show>
       </div>
-      <button type="button" aria-disabled={busyState(props.action)} onClick={() => void unlink()}>
+      <Button aria-disabled={busyState(props.action)} onClick={() => void unlink()}>
         {m.receipt_unlink({ name: name() })}
-      </button>
+      </Button>
     </li>
   );
 };
@@ -113,14 +127,14 @@ const AddReceipt = (props: { work: Work; paymentId: string; action: WorkAction }
     });
   };
   return (
-    <form onSubmit={submit}>
-      <label>
+    <form class={formClass} onSubmit={submit}>
+      <label class={labelClass}>
         {m.receipt_add()}
-        <input type="file" required accept={receiptAccept} />
+        <input class={controlClass} type="file" required accept={receiptAccept} />
       </label>
-      <button type="submit" aria-disabled={busyState(props.action)}>
+      <Button type="submit" aria-disabled={busyState(props.action)}>
         {m.receipt_add_save()}
-      </button>
+      </Button>
     </form>
   );
 };
@@ -149,10 +163,11 @@ const NoReceipt = (props: {
     void send(reason.value().trim() || null);
   };
   return (
-    <form onSubmit={submit}>
-      <label>
+    <form class={formClass} onSubmit={submit}>
+      <label class={labelClass}>
         {m.no_receipt_reason()}
         <textarea
+          class={controlClass}
           rows={2}
           maxlength={2000}
           value={reason.value()}
@@ -160,7 +175,7 @@ const NoReceipt = (props: {
         />
       </label>
       <Show when={props.payment.noReceiptBy}>
-        {(by) => <p class="hint">{m.no_receipt_by({ name: by() })}</p>}
+        {(by) => <p class={hintClass}>{m.no_receipt_by({ name: by() })}</p>}
       </Show>
       <FormState
         focusId={`ausgabe-${props.payment.id}`}
@@ -172,9 +187,9 @@ const NoReceipt = (props: {
           },
         ]}
       />
-      <button type="submit" aria-disabled={busyState(props.action)}>
+      <Button type="submit" aria-disabled={busyState(props.action)}>
         {m.no_receipt_save()}
-      </button>
+      </Button>
     </form>
   );
 };
@@ -222,8 +237,8 @@ export const Detail = (props: {
         <ul>
           <For each={data().allocations} keyed={(allocation) => allocation.id}>
             {(allocation) => (
-              <li class="record-text">
-                <Link to="/akten/$id" params={{ id: allocation().akteId }}>
+              <li class={typedTextClass}>
+                <Link class={linkClass} to="/akten/$id" params={{ id: allocation().akteId }}>
                   {caseName(allocation().akteId)}
                 </Link>
                 {": "}
@@ -240,9 +255,9 @@ export const Detail = (props: {
           </For>
         </ul>
       </Show>
-      <h4>{m.receipts_title()}</h4>
+      <h4 class="font-semibold wrap-anywhere">{m.receipts_title()}</h4>
       <Show when={data().receipts.length} fallback={<p>{m.receipts_none()}</p>}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={data().receipts} keyed={(receipt) => receipt.id}>
             {(receipt) => (
               <ReceiptItem

@@ -16,7 +16,7 @@ const health: Record<Health, () => string> = {
 };
 
 const MailEntry = (props: { mail: Mail; busy: "true" | "false"; confirm: () => void }) => (
-  <li class="grid gap-1 px-4 py-3">
+  <li class="grid grid-cols-1 gap-1 px-4 py-3">
     <h3 class="font-semibold">{props.mail.subject}</h3>
     <p class="text-muted-foreground text-sm">
       {props.mail.kind === "morgen" ? m.mail_daily() : m.mail_weekly()} ·{" "}

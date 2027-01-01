@@ -1034,5 +1034,20 @@
   "filter_show_all": "Show all statuses",
   "schedule_empty_text": "You add deadlines and tasks in a case.",
   "schedule_filter_empty": "Nothing is open for this selection.",
-  "schedule_open_cases": "View cases"
+  "schedule_open_cases": "View cases",
+  "leave_action": "Leave page",
+  "send_action": "Send now",
+  "confirm_action": "Confirm",
+  "remove_action": "Remove",
+  "discard_action": "Discard",
+  "change_action": "Change way",
+  "delete_action": "Delete",
+  "replace_action": "Replace",
+  "unlink_action": "Unlink",
+  "revoke_action": "Revoke access",
+  "reject_action": "Reject",
+  "saving": "Saving …",
+  "more_actions": "More actions",
+  "next_step": "Next step",
+  "tabs_label": "Sections"
 }

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { headers, press, section, setUp } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 
 const program = "Wiesenfonds";
@@ -51,8 +52,8 @@ const registerPurposes = async (page: Page) => {
   await pending.getByRole("button", { name: "Beschluss speichern" }).click();
   await expect(pending.getByText("Gespeichert.")).toBeVisible();
   await pending.getByLabel("Eingetragen am").fill("2026-12-01");
-  page.once("dialog", (dialog) => void dialog.accept());
   await pending.getByRole("button", { name: "Als eingetragen übernehmen" }).click();
+  await answer(page, true);
   await expect(pending.getByText("Zuletzt eingetragen am")).toBeVisible();
   await expect(
     section(page, "Satzungszwecke").getByRole("textbox", { name: "Text zu Satzungszwecke" }),
@@ -66,12 +67,8 @@ const mergeGiver = async (page: Page) => {
   await page.getByRole("link", { name: giver }).click();
   const merge = section(page, "Fördergeber zusammenführen");
   await merge.getByRole("combobox").selectOption({ label: other });
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain(other);
-    expect(dialog.message()).toContain("nicht zurücknehmen");
-    void dialog.accept();
-  });
   await merge.getByRole("button", { name: "Zusammenführen" }).click();
+  await answer(page, true, other, "nicht zurücknehmen");
   await expect(section(page, "Angaben zum Fördergeber")).toContainText(
     `Auch bekannt als: ${other}`,
   );

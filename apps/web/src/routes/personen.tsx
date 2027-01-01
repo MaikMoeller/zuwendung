@@ -1,7 +1,9 @@
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
+import { Button, controlClass, formClass, hintClass, labelClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { type AccessKey, api, auth, type Member } from "../api.ts";
 import { ErrorMessage, focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 
 const People = () => {
@@ -38,7 +40,7 @@ const People = () => {
     });
   const remove = (person: Member) =>
     run(async () => {
-      if (!window.confirm(m.confirm_remove({ name: person.name }))) return;
+      if (!(await ask(m.confirm_remove({ name: person.name }), m.remove_action()))) return;
       const result = await api(`/members/${encodeURIComponent(person.id)}`, "DELETE");
       if (!result.ok)
         return void setError(result.error === "last_member" ? m.last_member() : m.error_generic());
@@ -52,11 +54,18 @@ const People = () => {
     });
   return (
     <>
-      <h1 id="members-title" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="members-title"
+        tabindex={-1}
+      >
         {m.members()}
       </h1>
-      <section class="panel" aria-label={m.members()}>
-        <ul class="entries">
+      <section
+        class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+        aria-label={m.members()}
+      >
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={members().people}>
             {(person) => (
               <li>
@@ -64,39 +73,39 @@ const People = () => {
                   <strong>{person.name}</strong>
                   <br />
                   {person.email}
-                  <p class="hint">
+                  <p class={hintClass}>
                     {m.role()} <Show when={person.id === context().session?.id}>({m.self()})</Show>
                   </p>
                 </div>
                 <Show when={members().people.length > 1}>
-                  <button
-                    type="button"
+                  <Button
                     aria-disabled={busy() ? "true" : "false"}
                     onClick={() => void remove(person)}
                   >
                     {m.remove_person({ name: person.name })}
-                  </button>
+                  </Button>
                 </Show>
               </li>
             )}
           </For>
         </ul>
         <Show when={members().people.length === 1}>
-          <p class="hint">{m.last_member()}</p>
+          <p class={hintClass}>{m.last_member()}</p>
         </Show>
-        <button
+        <Button
           type="button"
-          class="primary"
+          variant="primary"
           aria-disabled={busy() ? "true" : "false"}
           onClick={() => void invite()}
         >
           {m.invite_create()}
-        </button>
+        </Button>
         <Show when={link()}>
-          <div class="link-field">
-            <label>
+          <div class={formClass}>
+            <label class={labelClass}>
               {m.invite_link()}
               <input
+                class={controlClass}
                 type="text"
                 value={link()}
                 readonly
@@ -104,16 +113,12 @@ const People = () => {
                 aria-describedby="link-expiry"
               />
             </label>
-            <p class="hint" id="link-expiry">
+            <p class={hintClass} id="link-expiry">
               {m.invite_expiry()}
             </p>
-            <button
-              type="button"
-              aria-disabled={busy() ? "true" : "false"}
-              onClick={() => void copy()}
-            >
+            <Button aria-disabled={busy() ? "true" : "false"} onClick={() => void copy()}>
               {m.invite_copy()}
-            </button>
+            </Button>
           </div>
         </Show>
         <ErrorMessage text={error()} />
@@ -152,32 +157,34 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
     }
   };
   return (
-    <section class="panel" aria-labelledby="passkeys-title">
-      <h2 id="passkeys-title" tabindex={-1}>
+    <section
+      class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+      aria-labelledby="passkeys-title"
+    >
+      <h2 class="font-semibold text-xl wrap-anywhere" id="passkeys-title" tabindex={-1}>
         {m.passkeys()}
       </h2>
       <Show when={props.keys.length}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={props.keys}>
             {(key) => (
               <li>
                 <span>{key.name ?? m.passkey_default()}</span>
-                <button
-                  type="button"
+                <Button
                   aria-disabled={busy() ? "true" : "false"}
                   onClick={() => void change(key.id)}
                 >
                   {m.passkey_remove()}
-                </button>
+                </Button>
               </li>
             )}
           </For>
         </ul>
       </Show>
-      <p class="hint">{m.passkey_note()}</p>
-      <button type="button" aria-disabled={busy() ? "true" : "false"} onClick={() => void change()}>
+      <p class={hintClass}>{m.passkey_note()}</p>
+      <Button aria-disabled={busy() ? "true" : "false"} onClick={() => void change()}>
         {m.passkey_add()}
-      </button>
+      </Button>
       <ErrorMessage text={error()} />
       <p role="status">{notice()}</p>
     </section>

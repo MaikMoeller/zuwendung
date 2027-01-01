@@ -1034,5 +1034,20 @@
   "filter_show_all": "Alle Status anzeigen",
   "schedule_empty_text": "Fristen und Aufgaben legst du in einer Akte an.",
   "schedule_filter_empty": "Für diese Auswahl ist nichts offen.",
-  "schedule_open_cases": "Akten ansehen"
+  "schedule_open_cases": "Akten ansehen",
+  "leave_action": "Seite verlassen",
+  "send_action": "Jetzt senden",
+  "confirm_action": "Bestätigen",
+  "remove_action": "Entfernen",
+  "discard_action": "Verwerfen",
+  "change_action": "Weg ändern",
+  "delete_action": "Löschen",
+  "replace_action": "Ersetzen",
+  "unlink_action": "Verknüpfung lösen",
+  "revoke_action": "Zugang sperren",
+  "reject_action": "Ablehnen",
+  "saving": "Speichert …",
+  "more_actions": "Weitere Aktionen",
+  "next_step": "Nächster Schritt",
+  "tabs_label": "Bereiche"
 }

@@ -1,3 +1,4 @@
+import { actionsClass, Button, controlClass, hintClass, labelClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { manualOnly, rhythms } from "../../../../packages/foerderung/src/search.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -80,7 +81,7 @@ export const SourceForm = (props: {
   };
   return (
     <form
-      class="entry"
+      class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere"
       aria-label={props.source ? m.search_edit_source() : m.giver_add_source()}
       onSubmit={save}
     >
@@ -94,9 +95,10 @@ export const SourceForm = (props: {
       />
       <Show when={props.givers}>
         {(givers) => (
-          <label>
+          <label class={labelClass}>
             {m.search_giver()}
             <select
+              class={controlClass}
               value={form.fields.giver.value()}
               onChange={(event) => form.fields.giver.set(event.currentTarget.value)}
             >
@@ -114,12 +116,13 @@ export const SourceForm = (props: {
         options={options}
       />
       <Show when={manualOnly(form.fields.url.value())}>
-        <p class="hint">{m.search_manual_source()}</p>
+        <p class={hintClass}>{m.search_manual_source()}</p>
       </Show>
       <Show when={props.source}>
-        <label>
+        <label class={labelClass}>
           {m.giver_checked_on()}
           <input
+            class={controlClass}
             type="date"
             value={form.fields.checkedOn.value()}
             onInput={(event) => form.fields.checkedOn.set(event.currentTarget.value)}
@@ -133,12 +136,11 @@ export const SourceForm = (props: {
         hint={m.search_next_hint()}
       />
       <FormState focusId={sourceAddressInput} entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" class="primary" aria-disabled={busyState(props.action)}>
+      <div class={actionsClass}>
+        <Button type="submit" variant="primary" aria-disabled={busyState(props.action)}>
           {m.search_save_source()}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           aria-disabled={busyState(props.action)}
           onClick={() => {
             if (props.action.busy()) return;
@@ -147,7 +149,7 @@ export const SourceForm = (props: {
           }}
         >
           {m.cancel()}
-        </button>
+        </Button>
       </div>
     </form>
   );

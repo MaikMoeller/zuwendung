@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import { Button, formClass, linkClass } from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import { api, auth } from "../api.ts";
 import { Credentials, ErrorMessage } from "../forms.tsx";
@@ -35,25 +36,25 @@ const SignIn = () => {
     );
   };
   return (
-    <section class="panel narrow">
-      <h1>{m.sign_in()}</h1>
-      <form onSubmit={submit}>
+    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
+      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
+        {m.sign_in()}
+      </h1>
+      <form class={formClass} onSubmit={submit}>
         <Credentials />
         <ErrorMessage text={error()} />
-        <button class="primary" type="submit" disabled={busy()}>
+        <Button variant="primary" type="submit" disabled={busy()}>
           {m.sign_in()}
-        </button>
-        <button
-          type="button"
-          disabled={busy()}
-          onClick={() => void run(() => auth.signIn.passkey())}
-        >
+        </Button>
+        <Button disabled={busy()} onClick={() => void run(() => auth.signIn.passkey())}>
           {m.sign_in_passkey()}
-        </button>
+        </Button>
       </form>
       <Show when={!setup().configured}>
         <p>
-          <Link to="/einrichtung">{m.setup()}</Link>
+          <Link class={linkClass} to="/einrichtung">
+            {m.setup()}
+          </Link>
         </p>
       </Show>
     </section>

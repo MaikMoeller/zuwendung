@@ -1,3 +1,4 @@
+import { Button, formClass, hintClass } from "@zuwendung/ui";
 import { Show, untrack } from "solid-js";
 import { createField } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -34,7 +35,7 @@ export const AssigneeSection = (props: {
   };
   return (
     <Section id="zustaendig" title={m.assignee()}>
-      <form onSubmit={save}>
+      <form class={formClass} onSubmit={save}>
         <PersonSelect
           label={m.assignee_case()}
           people={props.data.people}
@@ -52,17 +53,17 @@ export const AssigneeSection = (props: {
           ]}
         />
         <Show when={props.locked}>
-          <p class="hint" id="assignee-locked">
+          <p class={hintClass} id="assignee-locked">
             {m.assignee_locked()}
           </p>
         </Show>
-        <button
+        <Button
           type="submit"
           aria-disabled={props.locked ? "true" : busyState(action)}
           aria-describedby={props.locked ? "assignee-locked" : undefined}
         >
           {m.assignee_save()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>

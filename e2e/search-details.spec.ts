@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { section, setUp } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { funder, lead, passage, post, program, searchAssistant, source } from "./search-steps.ts";
 
 const deadlineChange = (deadline: string) => ({
@@ -59,13 +60,8 @@ test("Getippter Ablehnungsgrund warnt vor dem Verlassen", async ({ page }) => {
   const { trefferId } = await seed(page);
   await page.goto(`/treffer/${trefferId}`);
   await section(page, "Offene Änderungen").getByRole("textbox").fill("Mein langer Grund");
-  const asked: string[] = [];
-  page.on("dialog", (dialog) => {
-    asked.push(dialog.message());
-    void dialog.dismiss();
-  });
   await page.getByRole("navigation").getByRole("link", { name: "Suche", exact: true }).click();
-  await expect.poll(() => asked.length).toBe(1);
+  await answer(page, false);
   await expect(page.getByRole("heading", { name: program, level: 1 })).toBeVisible();
 });
 
@@ -94,10 +90,10 @@ test("Abgelehntes Speichern und Löschen einer Quelle behält den Fokus", async 
   await expect(sources.getByRole("alert")).toBeVisible();
   await expect.soft(save).toBeFocused();
   await sources.getByRole("button", { name: "Abbrechen" }).click();
-  page.once("dialog", (dialog) => void dialog.accept());
   const remove = sources.getByRole("button", { name: `${source} löschen` });
   await remove.focus();
   await page.keyboard.press("Enter");
+  await answer(page, true);
   await expect(sources.getByRole("alert")).toBeVisible();
   await expect.soft(remove).toBeFocused();
 });

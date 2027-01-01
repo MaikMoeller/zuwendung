@@ -1,4 +1,14 @@
 import { Link } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  checkboxClass,
+  checkClass,
+  formClass,
+  hintClass,
+  linkClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { obligationKinds } from "../../../../packages/foerderung/src/report.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -50,8 +60,9 @@ const Changes = (props: { fields: ReturnType<typeof createAdopt>["fields"] }) =>
     />
     <Input label={m.entry_title()} field={props.fields.title} required maxlength={200} />
     <Area label={m.obligation_requirements()} field={props.fields.requirements} maxlength={5000} />
-    <label class="check">
+    <label class={checkClass}>
       <input
+        class={checkboxClass}
         type="checkbox"
         checked={props.fields.receipts.value() === "ja"}
         onChange={(event) => props.fields.receipts.set(event.currentTarget.checked ? "ja" : "")}
@@ -90,20 +101,24 @@ const Adopt = (props: Props) => {
       ? m.matching_adopt_changed({ name: props.duty.title })
       : m.matching_adopt({ name: props.duty.title });
   return (
-    <form onSubmit={submit} aria-label={m.matching_adopt({ name: props.duty.title })}>
+    <form
+      class={formClass}
+      onSubmit={submit}
+      aria-label={m.matching_adopt({ name: props.duty.title })}
+    >
       <Input label={m.matching_due()} field={f.due} type="date" />
       <Input label={m.matching_source()} field={f.source} required maxlength={1000} />
       <Show when={changing()}>
         <Changes fields={f} />
       </Show>
       <FormState focusId={heading(props.duty)} entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(props.action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(props.action)}>
           {label()}
-        </button>
-        <button type="button" aria-expanded={changing() ? "true" : "false"} onClick={toggle}>
+        </Button>
+        <Button aria-expanded={changing() ? "true" : "false"} onClick={toggle}>
           {m.matching_change({ name: props.duty.title })}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -125,7 +140,11 @@ const Discard = (props: Props) => {
       focus(target);
   };
   return (
-    <form onSubmit={submit} aria-label={m.matching_discard({ name: props.duty.title })}>
+    <form
+      class={formClass}
+      onSubmit={submit}
+      aria-label={m.matching_discard({ name: props.duty.title })}
+    >
       <Area
         label={m.matching_reason()}
         field={form.fields.reason}
@@ -134,9 +153,9 @@ const Discard = (props: Props) => {
         rows={2}
       />
       <FormState focusId={heading(props.duty)} entries={form.states()} />
-      <button type="submit" aria-disabled={busyState(props.action)}>
+      <Button type="submit" aria-disabled={busyState(props.action)}>
         {m.matching_discard({ name: props.duty.title })}
-      </button>
+      </Button>
     </form>
   );
 };
@@ -162,34 +181,38 @@ const Decided = (props: Props & { match: NonNullable<ExpectedDuty["match"]> }) =
           <strong>{m.matching_changed_since()}</strong>
         </p>
       </Show>
-      <p class="hint">
+      <p class={hintClass}>
         {m.by_at({ name: props.match.decidedBy, date: timestampLabel(props.match.decidedAt) })}
       </p>
       <Show
         when={props.match.decision === "verworfen"}
-        fallback={<a href="#pflichten">{m.matching_show()}</a>}
+        fallback={
+          <a class={linkClass} href="#pflichten">
+            {m.matching_show()}
+          </a>
+        }
       >
-        <p class="record-text">{props.match.reason}</p>
-        <button type="button" aria-disabled={busyState(props.action)} onClick={() => void reopen()}>
+        <p class={typedTextClass}>{props.match.reason}</p>
+        <Button aria-disabled={busyState(props.action)} onClick={() => void reopen()}>
           {m.matching_reopen({ name: props.duty.title })}
-        </button>
+        </Button>
       </Show>
     </>
   );
 };
 
 const Item = (props: Props & { trefferId: string | null }) => (
-  <li class="entry">
-    <h3 id={heading(props.duty)} tabindex={-1} class="record-text">
+  <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <h3 id={heading(props.duty)} tabindex={-1} class={typedTextClass}>
       {props.duty.title}
     </h3>
-    <p class="hint record-text">
+    <p class={`${hintClass} ${typedTextClass}`}>
       {kindLabels[props.duty.kind]()} · {m.duty_timing()}: {props.duty.timing}
     </p>
-    <p class="record-text">
+    <p class={typedTextClass}>
       {m.condition_source()}: {props.duty.source}
     </p>
-    <p class="record-text">
+    <p class={typedTextClass}>
       {m.obligation_requirements()}: {props.duty.requirements || m.unknown()}
     </p>
     <Show when={props.duty.includeReceipts}>
@@ -205,7 +228,7 @@ const Item = (props: Props & { trefferId: string | null }) => (
               <strong>{m.matching_unconfirmed()}</strong>{" "}
               <Show when={props.trefferId}>
                 {(id) => (
-                  <Link to="/treffer/$id" params={{ id: id() }}>
+                  <Link class={linkClass} to="/treffer/$id" params={{ id: id() }}>
                     {m.open_lead()}
                   </Link>
                 )}
@@ -234,8 +257,8 @@ export const MatchingSection = (props: {
   const action = createWorkAction(props.work);
   return (
     <Section id="abgleich" title={m.matching_title()}>
-      <p class="hint">{m.matching_hint()}</p>
-      <ul class="entry-list">
+      <p class={hintClass}>{m.matching_hint()}</p>
+      <ul class="grid grid-cols-1">
         <For each={props.duties} keyed={(entry) => entry.id}>
           {(entry) => (
             <Item work={props.work} trefferId={props.trefferId} duty={entry()} action={action} />

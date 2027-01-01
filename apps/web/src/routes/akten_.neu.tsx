@@ -6,7 +6,9 @@ const NewCase = () => {
   const navigate = Route.useNavigate();
   return (
     <>
-      <h1>{m.new_case()}</h1>
+      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
+        {m.new_case()}
+      </h1>
       <p>{m.external_case()}</p>
       <FundingForm
         group="akten"

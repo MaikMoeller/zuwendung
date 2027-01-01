@@ -1,4 +1,6 @@
+import { Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
 import { Show } from "solid-js";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
 import { createField, createForm, sameTrimmed } from "./field.ts";
@@ -38,7 +40,7 @@ export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
     const sent = form.values();
     // The cover letter belongs to the email way and is gone after the change.
     const leaving = email() && sent.kind !== "email" && !form.conflict();
-    if (leaving && !window.confirm(m.way_change_confirm())) return;
+    if (leaving && !(await ask(m.way_change_confirm(), m.change_action()))) return;
     const next =
       sent.kind === "email"
         ? {
@@ -61,10 +63,14 @@ export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
   };
   return (
     <Section id="weg" title={m.way_title()}>
-      <form onSubmit={submit}>
-        <label>
+      <form class={formClass} onSubmit={submit}>
+        <label class={labelClass}>
           {m.way_label()}
-          <select value={kind.value()} onChange={(event) => kind.set(event.currentTarget.value)}>
+          <select
+            class={controlClass}
+            value={kind.value()}
+            onChange={(event) => kind.set(event.currentTarget.value)}
+          >
             <option value="">{m.choose()}</option>
             <option value="email">{m.way_email()}</option>
             <option value="portal">{m.way_portal()}</option>
@@ -72,9 +78,10 @@ export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
           </select>
         </label>
         <Show when={kind.value() === "email"}>
-          <label>
+          <label class={labelClass}>
             {m.recipient()}
             <input
+              class={controlClass}
               type="email"
               maxlength={254}
               spellcheck={false}
@@ -85,9 +92,10 @@ export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
           </label>
         </Show>
         <Show when={kind.value() === "portal"}>
-          <label>
+          <label class={labelClass}>
             {m.portal_url()}
             <input
+              class={controlClass}
               type="url"
               maxlength={2048}
               spellcheck={false}
@@ -104,9 +112,9 @@ export const WaySection = (props: { app: App; draft: Pick<Draft, "way"> }) => {
             { label: m.portal_url(), field: url, stored: stored.url },
           ]}
         />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.way_save()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>
@@ -133,19 +141,21 @@ export const CoverSection = (props: { app: App; draft: Pick<Draft, "way"> }) => 
   };
   return (
     <Section id="anschreiben" title={m.cover_title()}>
-      <form onSubmit={submit}>
-        <label>
+      <form class={formClass} onSubmit={submit}>
+        <label class={labelClass}>
           {m.subject()}
           <input
+            class={controlClass}
             type="text"
             maxlength={200}
             value={subject.value()}
             onInput={(event) => subject.set(event.currentTarget.value)}
           />
         </label>
-        <label>
+        <label class={labelClass}>
           {m.cover_body()}
           <textarea
+            class={controlClass}
             rows={8}
             maxlength={12000}
             value={body.value()}
@@ -159,9 +169,9 @@ export const CoverSection = (props: { app: App; draft: Pick<Draft, "way"> }) => 
             { label: m.cover_body(), field: body, stored: stored.body },
           ]}
         />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.cover_save()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>

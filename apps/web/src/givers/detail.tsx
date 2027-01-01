@@ -18,7 +18,11 @@ export const GiverPage = (props: { loaded: GiverData }) => {
   const unsaved = { dirty: () => false };
   return (
     <>
-      <h1 id="giver-heading" tabindex={-1}>
+      <h1
+        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        id="giver-heading"
+        tabindex={-1}
+      >
         {data().giver.name}
       </h1>
       <Show when={data().overdue}>

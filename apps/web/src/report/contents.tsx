@@ -1,3 +1,4 @@
+import { factsClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { CoverText, FileList, TextList, WayFacts } from "../antrag/contents.tsx";
 import type { ContentsProps } from "../antrag/types.ts";
@@ -33,13 +34,13 @@ const Head = (props: { view: ReportView }) => {
     ];
   };
   return (
-    <dl class="facts">
+    <dl class={factsClass}>
       <WayFacts view={props.view} />
       <For each={facts()}>
         {([term, value]) => (
           <div>
             <dt>{term}</dt>
-            <dd class="record-text">{value}</dd>
+            <dd class={typedTextClass}>{value}</dd>
           </div>
         )}
       </For>
@@ -52,22 +53,22 @@ export const ReportContents = (props: ContentsProps<ReportView>) => (
   <>
     <Head view={props.view} />
     <CoverText view={props.view} />
-    <h3>{m.report_texts_title()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.report_texts_title()}</h3>
     <TextList texts={props.view.texts} />
-    <h3>{m.report_figures()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.report_figures()}</h3>
     <FiguresList figures={props.view.figures} />
     <Show when={props.view.explanations.length}>
-      <h3>{m.report_explanations()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.report_explanations()}</h3>
       <For each={props.view.explanations} keyed={(entry) => entry.key}>
         {(entry) => (
-          <div class="entry">
-            <h4>{deviationName(entry().key, props.view)}</h4>
-            <p class="record-text">{entry().text}</p>
+          <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+            <h4 class="font-semibold wrap-anywhere">{deviationName(entry().key, props.view)}</h4>
+            <p class={typedTextClass}>{entry().text}</p>
           </div>
         )}
       </For>
     </Show>
-    <h3>{m.receipt_list()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.receipt_list()}</h3>
     <ReceiptList entries={props.view.receiptList} payments={props.view.payments} />
     <FileList
       pdf={props.view.pdf}

@@ -1,3 +1,12 @@
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  fieldGridClass,
+  formClass,
+  hintClass,
+  labelClass,
+} from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { costKinds, costTotals } from "../../../../packages/foerderung/src/application.ts";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
@@ -36,11 +45,12 @@ const CostRow = (props: {
   edit: (changes: Partial<Row>) => void;
   remove: () => void;
 }) => (
-  <fieldset class="field-grid">
+  <fieldset class={fieldGridClass}>
     <legend>{m.cost_position({ number: props.number })}</legend>
-    <label>
+    <label class={labelClass}>
       {m.cost_kind()}
       <select
+        class={controlClass}
         id={`cost-${props.row.key}`}
         value={props.row.kind}
         onChange={(event) => props.edit({ kind: event.currentTarget.value as Kind })}
@@ -48,9 +58,10 @@ const CostRow = (props: {
         <For each={costKinds}>{(kind) => <option value={kind}>{costLabel[kind]()}</option>}</For>
       </select>
     </label>
-    <label>
+    <label class={labelClass}>
       {m.cost_label()}
       <input
+        class={controlClass}
         type="text"
         required
         maxlength={200}
@@ -58,9 +69,10 @@ const CostRow = (props: {
         onInput={(event) => props.edit({ label: event.currentTarget.value })}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.cost_amount()}
       <input
+        class={controlClass}
         type="text"
         required
         inputmode="decimal"
@@ -68,9 +80,7 @@ const CostRow = (props: {
         onInput={(event) => props.edit({ amount: event.currentTarget.value })}
       />
     </label>
-    <button type="button" onClick={props.remove}>
-      {m.cost_remove({ number: props.number })}
-    </button>
+    <Button onClick={props.remove}>{m.cost_remove({ number: props.number })}</Button>
   </fieldset>
 );
 
@@ -136,8 +146,8 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
   };
   return (
     <Section id="kostenplan" title={m.cost_title()}>
-      <p class="hint">{m.cost_hint()}</p>
-      <form onSubmit={save}>
+      <p class={hintClass}>{m.cost_hint()}</p>
+      <form class={formClass} onSubmit={save}>
         <For each={rows.value()} keyed={(row) => row.key}>
           {(row, index) => (
             <CostRow
@@ -161,21 +171,20 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
             },
           ]}
         />
-        <div class="record-actions">
-          <button type="button" id="cost-add" onClick={add}>
+        <div class={actionsClass}>
+          <Button id="cost-add" onClick={add}>
             {m.cost_add()}
-          </button>
-          <button type="submit" aria-disabled={busyState(action)}>
+          </Button>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.cost_save()}
-          </button>
+          </Button>
         </div>
       </form>
       <Show when={props.draft.cost.waived || !props.draft.cost.items.length}>
         <Show when={props.draft.cost.waived}>
           <p>{m.cost_waived()}</p>
         </Show>
-        <button
-          type="button"
+        <Button
           aria-disabled={busyState(action)}
           onClick={() =>
             void action.change("/kostenplan/bestaetigung", "PUT", {
@@ -184,7 +193,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
           }
         >
           {props.draft.cost.waived ? m.cost_waive_undo() : m.cost_waive()}
-        </button>
+        </Button>
       </Show>
       <Messages action={action} />
     </Section>

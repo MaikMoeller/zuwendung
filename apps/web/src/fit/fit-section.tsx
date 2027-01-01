@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { Button, controlClass, formClass, hintClass, labelClass, linkClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
@@ -29,25 +30,24 @@ const IdeaLinks = (props: Props) => {
   };
   return (
     <>
-      <h3 id="ideen-verknuepft" tabindex={-1}>
+      <h3 class="font-semibold wrap-anywhere" id="ideen-verknuepft" tabindex={-1}>
         {m.ideas_linked()}
       </h3>
       <Show when={linked().length} fallback={<p>{m.ideas_none_linked()}</p>}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={linked()} keyed={(idea) => idea.id}>
             {(idea) => (
               <li>
-                <Link to="/ideen/$id" params={{ id: idea().id }}>
+                <Link class={linkClass} to="/ideen/$id" params={{ id: idea().id }}>
                   {idea().title}
                 </Link>
-                <span class="hint">{countsText(idea().counts)}</span>
-                <button
-                  type="button"
+                <span class={hintClass}>{countsText(idea().counts)}</span>
+                <Button
                   aria-disabled={busyState(action)}
                   onClick={() => void change(idea().id, "DELETE")}
                 >
                   {m.idea_unlink({ title: idea().title })}
-                </button>
+                </Button>
               </li>
             )}
           </For>
@@ -55,15 +55,17 @@ const IdeaLinks = (props: Props) => {
       </Show>
       <Show when={free().length}>
         <form
+          class={formClass}
           aria-label={m.idea_link()}
           onSubmit={(event) => {
             event.preventDefault();
             if (picked()) void change(picked(), "PUT");
           }}
         >
-          <label>
+          <label class={labelClass}>
             {m.idea_link_choose()}
             <select
+              class={controlClass}
               required
               value={picked()}
               onChange={(event) => setPicked(event.currentTarget.value)}
@@ -74,9 +76,9 @@ const IdeaLinks = (props: Props) => {
               </For>
             </select>
           </label>
-          <button type="submit" aria-disabled={busyState(action)}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.idea_link()}
-          </button>
+          </Button>
         </form>
       </Show>
       <Messages action={action} />
@@ -98,9 +100,10 @@ export const FitSection = (props: Props) => {
         {countsText(idea()?.counts ?? props.data.fit.counts)}
       </p>
       <Show when={ideas().length}>
-        <label>
+        <label class={labelClass}>
           {m.fit_idea_choose()}
           <select
+            class={controlClass}
             value={idea()?.id ?? ""}
             onChange={(event) => {
               // Ratings typed for the other idea stay readable.
@@ -121,7 +124,7 @@ export const FitSection = (props: Props) => {
         ideaId={idea()?.id ?? null}
         subjects={{ club: props.data.fit.profileVersion, idea: idea()?.subjectVersion ?? 0 }}
       />
-      <h3>{m.condition_new()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.condition_new()}</h3>
       <ConditionForm work={props.work} path={path()} />
       <IdeaLinks work={props.work} data={props.data} />
     </Section>

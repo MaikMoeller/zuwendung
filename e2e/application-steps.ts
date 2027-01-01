@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { answer } from "./ask.ts";
 import { apiOrigin, webOrigin } from "./ports.ts";
 
 export const headers = { origin: webOrigin };
@@ -105,12 +106,8 @@ export const approve = async (page: Page) => {
 };
 
 export const send = async (page: Page) => {
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Antrag Sommerwerkstatt");
-    expect(dialog.message()).toContain("@example.invalid");
-    void dialog.accept();
-  });
   await section(page, "Versand").getByRole("button", { name: "Antrag senden" }).click();
+  await answer(page, true, "Antrag Sommerwerkstatt", "@example.invalid");
 };
 
 export const mails = async (page: Page) =>

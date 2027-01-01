@@ -1,3 +1,12 @@
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { type App, createChange } from "./action.ts";
@@ -31,15 +40,16 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
     if (await action.change(path, "PUT", body, form)) props.app.focus(headingId());
   };
   return (
-    <li class="entry">
-      <h3 id={headingId()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={headingId()} tabindex={-1} class={typedTextClass}>
         {props.question.question}
       </h3>
-      <p class="hint">{statusLabel[props.question.status]()}</p>
-      <form onSubmit={resolve} aria-labelledby={headingId()}>
-        <label>
+      <p class={hintClass}>{statusLabel[props.question.status]()}</p>
+      <form class={formClass} onSubmit={resolve} aria-labelledby={headingId()}>
+        <label class={labelClass}>
           {m.question_answer()}
           <textarea
+            class={controlClass}
             rows={2}
             required
             maxlength={1000}
@@ -53,13 +63,13 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
             { label: m.question_answer(), field: answer, stored: () => props.question.answer },
           ]}
         />
-        <div class="record-actions">
-          <button type="submit" value="beantwortet" aria-disabled={busyState(action)}>
+        <div class={actionsClass}>
+          <Button type="submit" value="beantwortet" aria-disabled={busyState(action)}>
             {m.question_answer_save()}
-          </button>
-          <button type="submit" value="nicht_noetig" aria-disabled={busyState(action)}>
+          </Button>
+          <Button type="submit" value="nicht_noetig" aria-disabled={busyState(action)}>
             {m.question_waive()}
-          </button>
+          </Button>
         </div>
         <Messages action={action} />
       </form>
@@ -86,16 +96,17 @@ export const QuestionsSection = (props: { app: App; draft: Pick<Draft, "question
   return (
     <Section id="fragen" title={m.questions_title()}>
       <Show when={props.draft.questions.length} fallback={<p>{m.questions_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.draft.questions} keyed={(entry) => entry.id}>
             {(entry) => <QuestionEntry app={props.app} question={entry()} />}
           </For>
         </ul>
       </Show>
-      <form onSubmit={ask}>
-        <label>
+      <form class={formClass} onSubmit={ask}>
+        <label class={labelClass}>
           {m.question_new()}
           <textarea
+            class={controlClass}
             rows={2}
             required
             maxlength={1000}
@@ -107,9 +118,9 @@ export const QuestionsSection = (props: { app: App; draft: Pick<Draft, "question
           focusId="fragen"
           entries={[{ label: m.question_new(), field: question, stored: () => "" }]}
         />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.question_add()}
-        </button>
+        </Button>
         <Messages action={action} />
       </form>
     </Section>

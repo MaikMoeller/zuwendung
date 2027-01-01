@@ -1,3 +1,4 @@
+import { actionsClass, Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
@@ -86,9 +87,10 @@ const AllocationFields = (props: {
 }) => (
   <>
     <Show when={!props.fixed}>
-      <label>
+      <label class={labelClass}>
         {m.allocation_expense()}
         <select
+          class={controlClass}
           required
           value={props.fields.paymentId.value()}
           onChange={(event) => props.fields.paymentId.set(event.currentTarget.value)}
@@ -105,9 +107,10 @@ const AllocationFields = (props: {
         </select>
       </label>
     </Show>
-    <label>
+    <label class={labelClass}>
       {m.allocation_item()}
       <select
+        class={controlClass}
         required
         value={props.fields.itemId.value()}
         onChange={(event) => props.fields.itemId.set(event.currentTarget.value)}
@@ -118,27 +121,30 @@ const AllocationFields = (props: {
         </For>
       </select>
     </label>
-    <label>
+    <label class={labelClass}>
       {m.allocation_project()}
       <input
+        class={controlClass}
         required
         inputmode="decimal"
         value={props.fields.project.value()}
         onInput={(event) => props.fields.project.set(event.currentTarget.value)}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.allocation_funded()}
       <input
+        class={controlClass}
         required
         inputmode="decimal"
         value={props.fields.funded.value()}
         onInput={(event) => props.fields.funded.set(event.currentTarget.value)}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.entry_note()}
       <textarea
+        class={controlClass}
         rows={2}
         maxlength={2000}
         value={props.fields.note.value()}
@@ -197,6 +203,7 @@ export const AllocationForm = (props: Props) => {
   };
   return (
     <form
+      class={formClass}
       onSubmit={submit}
       aria-label={props.allocation ? m.allocation_edit() : m.allocation_new()}
     >
@@ -206,19 +213,17 @@ export const AllocationForm = (props: Props) => {
         fields={form.fields}
       />
       <FormState focusId={target()} entries={states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {props.allocation ? m.allocation_save() : m.allocation_propose()}
-        </button>
+        </Button>
         <Show when={proposal()}>
-          <button type="submit" value="confirm" aria-disabled={busyState(action)}>
+          <Button type="submit" value="confirm" aria-disabled={busyState(action)}>
             {m.allocation_save_confirm()}
-          </button>
+          </Button>
         </Show>
         <Show when={props.close}>
-          <button type="button" onClick={cancel}>
-            {m.cancel()}
-          </button>
+          <Button onClick={cancel}>{m.cancel()}</Button>
         </Show>
       </div>
       <Messages action={action} />

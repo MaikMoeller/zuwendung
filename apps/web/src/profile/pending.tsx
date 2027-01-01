@@ -1,3 +1,4 @@
+import { Button, formClass, hintClass } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -5,6 +6,7 @@ import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import type { Profile } from "./types.ts";
@@ -36,7 +38,7 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
       action.setNotice("");
       return void action.setError(m.save_text_first());
     }
-    if (!window.confirm(m.register_confirm())) return;
+    if (!(await ask(m.register_confirm(), m.register_action()))) return;
     const sent = day.values();
     const done = await action.send(
       "/profil/satzung-beschlossen/eingetragen",
@@ -48,23 +50,23 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
   };
   return (
     <Section id="satzung-beschlossen" title={m.pending_title()}>
-      <p class="hint">{m.pending_hint()}</p>
+      <p class={hintClass}>{m.pending_hint()}</p>
       <Show when={props.profile.purposesRegisteredOn}>
         {(date) => <p>{m.last_registered({ date: dateLabel(date()) })}</p>}
       </Show>
-      <form onSubmit={save} aria-label={m.pending_title()}>
+      <form class={formClass} onSubmit={save} aria-label={m.pending_title()}>
         <Area label={m.pending_text()} field={form.fields.text} maxlength={5000} />
         <FormState focusId="satzung-beschlossen" entries={form.states()} />
-        <button type="submit" aria-disabled={busyState(action)}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.pending_save()}
-        </button>
+        </Button>
       </form>
       <Show when={pending().text}>
-        <form onSubmit={register} aria-label={m.register_action()}>
+        <form class={formClass} onSubmit={register} aria-label={m.register_action()}>
           <Input label={m.registered_on()} field={day.fields.date} type="date" required />
-          <button type="submit" aria-disabled={busyState(action)}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.register_action()}
-          </button>
+          </Button>
         </form>
       </Show>
       <Messages action={action} />

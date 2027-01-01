@@ -1,3 +1,13 @@
+import {
+  Button,
+  checkboxClass,
+  checkClass,
+  controlClass,
+  fieldGridClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -39,18 +49,18 @@ const Item = (props: { work: Work; expense: Expense; cases: CaseChoice[] }) => {
     });
   };
   return (
-    <li class="entry">
-      <h3 id={`ausgabe-${props.expense.id}`} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={`ausgabe-${props.expense.id}`} tabindex={-1} class={typedTextClass}>
         {props.expense.name || props.expense.purpose || m.payment_unnamed()}
       </h3>
-      <p class="hint">
+      <p class={hintClass}>
         {m.payment_name({
           number: props.expense.number,
           year: String(props.expense.year),
           date: dateLabel(props.expense.date),
         })}
       </p>
-      <p class="record-text">{props.expense.purpose}</p>
+      <p class={typedTextClass}>{props.expense.purpose}</p>
       <p>
         <strong>{moneyLabel(props.expense.paidCents)}</strong> · {m.expense_available()}{" "}
         {moneyLabel(props.expense.availableCents)}
@@ -66,16 +76,15 @@ const Item = (props: { work: Work; expense: Expense; cases: CaseChoice[] }) => {
           .join(" · ")}
       </p>
       <Show when={props.expense.hint}>
-        <p class="record-text hint">{props.expense.hint}</p>
+        <p class={`${hintClass} ${typedTextClass}`}>{props.expense.hint}</p>
       </Show>
-      <button
-        type="button"
+      <Button
         aria-expanded={detail() ? "true" : "false"}
         aria-disabled={busyState(action)}
         onClick={() => void toggle()}
       >
         {m.expense_details({ name: expenseLabel(props.expense) })}
-      </button>
+      </Button>
       <Messages action={action} />
       <Show when={detail()}>
         {(found) => (
@@ -98,18 +107,20 @@ export const ExpensesSection = (props: {
   const set = (changes: Filters) => props.filter({ ...props.filters, ...changes });
   return (
     <Section id="ausgaben" title={m.expenses_title()}>
-      <div class="field-grid">
-        <label>
+      <div class={fieldGridClass}>
+        <label class={labelClass}>
           {m.expenses_search()}
           <input
+            class={controlClass}
             type="search"
             value={props.filters.q ?? ""}
             onInput={(event) => set({ q: event.currentTarget.value || undefined })}
           />
         </label>
-        <label>
+        <label class={labelClass}>
           {m.expenses_year()}
           <select
+            class={controlClass}
             value={props.filters.year ? String(props.filters.year) : ""}
             onChange={(event) => set({ year: Number(event.currentTarget.value) || undefined })}
           >
@@ -118,16 +129,18 @@ export const ExpensesSection = (props: {
           </select>
         </label>
       </div>
-      <label class="check">
+      <label class={checkClass}>
         <input
+          class={checkboxClass}
           type="checkbox"
           checked={Boolean(props.filters.unallocated)}
           onChange={(event) => set({ unallocated: event.currentTarget.checked || undefined })}
         />
         {m.expenses_only_unallocated()}
       </label>
-      <label class="check">
+      <label class={checkClass}>
         <input
+          class={checkboxClass}
           type="checkbox"
           checked={Boolean(props.filters.missing)}
           onChange={(event) => set({ missing: event.currentTarget.checked || undefined })}
@@ -136,7 +149,7 @@ export const ExpensesSection = (props: {
       </label>
       <p role="status">{m.expenses_count({ count: shown().length })}</p>
       <Show when={shown().length} fallback={<p>{m.expenses_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={shown()} keyed={(expense) => expense.id}>
             {(expense) => <Item work={props.work} expense={expense()} cases={props.cases} />}
           </For>

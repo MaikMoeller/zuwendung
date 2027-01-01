@@ -1,3 +1,4 @@
+import { linkClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { Section } from "./parts.tsx";
@@ -48,8 +49,10 @@ export const OpenPoints = (props: { draft: Draft; preview: Preview }) => (
           {(point) => {
             const entry = () => describe(point, props.preview);
             return (
-              <li class="record-text">
-                <a href={entry().href}>{entry().label}</a>
+              <li class={typedTextClass}>
+                <a class={linkClass} href={entry().href}>
+                  {entry().label}
+                </a>
               </li>
             );
           }}
@@ -57,11 +60,11 @@ export const OpenPoints = (props: { draft: Draft; preview: Preview }) => (
       </ul>
     </Show>
     <Show when={props.draft.hints.length}>
-      <h3>{m.hints_title()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.hints_title()}</h3>
       <ul>
         <For each={props.draft.hints}>
           {(hint) => (
-            <li class="record-text">
+            <li class={typedTextClass}>
               {hint.code === "deadline_expired"
                 ? m.hint_deadline()
                 : m.hint_document({

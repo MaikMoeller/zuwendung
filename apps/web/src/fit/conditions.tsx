@@ -1,9 +1,11 @@
+import { actionsClass, Button, formClass, hintClass, typedTextClass } from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { conditionKinds } from "../../../../packages/foerderung/src/fit.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import { Area, Input, Select } from "./fields.tsx";
 import { Rating } from "./rating.tsx";
@@ -44,7 +46,7 @@ export const ConditionForm = (props: Props) => {
   };
   const label = () => (props.condition ? m.condition_edit() : m.condition_new());
   return (
-    <form onSubmit={submit} aria-label={label()}>
+    <form class={formClass} onSubmit={submit} aria-label={label()}>
       <Show when={!props.condition}>
         <Select
           label={m.condition_kind()}
@@ -61,20 +63,19 @@ export const ConditionForm = (props: Props) => {
       />
       <Input label={m.condition_source()} field={form.fields.source} required maxlength={500} />
       <FormState focusId="passung" entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {props.condition ? m.condition_save() : m.condition_add()}
-        </button>
+        </Button>
         <Show when={props.close}>
-          <button
-            type="button"
+          <Button
             onClick={() => {
               form.discard();
               props.close?.();
             }}
           >
             {m.cancel()}
-          </button>
+          </Button>
         </Show>
       </div>
       <Messages action={action} />
@@ -105,17 +106,18 @@ const ConditionItem = (props: ItemProps) => {
     if (await props.action.send(`${one()}/bestaetigen`, "POST", body)) focus(target);
   };
   const remove = async () => {
-    if (!window.confirm(m.condition_remove_confirm({ name: props.condition.text }))) return;
+    if (!(await ask(m.condition_remove_confirm({ name: props.condition.text }), m.remove_action())))
+      return;
     const body = { version: props.condition.version };
     if (await props.action.send(one(), "DELETE", body)) focus("passung");
   };
   const needsIdea = () => props.condition.kind === "projekt" && props.ideaId === null;
   return (
-    <li class="entry">
-      <h3 id={heading()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={heading()} tabindex={-1} class={typedTextClass}>
         {props.condition.text}
       </h3>
-      <p class="hint record-text">
+      <p class={`${hintClass} ${typedTextClass}`}>
         {kindLabels[props.condition.kind]()} · {m.condition_source()}: {props.condition.source}
       </p>
       <Show when={props.condition.state === "vorschlag"}>
@@ -125,13 +127,9 @@ const ConditionItem = (props: ItemProps) => {
             {(access) => <> · {m.via_access({ access: access() })}</>}
           </Show>
         </p>
-        <button
-          type="button"
-          aria-disabled={busyState(props.action)}
-          onClick={() => void confirm()}
-        >
+        <Button aria-disabled={busyState(props.action)} onClick={() => void confirm()}>
           {m.condition_confirm()}
-        </button>
+        </Button>
       </Show>
       <Show
         when={!needsIdea()}
@@ -159,17 +157,11 @@ const ConditionItem = (props: ItemProps) => {
       <Show
         when={editing()}
         fallback={
-          <div class="record-actions">
-            <button type="button" onClick={() => setEditing(true)}>
-              {m.condition_change()}
-            </button>
-            <button
-              type="button"
-              aria-disabled={busyState(props.action)}
-              onClick={() => void remove()}
-            >
+          <div class={actionsClass}>
+            <Button onClick={() => setEditing(true)}>{m.condition_change()}</Button>
+            <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
               {m.condition_remove()}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -199,7 +191,7 @@ export const ConditionList = (props: {
   return (
     <>
       <Show when={props.conditions.length} fallback={<p>{m.condition_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.conditions} keyed={(entry) => entry.id}>
             {(entry) => (
               <ConditionItem

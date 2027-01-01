@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { section, setUp } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 import { funder, lead, passage, post, program, searchAssistant, source } from "./search-steps.ts";
 
@@ -146,8 +147,8 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
   await axe(page);
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await sources.getByRole("button", { name: `${source} löschen` }).click();
+  await answer(page, true);
   await expect(sources.getByRole("alert")).toContainText("Ein Programm nutzt diese Quelle.");
   await sources.getByRole("button", { name: "Quelle hinzufügen" }).click();
   const first = "https://example.invalid/erste-quelle";
@@ -168,8 +169,8 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
     .getByRole("link", { name: funder });
   await giver.click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await sources.getByRole("button", { name: `${other} löschen` }).click();
+  await answer(page, true);
   await expect(sources.getByRole("link", { name: other })).toHaveCount(0);
   await expect(sources.getByText("Eintrag gelöscht.")).toBeVisible();
 });

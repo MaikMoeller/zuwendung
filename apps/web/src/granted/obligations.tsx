@@ -1,4 +1,14 @@
 import { Link } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  buttonClass,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { createField, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -6,6 +16,7 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { Due } from "../deadlines/people.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { kindLabels } from "./labels.ts";
@@ -23,7 +34,7 @@ const reportState = ({ report: { approved, submission } }: Obligation) => {
 
 const Facts = (props: { obligation: Obligation; today: string }) => (
   <>
-    <p class="hint">
+    <p class={hintClass}>
       {kindLabels[props.obligation.kind]()} · {m.entry_due()}:{" "}
       <Due
         day={props.obligation.due}
@@ -32,10 +43,10 @@ const Facts = (props: { obligation: Obligation; today: string }) => (
       />{" "}
       · {reportState(props.obligation)}
     </p>
-    <p class="record-text">
+    <p class={typedTextClass}>
       {m.obligation_source()}: {props.obligation.source || m.unknown()}
     </p>
-    <p class="record-text">
+    <p class={typedTextClass}>
       {m.obligation_requirements()}: {props.obligation.requirements || m.unknown()}
     </p>
     <Show when={props.obligation.includeReceipts}>
@@ -43,7 +54,7 @@ const Facts = (props: { obligation: Obligation; today: string }) => (
     </Show>
     <Show when={props.obligation.fulfilledAt}>
       {(at) => (
-        <p class="record-text">
+        <p class={typedTextClass}>
           {m.entry_done_by({
             date: timestampLabel(at()),
             name: props.obligation.fulfilledBy ?? m.unknown(),
@@ -75,10 +86,15 @@ const Otherwise = (props: Props) => {
     if (saved) focus(target);
   };
   return (
-    <form onSubmit={submit} aria-label={m.obligation_fulfil_name({ name: props.obligation.title })}>
-      <label>
+    <form
+      class={formClass}
+      onSubmit={submit}
+      aria-label={m.obligation_fulfil_name({ name: props.obligation.title })}
+    >
+      <label class={labelClass}>
         {m.obligation_note()}
         <textarea
+          class={controlClass}
           rows={2}
           required
           maxlength={1000}
@@ -90,9 +106,9 @@ const Otherwise = (props: Props) => {
         focusId={`pflicht-${props.obligation.id}`}
         entries={[{ label: m.obligation_note(), field: note, stored: () => "" }]}
       />
-      <button type="submit" aria-disabled={busyState(props.action)}>
+      <Button type="submit" aria-disabled={busyState(props.action)}>
         {m.obligation_fulfil_name({ name: props.obligation.title })}
-      </button>
+      </Button>
     </form>
   );
 };
@@ -109,19 +125,20 @@ const Item = (props: Props) => {
     if (await props.action.send(`${path()}/oeffnen`, "POST", body)) focus(target);
   };
   const remove = async () => {
-    if (!window.confirm(m.entry_remove_confirm({ name: props.obligation.title }))) return;
+    if (!(await ask(m.entry_remove_confirm({ name: props.obligation.title }), m.delete_action())))
+      return;
     const body = { version: props.obligation.version };
     if (await props.action.send(path(), "DELETE", body)) focus("pflichten");
   };
   return (
-    <li class="entry">
-      <h3 id={heading()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <h3 id={heading()} tabindex={-1} class={typedTextClass}>
         {props.obligation.title}
       </h3>
       <Facts obligation={props.obligation} today={props.today} />
       <p>
         <Link
-          class="action-link"
+          class={buttonClass({ variant: "ghost" })}
           to="/akten/$id/bericht/$obligationId"
           params={{ id: props.work.akteId, obligationId: props.obligation.id }}
         >
@@ -132,34 +149,22 @@ const Item = (props: Props) => {
         when={!done()}
         fallback={
           <Show when={!sent()}>
-            <button
-              type="button"
-              aria-disabled={busyState(props.action)}
-              onClick={() => void reopen()}
-            >
+            <Button aria-disabled={busyState(props.action)} onClick={() => void reopen()}>
               {m.entry_reopen({ name: props.obligation.title })}
-            </button>
+            </Button>
           </Show>
         }
       >
         <Show
           when={editing()}
           fallback={
-            <div class="record-actions">
-              <button
-                type="button"
-                id={`pflicht-edit-${props.obligation.id}`}
-                onClick={() => setEditing(true)}
-              >
+            <div class={actionsClass}>
+              <Button id={`pflicht-edit-${props.obligation.id}`} onClick={() => setEditing(true)}>
                 {m.entry_edit_name({ name: props.obligation.title })}
-              </button>
-              <button
-                type="button"
-                aria-disabled={busyState(props.action)}
-                onClick={() => void remove()}
-              >
+              </Button>
+              <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
                 {m.entry_remove({ name: props.obligation.title })}
-              </button>
+              </Button>
             </div>
           }
         >
@@ -184,7 +189,7 @@ export const ObligationsSection = (props: {
   return (
     <Section id="pflichten" title={m.obligations_title()}>
       <Show when={props.obligations.length} fallback={<p>{m.obligations_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.obligations} keyed={(obligation) => obligation.id}>
             {(obligation) => (
               <Item
@@ -198,7 +203,7 @@ export const ObligationsSection = (props: {
         </ul>
       </Show>
       <Messages action={action} />
-      <h3>{m.obligation_new()}</h3>
+      <h3 class="font-semibold wrap-anywhere">{m.obligation_new()}</h3>
       <ObligationForm work={props.work} />
     </Section>
   );

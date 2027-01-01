@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { Button, controlClass, formClass, hintClass, labelClass, linkClass } from "@zuwendung/ui";
 import { createSignal, For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
@@ -29,28 +30,27 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
   return (
     <Section id="idee-programme" title={m.idea_program_title()}>
       <Show when={props.data.programs.length} fallback={<p>{m.idea_program_none()}</p>}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={props.data.programs} keyed={(program) => program.id}>
             {(program) => (
               <li>
                 <div>
-                  <Link to="/treffer/$id" params={{ id: program().id }}>
+                  <Link class={linkClass} to="/treffer/$id" params={{ id: program().id }}>
                     {program().name}
                   </Link>
-                  <p class="hint">
+                  <p class={hintClass}>
                     {program().giver ?? m.unknown()} · {statusLabel[program().status]()}
                   </p>
                   <Show when={counts(program().id)}>
-                    {(numbers) => <p class="hint">{countsText(numbers())}</p>}
+                    {(numbers) => <p class={hintClass}>{countsText(numbers())}</p>}
                   </Show>
                 </div>
-                <button
-                  type="button"
+                <Button
                   aria-disabled={busyState(action)}
                   onClick={() => void change(program().id, "DELETE")}
                 >
                   {m.idea_unlink({ title: program().name })}
-                </button>
+                </Button>
               </li>
             )}
           </For>
@@ -58,15 +58,17 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
       </Show>
       <Show when={props.data.idea.archivedAt === null && free().length}>
         <form
+          class={formClass}
           aria-label={m.program_link()}
           onSubmit={(event) => {
             event.preventDefault();
             if (picked()) void change(picked(), "PUT");
           }}
         >
-          <label>
+          <label class={labelClass}>
             {m.program_link_choose()}
             <select
+              class={controlClass}
               required
               value={picked()}
               onChange={(event) => setPicked(event.currentTarget.value)}
@@ -77,22 +79,22 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
               </For>
             </select>
           </label>
-          <button type="submit" aria-disabled={busyState(action)}>
+          <Button type="submit" aria-disabled={busyState(action)}>
             {m.program_link()}
-          </button>
+          </Button>
         </form>
       </Show>
       <Messages action={action} />
       <Show when={props.data.akten.length}>
-        <h3>{m.cases()}</h3>
-        <ul class="entries">
+        <h3 class="font-semibold wrap-anywhere">{m.cases()}</h3>
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={props.data.akten} keyed={(akte) => akte.id}>
             {(akte) => (
               <li>
-                <Link to="/akten/$id" params={{ id: akte().id }}>
+                <Link class={linkClass} to="/akten/$id" params={{ id: akte().id }}>
                   {akte().name}
                 </Link>
-                <span class="hint">{statusLabel[akte().status]()}</span>
+                <span class={hintClass}>{statusLabel[akte().status]()}</span>
               </li>
             )}
           </For>

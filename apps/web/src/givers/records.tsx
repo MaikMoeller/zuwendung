@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/solid-router";
+import { hintClass, linkClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { Section } from "../antrag/parts.tsx";
 import { dateLabel, germanEuros, statusLabel } from "../funding.ts";
@@ -14,46 +15,46 @@ export const GiverRecords = (props: { data: GiverData }) => (
         {m.giver_grants_unknown({ count: props.data.grantsUnknown })}
       </p>
     </Show>
-    <h3>{m.giver_programs()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.giver_programs()}</h3>
     <Show when={props.data.programs.length} fallback={<p>{m.giver_no_programs()}</p>}>
-      <ul class="entries">
+      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
         <For each={props.data.programs} keyed={(program) => program.id}>
           {(program) => (
             <li>
-              <Link to="/treffer/$id" params={{ id: program().id }}>
+              <Link class={linkClass} to="/treffer/$id" params={{ id: program().id }}>
                 {program().name}
               </Link>
-              <span class="hint">{statusLabel[program().status]()}</span>
+              <span class={hintClass}>{statusLabel[program().status]()}</span>
             </li>
           )}
         </For>
       </ul>
     </Show>
-    <h3>{m.cases()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.cases()}</h3>
     <Show when={props.data.akten.length} fallback={<p>{m.giver_no_cases()}</p>}>
-      <ul class="entries">
+      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
         <For each={props.data.akten} keyed={(akte) => akte.id}>
           {(akte) => (
             <li>
-              <Link to="/akten/$id" params={{ id: akte().id }}>
+              <Link class={linkClass} to="/akten/$id" params={{ id: akte().id }}>
                 {akte().name}
               </Link>
-              <span class="hint">{statusLabel[akte().status]()}</span>
+              <span class={hintClass}>{statusLabel[akte().status]()}</span>
             </li>
           )}
         </For>
       </ul>
     </Show>
-    <h3>{m.giver_open_duties()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.giver_open_duties()}</h3>
     <Show when={props.data.openObligations.length} fallback={<p>{m.giver_no_duties()}</p>}>
-      <ul class="entries">
+      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
         <For each={props.data.openObligations} keyed={(duty) => duty.id}>
           {(duty) => (
             <li>
-              <Link to="/akten/$id" params={{ id: duty().akteId }}>
+              <Link class={linkClass} to="/akten/$id" params={{ id: duty().akteId }}>
                 {duty().title}
               </Link>
-              <span class="hint">
+              <span class={hintClass}>
                 {duty().due === null ? m.unknown() : dateLabel(duty().due ?? "")}
               </span>
             </li>

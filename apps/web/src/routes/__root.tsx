@@ -10,6 +10,7 @@ import type { Element } from "solid-js";
 import { onSettled, Show } from "solid-js";
 import { api, type Session } from "../api.ts";
 import { CaptureDialog } from "../capture/dialog.tsx";
+import { AskDialog } from "../frame/ask.tsx";
 import { followPage } from "../frame/follow-page.ts";
 import { LegalFooter, Sidebar, TabBar, TopBar } from "../frame/nav.tsx";
 import { signOutFailed } from "../frame/sign-out.ts";
@@ -87,6 +88,7 @@ const Shell = () => {
         <TabBar />
         <CaptureDialog />
       </Show>
+      <AskDialog />
     </>
   );
 };
