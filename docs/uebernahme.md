@@ -96,5 +96,5 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-53 | Bleibt ein Suchlauf aus, meldet die App das per E-Mail | Vorgabe | übernommen | 8 | `apps/server/src/reminders/search.test.ts` | |
 | V-54 | Die KI prüft den fertigen Antrag gegen die Kriterien und legt Aufgaben an | Vorgabe | übernommen | 8 | `skills/foerderantrag/SKILL.md` | |
 | V-55 | Ablehnungsgründe fließen in die nächste Suche ein | Vorgabe | übernommen | 3 | `apps/server/src/mcp/views.ts`, `docs/pakete/03-mcp.md`; der Suchlauf liest sie mit den Treffern | |
-| V-56 | Die Suche deckt auch Förderungen der EU ab | Vorgabe | offen | 18 | | |
-| V-57 | Die Stiftungssuche des Bundesverbands wird nie automatisch abgerufen | Vorgabe | offen | 18 | | |
+| V-56 | Die Suche deckt auch Förderungen der EU ab | Vorgabe | übernommen | 18 | `skills/foerdersuche/scripts/export.ts`, `skills/foerdersuche/scripts/export.test.ts`, `apps/server/src/suche/run.ts` | |
+| V-57 | Die Stiftungssuche des Bundesverbands wird nie automatisch abgerufen | Vorgabe | übernommen | 18 | `packages/foerderung/src/search.test.ts`, `skills/foerdersuche/scripts/pages.test.ts` | |

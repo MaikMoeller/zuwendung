@@ -136,7 +136,8 @@ Die Oberfläche liegt in `apps/web/src/fit`, `profile`, `ideas` und `givers`. Di
 Ein Assistent mit dem Recht **Suche** fragt mit `suchauftrag_lesen`, was fällig ist: Teile der Suche,
 **Quellen** und offene Neubewertungen. Am Ende meldet er mit `suchlauf_melden`, welche Teile er erledigt hat.
 Nur diese rücken weiter. Die Adresse jedes Programms ist automatisch eine Quelle seines Gebers, auch nach
-einem Neustart. Seiten der DSEE und von Reflecta stehen immer auf **aus** und werden von Hand geprüft.
+einem Neustart. Seiten der DSEE, von Reflecta und der Stiftungssuche stehen immer auf **aus** und werden
+von Hand geprüft.
 
 Gefundene Änderungen an einem Programm sind **Änderungsvorschläge**. Erst wenn ein Mensch sie in der App
 annimmt, ändert sich das Programm. Akten bleiben unverändert. Ein ausgebliebener Lauf, geänderte Fristen und

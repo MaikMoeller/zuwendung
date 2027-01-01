@@ -55,7 +55,7 @@ const seed = async (page: Page) => {
     sources: [{ id: entry.id, result: "geaendert", hash: "a".repeat(64) }],
   });
   await call("suchlauf_melden", {
-    parts: ["export_bund"],
+    parts: ["export_bund", "export_eu"],
     numbers: { newPrograms: 0, changes: 3, sources: 1, ratings: 0 },
     remark: "Richtlinie geprüft.",
   });
@@ -75,6 +75,9 @@ test("Suchlauf prüfen und Änderungen entscheiden", async ({ page }) => {
     .getByRole("listitem")
     .filter({ has: page.getByRole("link", { name: source, exact: true }) });
   await expect(section(page, "Letzte Suchläufe").getByText("Richtlinie geprüft.")).toBeVisible();
+  await expect(
+    section(page, "Letzte Suchläufe").getByText("Bundesexport für Programme der EU"),
+  ).toBeVisible();
   await expect(section(page, "Förderdatenbank des Bundes").getByText(/CC BY-ND 4.0/)).toBeVisible();
   await expect(changes.getByText(passage, { exact: true })).toHaveCount(3);
   await expect(changes.locator("angebot")).toHaveCount(0);

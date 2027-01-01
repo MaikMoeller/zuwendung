@@ -9,6 +9,7 @@ const blockedHosts = [
   "deutsche-stiftung-engagement-und-ehrenamt.de",
   "reflecta.network",
   "reflecta.org",
+  "stiftungssuche.de",
 ];
 const ipv4 = new BlockList();
 for (const [ip, bits] of [

@@ -27,6 +27,7 @@ const manualHosts = [
   "deutsche-stiftung-engagement-und-ehrenamt.de",
   "reflecta.network",
   "reflecta.org",
+  "stiftungssuche.de",
 ];
 const aggregatorHosts = [...manualHosts, "foerderdatenbank.de"];
 const retryDays = 7;

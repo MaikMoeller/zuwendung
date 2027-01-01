@@ -25,12 +25,12 @@ it("moves on only the parts a run finished and leaves the rest due", async () =>
   const idea = await f.idea("Sternwarte");
   const hidden = await f.idea("Geheime Werkstatt");
   await release(f, idea.id);
-  const all = ["export_bund", "export_land", `idee:${idea.id}`];
+  const all = ["export_bund", "export_eu", "export_land", `idee:${idea.id}`];
   expect(keys(await f.order())).toEqual(all);
   expect(await f.report([`idee:${hidden.id}`])).toEqual(await f.report(["idee:unknown"]));
   expect(await f.report(["export_bund", `idee:${hidden.id}`])).toMatchObject({ error: "not_due" });
   expect(keys(await f.order())).toEqual(all);
-  expect(await f.report(["export_bund"], "Abgebrochen")).toMatchObject({ stillDue: { parts: 2 } });
+  expect(await f.report(["export_bund"], "Abgebrochen")).toMatchObject({ stillDue: { parts: 3 } });
   expect(keys(await f.order())).toEqual(all.slice(1));
   await f.report(all.slice(1));
   expect(keys(await f.order())).toEqual([]);

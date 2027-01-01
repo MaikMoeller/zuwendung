@@ -80,7 +80,7 @@ export const changeProposal = sqliteTable(
   ],
 );
 
-/** When a part of the search was last finished: export_bund, export_land or idee:<id>. */
+/** When a part of the search was last finished: export_bund, export_land, export_eu or idee:<id>. */
 export const searchPart = sqliteTable(
   "search_part",
   { key: text().primaryKey().notNull(), doneOn: text("done_on").notNull() },
