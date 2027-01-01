@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { linkClass, PageHead } from "@zuwendung/ui";
+import { linkTargetClass, PageHead } from "@zuwendung/ui";
 import { m } from "../paraglide/messages.js";
 
 const Legal = () => {
@@ -9,12 +9,12 @@ const Legal = () => {
       <p>{m.legal_license()}</p>
       <p>
         {m.legal_origin()}{" "}
-        <a class={linkClass} href="https://github.com/Speicherstadt/soll">
+        <a class={linkTargetClass} href="https://github.com/Speicherstadt/soll">
           {m.legal_project()}
         </a>
       </p>
       <p>
-        <a class={linkClass} href="https://github.com/MaikMoeller/zuwendung">
+        <a class={linkTargetClass} href="https://github.com/MaikMoeller/zuwendung">
           {m.legal_source()}
         </a>
       </p>

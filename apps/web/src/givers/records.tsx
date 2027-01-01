@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router";
-import { buttonClass, hintClass, List, linkClass, StateMessage } from "@zuwendung/ui";
+import { buttonClass, hintClass, List, linkTargetClass, StateMessage } from "@zuwendung/ui";
 import { ClipboardList, Folder, Inbox } from "lucide";
 import { For, Show } from "solid-js";
 import { Section } from "../antrag/parts.tsx";
@@ -31,7 +31,7 @@ export const GiverRecords = (props: { data: GiverData }) => (
         <For each={props.data.programs} keyed={(program) => program.id}>
           {(program) => (
             <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
-              <Link class={linkClass} to="/treffer/$id" params={{ id: program().id }}>
+              <Link class={linkTargetClass} to="/treffer/$id" params={{ id: program().id }}>
                 {program().name}
               </Link>
               <span class={hintClass}>{statusLabel[program().status]()}</span>
@@ -55,7 +55,7 @@ export const GiverRecords = (props: { data: GiverData }) => (
         <For each={props.data.akten} keyed={(akte) => akte.id}>
           {(akte) => (
             <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
-              <Link class={linkClass} to="/akten/$id" params={{ id: akte().id }}>
+              <Link class={linkTargetClass} to="/akten/$id" params={{ id: akte().id }}>
                 {akte().name}
               </Link>
               <span class={hintClass}>{statusLabel[akte().status]()}</span>
@@ -79,7 +79,7 @@ export const GiverRecords = (props: { data: GiverData }) => (
         <For each={props.data.openObligations} keyed={(duty) => duty.id}>
           {(duty) => (
             <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
-              <Link class={linkClass} to="/akten/$id" params={{ id: duty().akteId }}>
+              <Link class={linkTargetClass} to="/akten/$id" params={{ id: duty().akteId }}>
                 {duty().title}
               </Link>
               <span class={hintClass}>

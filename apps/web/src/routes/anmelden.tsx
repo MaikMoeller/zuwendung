@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { Button, formClass, linkClass, PageHead, SaveButton } from "@zuwendung/ui";
+import { Button, formClass, linkTargetClass, PageHead, SaveButton } from "@zuwendung/ui";
 import { createSignal, Show } from "solid-js";
 import { api, auth } from "../api.ts";
 import { Credentials, ErrorMessage } from "../forms.tsx";
@@ -48,7 +48,7 @@ const SignIn = () => {
       </form>
       <Show when={!setup().configured}>
         <p>
-          <Link class={linkClass} to="/einrichtung">
+          <Link class={linkTargetClass} to="/einrichtung">
             {m.setup()}
           </Link>
         </p>

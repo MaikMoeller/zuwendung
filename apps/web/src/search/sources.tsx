@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/solid-router";
-import { actionsClass, Button, factsClass, List, linkClass, StateMessage } from "@zuwendung/ui";
+import {
+  actionsClass,
+  Button,
+  factsClass,
+  List,
+  linkTargetClass,
+  StateMessage,
+} from "@zuwendung/ui";
 import { Link2 } from "lucide";
 import { For, Show } from "solid-js";
 import { nextCheck } from "../../../../packages/foerderung/src/search.ts";
@@ -30,14 +37,14 @@ const nextDay = ({ rhythm, checkedOn, nextCheckOn, due, programs }: Source) => {
 
 const SourceFacts = (props: { source: Source; showGiver: boolean }) => (
   <>
-    <p>
+    <p class="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center">
       <ExternalLink url={props.source.url} />
     </p>
     <Show when={props.showGiver}>
       <p>
         <Show when={props.source.giverId} fallback={m.search_no_giver()}>
           {(id) => (
-            <Link class={linkClass} to="/foerdergeber/$id" params={{ id: id() }}>
+            <Link class={linkTargetClass} to="/foerdergeber/$id" params={{ id: id() }}>
               {props.source.giverName || m.unknown()}
             </Link>
           )}

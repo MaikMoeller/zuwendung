@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
-import { linkClass, PageHead } from "@zuwendung/ui";
+import { linkTargetClass, PageHead } from "@zuwendung/ui";
 import { createMemo, createSignal, Loading, onSettled, Show } from "solid-js";
 import { api } from "../api.ts";
 import { Enroll } from "../forms.tsx";
@@ -34,7 +34,7 @@ const Invitation = () => {
         </Show>
       </Loading>
       <p>
-        <Link class={linkClass} to="/anmelden">
+        <Link class={linkTargetClass} to="/anmelden">
           {m.sign_in()}
         </Link>
       </p>

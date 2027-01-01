@@ -5,7 +5,7 @@ import {
   formClass,
   hintClass,
   List,
-  linkClass,
+  linkTargetClass,
   SaveButton,
   StateMessage,
   TextAreaField,
@@ -93,7 +93,7 @@ const ReceiptItem = (props: {
       <div>
         <Show when={props.receipt.size !== null} fallback={<span>{name()}</span>}>
           <a
-            class={linkClass}
+            class={linkTargetClass}
             href={`/api/zahlungen/belege/${encodeURIComponent(props.receipt.id)}/datei`}
             download
           >
@@ -279,7 +279,7 @@ export const Detail = (props: {
           <For each={data().allocations} keyed={(allocation) => allocation.id}>
             {(allocation) => (
               <li class={typedTextClass}>
-                <Link class={linkClass} to="/akten/$id" params={{ id: allocation().akteId }}>
+                <Link class={linkTargetClass} to="/akten/$id" params={{ id: allocation().akteId }}>
                   {caseName(allocation().akteId)}
                 </Link>
                 {": "}

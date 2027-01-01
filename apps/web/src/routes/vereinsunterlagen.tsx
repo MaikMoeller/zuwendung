@@ -5,7 +5,7 @@ import {
   formClass,
   hintClass,
   List,
-  linkClass,
+  linkTargetClass,
   PageHead,
   SaveButton,
   StateMessage,
@@ -58,9 +58,10 @@ const Upload = () => {
     const sent = validUntil.value();
     if (sent) data.set("validUntil", sent);
     if (!(await action.request("", "POST", data, m.library_uploaded()))) return;
-    clearPicked(form, file);
+    const sameFile = clearPicked(form, file);
+    const sameDate = validUntil.value() === sent;
     validUntil.settle(sent);
-    if (!pickedFile(form) && !validUntil.dirty()) close();
+    if (sameFile && sameDate) close();
   };
   return (
     <Section id="upload" title={m.library_upload_title()}>
@@ -119,8 +120,9 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
     const sent = day.value();
     const body = { validUntil: sent || null };
     if (await action.request(path(), "PUT", body, m.saved())) {
+      const unchanged = day.value() === sent;
       day.settle(sent);
-      if (!day.dirty()) close();
+      if (unchanged) close();
     }
   };
   const remove = async () => {
@@ -132,7 +134,7 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
   return (
     <li class="grid min-w-0 gap-3 px-4 py-3 wrap-anywhere">
       <div>
-        <a class={linkClass} href={`/api/vereinsunterlagen${path()}`} download>
+        <a class={linkTargetClass} href={`/api/vereinsunterlagen${path()}`} download>
           {props.file.name}
         </a>
         <p class={hintClass}>

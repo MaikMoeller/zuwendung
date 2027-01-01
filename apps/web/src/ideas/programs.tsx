@@ -5,7 +5,7 @@ import {
   formClass,
   hintClass,
   List,
-  linkClass,
+  linkTargetClass,
   SaveButton,
   SelectField,
   StateMessage,
@@ -60,7 +60,7 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
             {(program) => (
               <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
                 <div>
-                  <Link class={linkClass} to="/treffer/$id" params={{ id: program().id }}>
+                  <Link class={linkTargetClass} to="/treffer/$id" params={{ id: program().id }}>
                     {program().name}
                   </Link>
                   <p class={hintClass}>
@@ -142,7 +142,7 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
           <For each={props.data.akten} keyed={(akte) => akte.id}>
             {(akte) => (
               <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
-                <Link class={linkClass} to="/akten/$id" params={{ id: akte().id }}>
+                <Link class={linkTargetClass} to="/akten/$id" params={{ id: akte().id }}>
                   {akte().name}
                 </Link>
                 <span class={hintClass}>{statusLabel[akte().status]()}</span>

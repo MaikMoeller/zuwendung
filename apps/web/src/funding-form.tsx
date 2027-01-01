@@ -5,7 +5,7 @@ import {
   buttonClass,
   formClass,
   List,
-  linkClass,
+  linkTargetClass,
   SaveButton,
   SelectField,
   TextAreaField,
@@ -69,7 +69,7 @@ const Duplicates = (props: { matches: Candidate[] }) => (
         {(entry) => (
           <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
             <a
-              class={linkClass}
+              class={linkTargetClass}
               href={`/${entry.group}/${encodeURIComponent(entry.id)}`}
               target="_blank"
               rel="noopener"
@@ -217,7 +217,7 @@ export const FundingForm = (props: {
       </Show>
       <ErrorMessage text={error()} />
       <Show when={conflict() && initial}>
-        <a class={linkClass} href={endpoint} target="_blank" rel="noopener">
+        <a class={linkTargetClass} href={endpoint} target="_blank" rel="noopener">
           {m.current_record()}
         </a>
       </Show>
