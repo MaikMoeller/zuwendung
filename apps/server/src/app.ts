@@ -1,5 +1,6 @@
 import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { checkSetupCode } from "@speicherstadt/auth-security/setup-code";
+import { createHealth } from "@speicherstadt/operations/health";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
@@ -11,7 +12,7 @@ import { type ApiEnv, data } from "./api-input.ts";
 import { applicationApi, applicationBodyLimit } from "./application/api.ts";
 import type { Mailer } from "./application/mail.ts";
 import { createAuth } from "./auth/auth.ts";
-import type { Db } from "./db/open.ts";
+import { checkReadable, type Db } from "./db/open.ts";
 import { deadlinesApi } from "./deadlines/api.ts";
 import { fitApi } from "./fit/api.ts";
 import { fundingApi } from "./funding-api.ts";
@@ -161,7 +162,11 @@ export const createApp = (options: Options) => {
       permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
     }),
   );
-  app.get("/health", (c) => c.json({ ok: true }));
+  const health = createHealth({
+    checks: { database: () => checkReadable(db) },
+  });
+  app.get("/livez", () => health.live());
+  for (const path of ["/readyz", "/health"]) app.get(path, () => health.ready());
   app.route("/api", api);
   app.route("/mcp", mcpRoutes(access, fundingTools(db, now), url, now));
   // Public like the web app itself: the sign-in page needs the look before there is a session.

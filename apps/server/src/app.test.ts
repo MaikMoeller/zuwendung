@@ -22,7 +22,7 @@ it("protects the entire API except the explicit public routes", async () => {
       expect((await api(path, method)).status, `${method} ${path}`).toBe(401);
     }
     const health = await api("/health");
-    expect(await health.json()).toEqual({ ok: true });
+    expect(await health.json()).toEqual({ status: "ok", checks: { database: "ok" } });
     expect(health.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
     expect((await api("/api/setup")).headers.get("cache-control")).toBe("no-store");
   } finally {

@@ -27,13 +27,15 @@ const env = {
   ZUWENDUNG_WEB_DIR: resolve("apps/web/dist"),
   ZUWENDUNG_DATA_DIR: directory,
 };
+/** The SPA answers unknown paths with 200 as well, so only the JSON proves the route. */
+const isHealthy = async (path: string) => {
+  const response = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(1000) });
+  return response.status === 200 && (await response.json()).status === "ok";
+};
 const child = Bun.spawn([binary], { env, stdout: "inherit", stderr: "inherit" });
 try {
   const waitForHealth = async (remaining: number): Promise<void> => {
-    const response = await fetch(`${origin}/health`, { signal: AbortSignal.timeout(1000) }).catch(
-      () => null,
-    );
-    if (response?.ok) return;
+    if (await isHealthy("/health").catch(() => false)) return;
     if (remaining === 0 || child.exitCode !== null)
       throw new Error("Binary did not respond on /health");
     await Bun.sleep(200);
@@ -42,6 +44,9 @@ try {
   await waitForHealth(25);
   const check = await Bun.spawn([binary, "health"], { env }).exited;
   if (check !== 0) throw new Error("Binary health command failed");
+  for (const path of ["/livez", "/readyz"]) {
+    if (!(await isHealthy(path))) throw new Error(`Binary is not healthy on ${path}`);
+  }
   const [page, protectedApi] = await Promise.all([
     fetch(`${origin}/rechtliches`),
     fetch(`${origin}/api/members`),

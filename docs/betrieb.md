@@ -66,6 +66,10 @@ zusätzlich die entsprechenden Variablen unter `environment`. Das Format steht i
 
 Das Image auf `ghcr.io` ist öffentlich und lässt sich ohne Anmeldung abrufen.
 
+Den Zustand prüfst du ohne Anmeldung: `/livez` antwortet mit 200, solange der Prozess läuft. `/readyz` antwortet mit
+503, wenn die App die Datenbank nicht lesen kann. `/health` antwortet wie `/readyz`, auch der Healthcheck im Image fragt
+die Bereitschaft ab. Mail und Kalender gehören nicht dazu.
+
 Die Lizenztexte der App und der eingebauten Pakete liegen im Image unter `/usr/share/licenses/zuwendung`.
 
 Ein Reverse Proxy auf dem Docker-Host verbindet sich mit `127.0.0.1:8210`. Im App-Container kommt die

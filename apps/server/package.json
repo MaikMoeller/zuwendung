@@ -14,6 +14,7 @@
     "@speicherstadt/auth-security": "https://github.com/Speicherstadt/bausteine/releases/download/auth-security-v0.2.11/auth-security.tgz",
     "@speicherstadt/mail": "https://github.com/Speicherstadt/bausteine/releases/download/mail-v0.2.13/mail.tgz",
     "@speicherstadt/mcp": "https://github.com/Speicherstadt/bausteine/releases/download/mcp-v0.1.30/mcp.tgz",
+    "@speicherstadt/operations": "https://github.com/Speicherstadt/bausteine/releases/download/operations-v0.1.55/operations.tgz",
     "@zuwendung/foerderung": "workspace:*",
     "better-auth": "1.7.28",
     "drizzle-orm": "0.45.4",

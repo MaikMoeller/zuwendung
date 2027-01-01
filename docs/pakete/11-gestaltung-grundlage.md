@@ -14,6 +14,15 @@ funktionieren im neuen Rahmen unverändert weiter und folgen in Paket 12.
 - Jede Instanz kann Farben und Schriften über einen Ordner auf dem Server ändern. Repo und Image bleiben neutral.
 - Nur die Oberfläche ändert sich. Datenmodell, API, Rechte, Warnungen und Rückfragen bleiben, wie sie sind.
 
+## Vorgaben
+
+- T-01: Tailwind 4 ist eingebunden, neue Bausteine und umgebaute Seiten nutzen es.
+- O-01: Gemeinsame Bausteine liegen in `packages/ui` und werden von dort benutzt.
+- O-02: Die App liefert Geist und Geist Mono selbst aus.
+- O-03: Symbole kommen aus `lucide`.
+- O-04: `DESIGN.md` beschreibt den freigegebenen Entwurf.
+- O-05: Der Pull Request zeigt Bilder bei 390 und 1280 px, hell und dunkel, mit erfundenen Daten.
+
 ## Umfang
 
 ### Grundlage
