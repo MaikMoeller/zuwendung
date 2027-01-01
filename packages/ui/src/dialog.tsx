@@ -33,7 +33,10 @@ export const Dialog = (props: {
         element = el;
       }}
       aria-labelledby={id}
-      onClose={() => props.onClose()}
+      onClose={() => {
+        // The event comes late. By then the dialog may already be open again.
+        if (!element?.open) props.onClose();
+      }}
       onPointerDown={(event) => {
         onBackdrop = event.target === element;
       }}

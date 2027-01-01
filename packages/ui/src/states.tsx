@@ -37,7 +37,7 @@ export const Skeleton = (props: { label: string }) => (
     <div aria-hidden="true" class="divide-y divide-border rounded-lg border border-border">
       <For each={widths}>
         {(width) => (
-          <div class="grid gap-2 px-4 py-4">
+          <div class="grid grid-cols-1 gap-2 px-4 py-4">
             <span class={`block h-3.5 rounded-sm bg-accent-surface ${width}`} />
             <span class="block h-3.5 w-1/3 rounded-sm bg-accent-surface" />
           </div>
