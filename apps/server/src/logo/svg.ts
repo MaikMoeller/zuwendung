@@ -1,8 +1,9 @@
+import { createNode, isTooComplex, type Node, readSheet, textWeight } from "./svg-cost.ts";
 import {
   allowedAttributes,
   allowedElements,
   allowedFunctions,
-  isLabel,
+  isPlain,
   svgNamespace,
   xlinkNamespace,
 } from "./svg-names.ts";
@@ -22,15 +23,19 @@ type Reason =
   | "attribute"
   | "reference"
   | "style"
-  | "nested_use";
+  | "nested_use"
+  | "too_complex";
 export type Problem = { reason: Reason; detail?: string };
 type Attributes = Map<string, string>;
 type State = {
-  /** The open elements with their ids, outermost first. */
-  open: { name: string; id: string | undefined }[];
+  /** The open elements, outermost first. */
+  open: Node[];
+  nodes: Node[];
   rooted: boolean;
   /** The text of the open style element. Comments between its parts do not separate them. */
   style: string;
+  /** What the classes of all style elements refer to */
+  sheet: Parameters<typeof readSheet>[1];
   copied: Set<string>;
   /** Ids of elements that contain or are a copy themselves. */
   copying: Set<string>;
@@ -43,7 +48,7 @@ const problem = (reason: Reason, detail?: string): Problem =>
 const name = "[A-Za-z_][\\w.-]*(?::[A-Za-z_][\\w.-]*)?";
 const space = "[ \\t\\r\\n]";
 const declaration =
-  /^<\?xml[ \t\r\n]+version=(["'])1\.0\1(?:[ \t\r\n]+encoding=(["'])utf-8\2)?(?:[ \t\r\n]+standalone=(["'])(?:yes|no)\3)?[ \t\r\n]*\?>/i;
+  /^<\?xml\s+version\s*=\s*(["'])1\.0\1(?:\s+encoding\s*=\s*(["'])utf-8\2)?(?:\s+standalone\s*=\s*(["'])(?:yes|no)\3)?\s*\?>/i;
 const opening = new RegExp(`<(${name})`, "y");
 const closing = new RegExp(`</(${name})${space}*>`, "y");
 const tagEnd = new RegExp(`${space}*(/?)>`, "y");
@@ -89,7 +94,7 @@ const decode = (raw: string): { text: string } | Problem => {
   return { text: parts.join("") };
 };
 
-const ownFragment = /^\s*(["']?)#[^\s"'()<>]+\1\s*\)/;
+const ownFragment = /^\s*(["']?)#[^\s"'()<>%]+\1\s*\)/;
 
 /** Styles and attribute values share one syntax. Escapes and rules with @ are never needed. */
 const checkStyle = (text: string): Problem | null => {
@@ -111,10 +116,10 @@ const checkAttribute = (key: string, value: string): Problem | null => {
   if (key === "xmlns:xlink") return value === xlinkNamespace ? null : problem("attribute", key);
   // Programs declare prefixes they do not use. Names that do use one are refused.
   if (key.startsWith("xmlns:")) return null;
-  if (isLabel(key)) return null;
+  if (isPlain(key)) return null;
   if (!allowedAttributes.has(key)) return problem("attribute", key);
   if (key === "href" || key === "xlink:href")
-    return /^#[^\s"'()<>\\]+$/.test(value) ? null : problem("reference", key);
+    return /^#[^\s"'()<>\\%]+$/.test(value) ? null : problem("reference", key);
   return checkStyle(value);
 };
 
@@ -148,7 +153,9 @@ const noteCopy = (state: State, attributes: Attributes) => {
 
 const closeElement = (state: State): Problem | null => {
   const closed = state.open.pop();
-  return closed?.name === "style" ? checkStyle(state.style) : null;
+  if (closed?.name !== "style") return null;
+  const wrong = checkStyle(state.style);
+  return wrong ?? (readSheet(state.style, state.sheet) ? null : problem("style", "url("));
 };
 
 const readOpening = (text: string, start: number, state: State): Step => {
@@ -166,7 +173,10 @@ const readOpening = (text: string, start: number, state: State): Step => {
   // Without its namespace the browser shows no picture.
   if (!state.rooted && !read.attributes.has("xmlns")) return problem("not_svg");
   state.rooted = true;
-  state.open.push({ name: element, id: read.attributes.get("id") });
+  const node = createNode(element, read.attributes, read.at - start);
+  state.open.at(-1)?.children.push(node);
+  state.open.push(node);
+  state.nodes.push(node);
   if (element === "style") state.style = "";
   if (element === "use") noteCopy(state, read.attributes);
   const wrong = end[1] ? closeElement(state) : null;
@@ -174,9 +184,10 @@ const readOpening = (text: string, start: number, state: State): Step => {
 };
 
 const readText = (raw: string, state: State): Problem | null => {
-  if (!state.open.length)
-    return blank.test(raw) ? null : problem(state.rooted ? "malformed" : "not_svg");
-  if (state.open.at(-1)?.name === "style") state.style += raw;
+  const parent = state.open.at(-1);
+  if (!parent) return blank.test(raw) ? null : problem(state.rooted ? "malformed" : "not_svg");
+  if (parent.name === "style") state.style += raw;
+  parent.weight += textWeight(raw.length);
   return null;
 };
 
@@ -226,8 +237,10 @@ export const checkSvg = (bytes: Uint8Array): Problem | null => {
   if (forbiddenCharacter.test(text)) return problem("malformed");
   const state: State = {
     open: [],
+    nodes: [],
     rooted: false,
     style: "",
+    sheet: new Map(),
     copied: new Set(),
     copying: new Set(),
   };
@@ -238,9 +251,11 @@ export const checkSvg = (bytes: Uint8Array): Problem | null => {
     if ("reason" in step) return step;
     at = step.at;
   }
-  if (!state.rooted) return problem("not_svg");
+  const root = state.nodes[0];
+  if (!root) return problem("not_svg");
   if (state.open.length) return problem("malformed");
   // Copies of copies multiply with every level and can freeze the browser on each page.
   const nested = [...state.copied].find((id) => state.copying.has(id));
-  return nested === undefined ? null : problem("nested_use", nested);
+  if (nested !== undefined) return problem("nested_use", nested);
+  return isTooComplex(root, state.nodes, state.sheet) ? problem("too_complex") : null;
 };

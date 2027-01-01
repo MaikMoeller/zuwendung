@@ -19,6 +19,9 @@ it("accepts what drawing programs export for a logo", () => {
     ),
     svg("<style><![CDATA[.a{fill:rgb(1,2,3)}]]></style>"),
     svg('<symbol id="s"><path d="M0 0"/></symbol><use href="#s" x="1"/><use xlink:href="#s"/>'),
+    `<?xml version = "1.0" encoding = 'utf-8' ?>${svg("")}`,
+    svg('<g id="Logo@2x (1)" class="a@b"><path d="M0 0"/></g>'),
+    svg('<path id="a"/><clipPath id="b"><use xlink:href="#a"/></clipPath><g clip-path="url(#b)"/>'),
     svg(`<text style="font-family:'Testschrift'" x='1'>Grün > Blau</text>`),
   ])
     expect(check(text), text).toBeNull();
@@ -172,6 +175,81 @@ it("refuses copies of copies, which grow without limit", () => {
     svg('<g id="a"><use href="#a"/></g>'),
     svg('<path id="a"/><use id="b" href="#a"/><use href="#b"/>'),
   ]);
+});
+
+const levels = (
+  element: (level: number, inner: string) => string,
+  user: (level: number) => string,
+) =>
+  Array.from({ length: 8 }, (_, level) =>
+    element(level, level === 0 ? "<path/>" : user(level - 1).repeat(10)),
+  ).join("") + user(7);
+
+it("refuses pictures that grow through other references", () => {
+  const mask = (level: number, inner: string) => `<mask id="m${level}">${inner}</mask>`;
+  refused("too_complex", [
+    svg(levels(mask, (level) => `<rect mask="url(#m${level})"/>`)),
+    svg(levels(mask, (level) => `<rect style="opacity:1;mask:url('#m${level}')"/>`)),
+    svg(
+      levels(
+        (level, inner) => `<clipPath id="c${level}">${inner}</clipPath>`,
+        (level) => `<rect clip-path="url(#c${level})"/>`,
+      ),
+    ),
+    svg(
+      levels(
+        (level, inner) => `<pattern id="p${level}">${inner}</pattern>`,
+        (level) => `<rect fill="url(#p${level})"/>`,
+      ),
+    ),
+    // The same, with the references in a style element
+    svg(
+      levels(
+        (level, inner) =>
+          `<style>/* } */.x, .c${level} {mask : url("#m${level}")}</style>${mask(level, inner)}`,
+        (level) => `<rect class="a c${level}"/>`,
+      ),
+    ),
+    // A fill is handed down to everything inside, also through a copy.
+    svg(
+      `<pattern id="p">${"<path/>".repeat(500)}</pattern><g id="g">${"<path/>".repeat(500)}</g><use href="#g" fill="url(#p)"/>`,
+    ),
+    svg(`<g id="g">${"<path/>".repeat(500)}</g>${'<use href="#g"/>'.repeat(500)}`),
+    svg(`<text id="t">${"x".repeat(50_000)}</text>${'<use href="#t"/>'.repeat(500)}`),
+    svg(`<filter id="f">${"<feGaussianBlur/>".repeat(20)}</filter><path filter="url(#f)"/>`),
+    svg('<mask id="a"><path mask="url(#a)"/></mask><path mask="url(#a)"/>'),
+    svg('<mask id="a"><path/></mask><mask id="a"><path mask="url(#a)"/></mask>'),
+  ]);
+  // Encoded names would hide which part is meant.
+  refused("reference", [
+    svg('<g id="a"/><use href="#%61"/>'),
+    svg('<g id="a"/><path mask="url(#%61)"/>'),
+  ]);
+  refused("element", [svg('<marker id="a"/>'), svg("<filter><feMorphology/></filter>")]);
+});
+
+it("refuses a style element if it is unclear which part refers to what", () => {
+  refused("style", [
+    svg('<mask id="m"/><style>*{mask:url(#m)}</style>'),
+    svg('<mask id="m"/><style>g .a{mask:url(#m)}</style>'),
+    svg('<mask id="m"/><style>.a{.b{mask:url(#m)}}</style>'),
+    svg('<mask id="m"/><style>.a{x:"}*{mask:url(#m)}</style>'),
+    svg('<mask id="m"/><style>*{x:y;/*}.z{*/mask:url(#m)}</style>'),
+  ]);
+});
+
+it("keeps room for what drawing programs nest", () => {
+  const clips = Array.from(
+    { length: 30 },
+    (_, index) =>
+      `<path id="p${index}" d="M0 0h9v9z"/><clipPath id="c${index}"><use href="#p${index}"/></clipPath><g clip-path="url(#c${index})"><g clip-path="url(#c0)">${'<path class="a" d="M0 0h9v9z"/>'.repeat(30)}</g></g>`,
+  ).join("");
+  const shadow =
+    '<filter id="s"><feFlood/><feOffset/><feGaussianBlur stdDeviation="2"/><feBlend/></filter>';
+  const gradient = '<linearGradient id="v"><stop/><stop offset="1"/></linearGradient>';
+  const style = "<style>.a,.b{fill:url(#v);clip-path:url(#c1)}</style>";
+  const fade = '<mask id="m"><rect fill="url(#v)"/></mask><g mask="url(#m)" filter="url(#s)"/>';
+  expect(check(svg(style + gradient + shadow + clips + fade))).toBeNull();
 });
 
 it("refuses other encodings and too many bytes", () => {

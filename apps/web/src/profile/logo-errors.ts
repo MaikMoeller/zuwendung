@@ -24,4 +24,5 @@ export const logoErrors: Record<string, (answer: object) => string> = {
   logo_reference: () => m.logo_error_reference(),
   logo_style: () => m.logo_error_style(),
   logo_nested_use: () => m.logo_error_nested(),
+  logo_too_complex: () => m.logo_error_complex(),
 };

@@ -5,14 +5,15 @@ export const xlinkNamespace = "http://www.w3.org/1999/xlink";
 
 /**
  * Everything a still picture needs. Scripts, links, animation, embedded pages and embedded
- * pictures are missing on purpose, and so is every name with a prefix.
+ * pictures are missing on purpose, and so is every name with a prefix. Markers are missing because
+ * they repeat at every point of a path, and feMorphology because it can freeze the browser alone.
  */
 export const allowedElements = words(`
   svg g defs symbol use title desc style
   path rect circle ellipse line polyline polygon text tspan textPath
-  linearGradient radialGradient stop clipPath mask pattern marker
+  linearGradient radialGradient stop clipPath mask pattern
   filter feBlend feColorMatrix feComponentTransfer feComposite feDropShadow feFlood
-  feFuncA feFuncB feFuncG feFuncR feGaussianBlur feMerge feMergeNode feMorphology feOffset
+  feFuncA feFuncB feFuncG feFuncR feGaussianBlur feMerge feMergeNode feOffset
 `);
 
 export const allowedAttributes = words(`
@@ -38,8 +39,10 @@ export const allowedAttributes = words(`
   aria-hidden aria-label aria-labelledby aria-describedby
 `);
 
-/** Text for people, in which brackets mean nothing. */
-export const isLabel = (name: string) => name === "aria-label" || /^data-[a-z-]+$/.test(name);
+const plainNames = words("id class lang xml:lang aria-label aria-labelledby aria-describedby");
+
+/** Names and text for people. The browser never reads them as a style. */
+export const isPlain = (name: string) => plainNames.has(name) || /^data-[a-z-]+$/.test(name);
 
 /** Functions in styles and attributes. `url` only passes with a fragment of the same file. */
 export const allowedFunctions = words(`

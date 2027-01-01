@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { expect, type Page, test } from "@playwright/test";
-import { pdf, section, setUp } from "./application-steps.ts";
+import { headers, pdf, section, setUp } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 import { tooSmall } from "./design-steps.ts";
@@ -137,4 +137,96 @@ test("Getippter Text übersteht Reiter und Ausfall, die Markierung fragt nach", 
   await button(page, "Markierung entfernen: bescheid.pdf").click();
   await answer(page, true);
   await expect(proofs.getByText("Als Nachweis markiert", { exact: true })).toHaveCount(0);
+});
+
+/** Holds one answer back until the test lets it go. */
+const hold = async (page: Page, url: string, answerFirst: boolean) => {
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    url,
+    async (route) => {
+      const response = answerFirst ? await route.fetch() : undefined;
+      started.resolve();
+      await release.promise;
+      await (response ? route.fulfill({ response }) : route.continue());
+    },
+    { times: 1 },
+  );
+  return { started: started.promise, release: release.resolve };
+};
+
+test("Eine zweite Auswahl und ein entferntes Logo überstehen späte Antworten", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/verein");
+  const entry = section(page, "Logo");
+  const field = page.getByLabel("SVG-Datei");
+  await button(page, "Logo hochladen").click();
+  await button(page, "Logo hochladen").click();
+  await expect(entry.getByRole("alert")).toContainText("Wähle zuerst");
+  await expect(field).toBeFocused();
+
+  await choose(page, logo("#123456"));
+  const upload = await hold(page, "**/api/profil/logo", false);
+  await button(page, "Logo hochladen").click();
+  await upload.started;
+  await choose(page, logo("#aa3300"), "zweites.svg");
+  upload.release();
+  await expect(entry.getByText("Gespeichert.")).toBeVisible();
+  await expect(field).toHaveValue(/zweites\.svg$/);
+  await button(page, "Logo hochladen").click();
+  await expect(field).toHaveCount(0);
+  await expect.poll(() => painted(page)).toEqual([0xaa, 0x33, 0x00, 255]);
+
+  await button(page, "Sitz ändern").click();
+  await page.getByRole("textbox", { name: "Text zu Sitz" }).fill("Wiesenhausen");
+  const session = await hold(page, "**/api/session", true);
+  await button(page, "Sitz speichern").click();
+  await session.started;
+  await button(page, "Logo entfernen").click();
+  await answer(page, true);
+  await expect(entry.getByText("Noch kein Logo.")).toBeVisible();
+  session.release();
+  await expect(section(page, "Sitz").getByText("Gespeichert.")).toBeVisible();
+  await expect(mark(page)).toHaveCount(0);
+  await expect(entry.getByText("Noch kein Logo.")).toBeVisible();
+});
+
+test("Gespeicherten Text löscht erst eine Rückfrage", async ({ page }) => {
+  await setUp(page);
+  for (const [path, text] of [
+    ["felder/sitz", "Wiesenhausen"],
+    ["satzung-beschlossen", "Kunst fördern"],
+  ]) {
+    const saved = await page.request.put(`/api/profil/${path}`, {
+      headers,
+      data: { version: 1, text },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+  }
+  await page.goto("/verein");
+  for (const [edit, name, save, place, old, empty] of [
+    ["Sitz ändern", "Text zu Sitz", "Sitz speichern", "Sitz", "Wiesenhausen", "unklar"],
+    [
+      "Beschluss ändern",
+      "Beschlossene Satzungszwecke",
+      "Beschluss speichern",
+      "Beschlossen, noch nicht eingetragen",
+      "Kunst fördern",
+      "Kein neuer Beschluss",
+    ],
+  ] as const) {
+    const entry = section(page, place);
+    const field = page.getByRole("textbox", { name });
+    await button(page, edit).click();
+    await field.fill(" ");
+    await button(page, save).click();
+    await answer(page, false, "gespeicherte Text");
+    await expect(field).toBeVisible();
+    await expect(entry.locator("p", { hasText: old })).toBeVisible();
+    await button(page, save).click();
+    await answer(page, true);
+    await expect(field).toHaveCount(0);
+    await expect(entry.getByText(empty)).toBeVisible();
+  }
 });

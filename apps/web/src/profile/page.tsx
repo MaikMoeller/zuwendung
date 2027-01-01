@@ -1,5 +1,5 @@
 import { hintClass } from "@zuwendung/ui";
-import { For } from "solid-js";
+import { createEffect, For } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import type { FileInfo } from "../antrag/types.ts";
 import type { Session } from "../api.ts";
@@ -21,13 +21,13 @@ export const loadProfile = async () => {
     get<{ files: FileInfo[] }>("/vereinsunterlagen"),
     get<Session>("/session"),
   ]);
-  // The frame shows a new logo as soon as this page does.
-  showLogo(session.logo);
-  return { profile, files: library.files };
+  return { profile, files: library.files, logo: session.logo };
 };
 
 export const ProfilePage = (props: { loaded: Awaited<ReturnType<typeof loadProfile>> }) => {
   const { work, data } = createPage(() => props.loaded, loadProfile);
+  // The frame follows the state on screen, so a late answer cannot bring an old logo back.
+  createEffect(() => data().logo, showLogo);
   const details = () => (
     <>
       <p class={`${hintClass} mb-5`}>{m.release_meaning()}</p>

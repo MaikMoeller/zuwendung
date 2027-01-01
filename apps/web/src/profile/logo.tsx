@@ -24,12 +24,18 @@ export const LogoEntry = (props: { work: Work }) => {
     const form = event.currentTarget as HTMLFormElement;
     const file = input?.files?.[0];
     removal.setNotice("");
-    if (!file) return void upload.setError(m.logo_missing());
+    if (!file) {
+      upload.setError(m.logo_missing());
+      return input?.focus();
+    }
     const data = new FormData();
     data.set("file", file);
     const settle = () => uploaded(form, file);
-    if (await upload.send(path, "PUT", data, { settle, errors: logoErrors })) close();
-    else input?.focus();
+    if (!(await upload.send(path, "PUT", data, { settle, errors: logoErrors })))
+      return input?.focus();
+    // A file picked meanwhile is not uploaded yet and stays in view.
+    const next = input?.files?.[0];
+    if (!next || next === file) close();
   };
   const cancel = (close: () => void) => {
     if (input) {

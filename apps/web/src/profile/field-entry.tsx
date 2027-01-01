@@ -35,6 +35,12 @@ export const FieldEntry = (props: { work: Work; field: FieldState }) => {
   const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const sent = form.values();
+    const emptied = props.field.text && !sent.text.trim();
+    if (
+      emptied &&
+      !(await ask(m.profile_clear_confirm({ name: name() }), m.profile_clear_action()))
+    )
+      return;
     const released = props.field.released;
     const changed = sent.text.trim() !== props.field.text;
     setLapsed(false);

@@ -35,6 +35,8 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
   const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const sent = form.values();
+    const emptied = pending().text && !sent.text.trim();
+    if (emptied && !(await ask(m.pending_clear_confirm(), m.profile_clear_action()))) return;
     const saved = await action.send(
       "/profil/satzung-beschlossen",
       "PUT",
