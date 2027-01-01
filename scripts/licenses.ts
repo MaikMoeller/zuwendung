@@ -77,10 +77,17 @@ const embeddedNotices = (files: readonly string[]) =>
     .filter((text) => embeddedLicense.test(text))
     .map((text) => text.trim());
 
+/** License chapters of readme files, where forks tend to credit the original */
+const readmeNotices = (files: readonly string[]) =>
+  files
+    .filter((path) => /^readme(\.|$)/i.test(basename(path)))
+    .map((path) => readFileSync(path, "utf8"))
+    .map((text) => text.slice(text.match(/^#+ .*licen[cs]e/im)?.index ?? text.length).trim())
+    .filter((text) => /copyright|©/i.test(text));
+
 const standardTerms = (name: string, license: string): string => {
   if (license === "MIT") return mitTerms;
-  // The compiler carries the unchanged Apache text
-  if (license === "Apache-2.0") return readFileSync("node_modules/typescript/LICENSE", "utf8");
+  if (license === "Apache-2.0") return readFileSync("scripts/apache-2.0.txt", "utf8");
   throw new Error(`${name} ships no license file and ${license} has no standard text here`);
 };
 
@@ -104,6 +111,7 @@ export const packageNotice = (dir: string, { embedded = true } = {}): string => 
     ...(texts.length
       ? texts
       : ["The package ships no license file.", standardTerms(name, license).trim()]),
+    ...readmeNotices(files),
     ...new Set(embedded ? embeddedNotices(files) : []),
   ].join("\n\n");
 };

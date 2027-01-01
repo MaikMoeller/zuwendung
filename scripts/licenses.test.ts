@@ -72,6 +72,19 @@ it("finds texts in subfolders and in comments of copied code", () => {
   expect(packageNotice(dir, { embedded: false })).not.toContain("Testperson Beta");
 });
 
+it("keeps the license chapter of a readme when it names a copyright holder", () => {
+  const notice = (readme: string) =>
+    packageNotice(
+      addPackage("fork", { name: "fork", license: "MIT" }, { LICENSE: "x", "README.md": readme }),
+    );
+  const credited = notice(
+    "# Fork\nUsage\n## License\nMIT\n## Original\nCopyright Testperson Delta",
+  );
+  expect(credited).toContain("Copyright Testperson Delta");
+  expect(credited).not.toContain("Usage");
+  expect(notice("# Fork\n## License\nsee file")).not.toContain("see file");
+});
+
 it("prints the standard terms when a package ships none", () => {
   const notice = (license?: string) =>
     packageNotice(addPackage("bare", { name: "bare", ...(license ? { license } : {}) }));
