@@ -46,18 +46,24 @@ const createLead = async (page: Page, name = program, funder = giver) => {
 
 const registerPurposes = async (page: Page) => {
   const pending = section(page, "Beschlossen, noch nicht eingetragen");
+  await expect(pending.getByRole("textbox")).toHaveCount(0);
+  await pending.getByRole("button", { name: "Beschluss eintragen" }).click();
   await pending
     .getByRole("textbox", { name: "Beschlossene Satzungszwecke" })
     .fill("Förderung von Bildung, Jugend und Natur");
   await pending.getByRole("button", { name: "Beschluss speichern" }).click();
   await expect(pending.getByText("Gespeichert.")).toBeVisible();
+  await expect(pending.getByRole("button", { name: "Beschluss ändern" })).toBeFocused();
+  await pending.getByRole("button", { name: "Als eingetragen übernehmen" }).click();
   await pending.getByLabel("Eingetragen am").fill("2026-12-01");
   await pending.getByRole("button", { name: "Als eingetragen übernehmen" }).click();
-  await answer(page, true);
+  await answer(page, true, "ersetzen die bisherigen Satzungszwecke");
   await expect(pending.getByText("Zuletzt eingetragen am")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Satzungszwecke", exact: true })).toBeFocused();
   await expect(
-    section(page, "Satzungszwecke").getByRole("textbox", { name: "Text zu Satzungszwecke" }),
-  ).toHaveValue("Förderung von Bildung, Jugend und Natur");
+    section(page, "Satzungszwecke").getByText("Förderung von Bildung, Jugend und Natur"),
+  ).toBeVisible();
+  await expect(pending.getByText("Kein neuer Beschluss.")).toBeVisible();
 };
 
 const mergeGiver = async (page: Page) => {
@@ -83,18 +89,40 @@ const fillProfile = async (page: Page) => {
   const purposes = section(page, "Satzungszwecke");
   await expect(purposes.getByText("Noch nichts eingetragen.")).toBeVisible();
   const text = purposes.getByRole("textbox", { name: "Text zu Satzungszwecke" });
+  const edit = button(page, "Satzungszwecke ändern");
+  await expect(text).toHaveCount(0);
+  await edit.click();
+  await expect(text).toBeFocused();
+  await text.fill("Nur ein Versuch");
+  await button(page, "Abbrechen").click();
+  await expect(edit).toBeFocused();
+  await edit.click();
+  await expect(text).toHaveValue("");
   await text.fill("Förderung der Bildung");
-  await press(button(page, "Satzungszwecke speichern"));
+  await button(page, "Satzungszwecke speichern").click();
+  await expect(edit).toBeFocused();
   await expect(purposes.getByText("Gespeichert.")).toBeVisible();
   await button(page, "Freigeben: Satzungszwecke").click();
   await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await button(page, "Freigabe zurückziehen: Satzungszwecke").click();
+  await answer(page, false, "Die Suche mit KI liest das Feld dann nicht mehr");
+  await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await button(page, "Freigabe zurückziehen: Satzungszwecke").click();
+  await answer(page, true);
+  await expect(purposes.getByText("Nicht freigegeben")).toBeVisible();
+  await button(page, "Freigeben: Satzungszwecke").click();
+  await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await edit.click();
   await text.fill("Förderung der Bildung und der Jugend");
-  await press(button(page, "Satzungszwecke speichern"));
+  await button(page, "Satzungszwecke speichern").click();
+  await expect(edit).toBeFocused();
   await expect(purposes.getByText("die Freigabe erloschen")).toBeVisible();
   await expect(purposes.getByText("Nicht freigegeben")).toBeVisible();
   await button(page, "Freigeben: Satzungszwecke").click();
   await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
   await registerPurposes(page);
+  await check(page);
+  await page.getByRole("link", { name: "Verlauf", exact: true }).click();
   await expect(section(page, "Verlauf").getByRole("listitem").first()).toBeVisible();
   await check(page);
 };
