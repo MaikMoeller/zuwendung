@@ -30,6 +30,7 @@ Symbol kommen dazu. Hell und dunkel folgen der Einstellung des Geräts.
 | `--primary`, `--primary-foreground`, `--link` | Hauptaktion, Text darauf, Links |
 | `--tint`, `--accent-surface` | nächster Schritt und aktive Navigation, Hover und neutrale Statuszeichen |
 | `--success`, `--warning`, `--danger`, `--info`, je mit `-surface` | erfüllt, unklar oder offen, Fehler und überfällig, eingereicht |
+| `--logo-surface` | Fläche hinter dem Logo des Vereins, im dunklen Modus hell |
 | `--font-body`, `--font-heading`, `--font-code` | Text, Seitentitel und App-Name, Kennungen |
 
 ### Eigenes Aussehen je Instanz
@@ -39,6 +40,7 @@ Ordner sieht die App neutral aus und funktioniert vollständig. Komponenten setz
 Jede Farbe und Schrift, die änderbar sein soll, ist ein Token. Die neutralen Werte liegen in einer CSS-Ebene, damit
 eigene Werte ohne Ebene immer gewinnen. Ein eigenes Aussehen ändert keine Texte, Maße oder Abläufe
 und hält dieselben Kontraste ein. Das Logo des Vereins steht in den Vereinsdaten und ersetzt das neutrale Zeichen.
+Die App zeigt es nur als `<img>` auf `--logo-surface`, nie als Teil der Seite.
 
 ## Typografie, Icons und Maße
 

@@ -146,6 +146,7 @@ Diese Tokens kannst du setzen:
 | `--warning`, `--warning-surface` | Unklar oder offen |
 | `--danger`, `--danger-surface` | Fehler und überfällig |
 | `--info`, `--info-surface` | Eingereicht, Vorschläge |
+| `--logo-surface` | Fläche hinter dem Logo des Vereins |
 | `--overlay` | Abdunklung hinter Dialogen |
 | `--font-body`, `--font-heading`, `--font-code` | Text, Seitentitel und App-Name, Kennungen |
 
@@ -156,6 +157,10 @@ Du bist für die Kontraste deiner Farben verantwortlich. Text braucht mindestens
 und der Fokusrahmen 3:1, hell und dunkel. Prüfe besonders `--primary-foreground` auf `--primary`, `--muted-foreground`
 auf `--muted` und `--accent-surface` sowie jede Statusfarbe auf ihrer `-surface`. Verwende nur Schriften, deren Lizenz
 das Ausliefern im Web erlaubt. Die App lädt nichts von fremden Servern, Adressen außerhalb blockiert der Browser.
+
+Das Logo gehört nicht in diesen Ordner. Du lädst es in der App unter **Vereinsdaten** als SVG bis 200 KB hoch. Es liegt
+in der Datenbank und damit in jeder Sicherung. Die App prüft es gegen eine feste Liste erlaubter Elemente und
+Attribute. Skripte, fremde Verweise und eingebettete Bilder lehnt sie mit Grund ab, statt die Datei zu ändern.
 
 ## Einrichtung und Schlüssel
 

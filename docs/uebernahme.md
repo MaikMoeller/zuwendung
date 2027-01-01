@@ -98,3 +98,4 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-55 | Ablehnungsgründe fließen in die nächste Suche ein | Vorgabe | übernommen | 3 | `apps/server/src/mcp/views.ts`, `docs/pakete/03-mcp.md`; der Suchlauf liest sie mit den Treffern | |
 | V-56 | Die Suche deckt auch Förderungen der EU ab | Vorgabe | übernommen | 18 | `skills/foerdersuche/scripts/export.ts`, `skills/foerdersuche/scripts/export.test.ts`, `apps/server/src/suche/run.ts` | |
 | V-57 | Die Stiftungssuche des Bundesverbands wird nie automatisch abgerufen | Vorgabe | übernommen | 18 | `packages/foerderung/src/search.test.ts`, `skills/foerdersuche/scripts/pages.test.ts` | |
+| V-58 | Das Logo des Vereins ersetzt das neutrale Zeichen. Nur geprüftes SVG, nur mit Sitzung, nur als Bild | Vorgabe | übernommen | Gestaltung | `apps/server/src/logo/svg.test.ts`, `apps/server/src/logo/api.test.ts`, `e2e/logo.spec.ts` | |
