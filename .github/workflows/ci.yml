@@ -48,9 +48,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: firsttris/workflows/actions/docker-build@v1
-        with:
-          dockerfile: Containerfile
-          tags: zuwendung:ci
+      - run: docker build --file Containerfile --tag zuwendung:ci .
       - run: bash scripts/image-test.sh zuwendung:ci
       - run: bash scripts/restore-test.sh zuwendung:ci
