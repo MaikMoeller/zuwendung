@@ -51,19 +51,19 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-08 | Die Suche sieht nur freigegebene Angaben aus Profil und Ideen | Vorgabe | übernommen | 7 | `apps/server/src/mcp-fit.test.ts` |  |
 | V-09 | Ein Treffer wird verfolgt oder mit Grund abgelehnt, Dubletten werden erkannt | Vorgabe | übernommen | 2 | `apps/server/src/funding-api.test.ts`, `packages/foerderung/src/fields.test.ts` |  |
 | V-10 | Jede Erinnerungsstufe kommt genau einmal. Ist unklar, ob eine Mail ankam, sendet die App sie nicht erneut. Verschiebungen werden gemeldet | Vorgabe | übernommen | 5 | `apps/server/src/reminders/queue.test.ts`, `apps/server/src/reminders/messages.test.ts` |  |
-| V-11 | Über alle Förderungen zählt von einer Ausgabe nie mehr als bezahlt wurde, Erstattungen abgezogen | Vorgabe | übernommen | 6 | `apps/server/src/payments/api.test.ts`, `apps/server/src/db/payment-upgrade.test.ts` |  |
+| V-11 | Die Förderanteile einer Ausgabe ergeben über alle Förderungen nie mehr als bezahlt wurde, Erstattungen abgezogen | Vorgabe | übernommen | 6 | `apps/server/src/payments/api.test.ts`, `apps/server/src/db/payment-upgrade.test.ts` |  |
 | V-12 | Beim Import von Einnahmen werden Namen von Spendern nie gespeichert | Vorgabe | übernommen | 6 | `apps/server/src/payments/import.test.ts` |  |
 | V-13 | Der Export der Förderdatenbank dient nur als Suchindex mit Quelle, seine Daten kommen nicht ins Repo | Vorgabe | übernommen | 8 | `skills/foerdersuche/SKILL.md`, `skills/foerdersuche/scripts/export.ts` |  |
-| V-14 | Checks von firsttris, mit festem Commit statt `@v1` | Vorgabe | übernommen | 1 | `.github/workflows/ci.yml`, `checks.json` | 2027-01-01 |
+| V-14 | Checks von firsttris über `@v1` | Vorgabe | abweichend | 1 | Fester Commit statt `@v1`, damit sich die Prüfung nicht unbemerkt ändert. Renovate schlägt neue Stände vor | 2027-01-01 |
 | V-15 | Suchlauf auf dem Server mit eigenem Benutzer und eigenem Token | Vorgabe | offen | 10 |  |  |
 | V-16 | Eine neu gefundene Förderung läuft einmal von der Suche bis zum Abschlussbericht durch | Vorgabe | offen | 17 |  |  |
 | V-17 | Release-Workflow von firsttris | Vorgabe | abweichend | 9 | Er verlangt Docker Hub und testet das fertige Image nicht. Das eigene release.yml veröffentlicht genau das getestete Image | 2027-01-01 |
 | V-18 | Vorlagen und PR-Regeln der Werkbank | Vorgabe | abweichend | 13 | Die Werkbank hat keine Lizenz. Eigene Vorlagen und der PR-Check kommen aus grundlagen | 2027-01-01 |
 | V-19 | Skills der Werkbank | Vorgabe | offen | 16 |  |  |
-| V-20 | Jede Angabe zu Frist, Höhe und Voraussetzung hat Quelle und Prüfdatum | Vorgabe | abweichend |  | Gilt für Angaben aus Suche und KI. Bei von Hand angelegten Akten laufender Förderungen dürfen sie fehlen, die App zeigt dann „Ohne Quelle“ | |
+| V-20 | Jede Angabe zu Frist, Höhe und Voraussetzung hat Quelle und Prüfdatum | Vorgabe | abweichend |  | Link und Prüfdatum stehen am Förderprogramm. Einzelne Voraussetzungen nennen nur ihre Fundstelle als Text. Von Hand angelegte Akten dürfen ohne Quelle sein, die App zeigt dann „Ohne Quelle“ | 2027-01-01 |
 | V-21 | Titel und Issue-Bezug eines Pull Requests prüft die CI | Vorgabe | offen | 16 |  | |
-| V-22 | PDFs erzeugt die App selbst mit pdf-lib, der Baustein pdf zeigt nur an | Vorgabe | übernommen | 4 | `apps/server/src/application/pdf.ts`, `apps/server/src/application/pdf.test.ts`, `NOTICE` | |
-| V-23 | Jede Person vom Vorstand hat einen eigenen Zugang, eine Freigabe reicht und wird protokolliert | Vorgabe | übernommen | 4 | `apps/server/src/app.test.ts`, `apps/server/src/application/approval.test.ts`, `apps/server/src/db/schema.test.ts` | |
+| V-22 | PDFs erzeugt die App selbst mit pdf-lib, der Baustein pdf zeigt nur an | Vorgabe | übernommen | 4 | `apps/server/src/dispatch/pdf.ts`, `apps/server/src/application/pdf.ts`, `apps/server/src/application/pdf.test.ts`, `NOTICE` | |
+| V-23 | Jede Person vom Vorstand hat einen eigenen Zugang, eine Freigabe reicht und wird protokolliert | Vorgabe | übernommen | 4 | `apps/server/src/app.test.ts`, `apps/server/src/dispatch/approval.ts`, `apps/server/src/application/approval.test.ts`, `apps/server/src/db/schema.test.ts` | |
 | V-24 | Treffer und Akten lassen sich von Hand anlegen, Ablehnen und Verwerfen brauchen einen Grund und sind zurücknehmbar | Vorgabe | übernommen | 2 | `apps/server/src/funding-api.test.ts`, `packages/foerderung/src/status.test.ts` | |
 | V-25 | Ein Zugang für die KI hat genau ein Recht: Suche oder Schreiben. Beide entscheiden keinen Treffer und ändern keinen Status | Vorgabe | übernommen | 3 | `apps/server/src/mcp.test.ts`, `apps/server/src/mcp-edits.test.ts` | |
 | V-26 | Zugänge gelten ein Jahr, sind sofort sperrbar und erlöschen mit der Person | Vorgabe | übernommen | 3 | `apps/server/src/accesses.ts`, `apps/server/src/mcp.test.ts` | |
@@ -79,7 +79,7 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-36 | Fristen stehen per CalDAV im Kalender, Aufgaben nicht, erledigte verschwinden | Vorgabe | übernommen | 5 | `apps/server/src/calendar/sync.test.ts` | |
 | V-37 | Abhaken, Löschen und Bescheid gehen nur in der App, nicht über MCP | Vorgabe | übernommen | 5 | `apps/server/src/deadlines/api.test.ts` | |
 | V-38 | Import der Buchungen als CSV mit Vorschau, Einnahmen nur nach Auswahl | Vorgabe | übernommen | 6 | `apps/server/src/payments/import.test.ts`, `apps/server/src/db/payment-upgrade.test.ts` | |
-| V-39 | Ein fehlender Beleg und eine unerklärte Abweichung vom Bescheid sperren die Freigabe des Berichts | Vorgabe | übernommen | 6 | `packages/foerderung/src/report-check.test.ts`, `apps/server/src/reports/approval.test.ts` | |
+| V-39 | Ein fehlender Beleg ohne Begründung und eine unerklärte Abweichung vom Bescheid sperren die Freigabe des Berichts | Vorgabe | übernommen | 6 | `packages/foerderung/src/report-check.test.ts`, `apps/server/src/reports/approval.test.ts` | |
 | V-40 | Berichtspflichten stehen an der Akte und führen ihre Frist, der Bericht ist ein PDF | Vorgabe | übernommen | 6 | `apps/server/src/reports/obligations.test.ts`, `apps/server/src/reports/pdf.test.ts` | |
 | V-41 | Zuordnungen und Bewertungen der KI sind Vorschläge, bis ein Mensch sie bestätigt | Vorgabe | übernommen | 7 | `apps/server/src/fit/service.test.ts`, `apps/server/src/reports/mcp.test.ts` | |
 | V-42 | Bedingungen an den Verein werden je Programm bewertet, Bedingungen an das Projekt je Idee | Vorgabe | übernommen | 7 | `packages/foerderung/src/fit.test.ts`, `apps/server/src/fit/api.test.ts` | |
@@ -95,4 +95,6 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-52 | DSEE und Reflecta werden nie automatisch abgerufen | Vorgabe | übernommen | 8 | `packages/foerderung/src/search.test.ts`, `skills/foerdersuche/scripts/pages.test.ts` | |
 | V-53 | Bleibt ein Suchlauf aus, meldet die App das per E-Mail | Vorgabe | übernommen | 8 | `apps/server/src/reminders/search.test.ts` | |
 | V-54 | Die KI prüft den fertigen Antrag gegen die Kriterien und legt Aufgaben an | Vorgabe | übernommen | 8 | `skills/foerderantrag/SKILL.md` | |
-| V-55 | Ablehnungsgründe fließen in die nächste Suche ein | Vorgabe | abweichend |  | Abgelehnte Programme schlägt die Suche nicht erneut vor. Die Gründe selbst sehen nur Menschen und der Zugang „Schreiben“, weil der Suchlauf fremde Webseiten liest und interne Bemerkungen dort nicht hingehören | |
+| V-55 | Ablehnungsgründe fließen in die nächste Suche ein | Vorgabe | übernommen | 3 | `apps/server/src/mcp/views.ts`, `docs/pakete/03-mcp.md`; der Suchlauf liest sie mit den Treffern | |
+| V-56 | Die Suche deckt auch Förderungen der EU ab | Vorgabe | offen | 18 | | |
+| V-57 | Die Stiftungssuche des Bundesverbands wird nie automatisch abgerufen | Vorgabe | offen | 18 | | |
