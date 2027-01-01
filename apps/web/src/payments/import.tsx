@@ -13,7 +13,7 @@ import { applicationError, createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
-import { focus } from "../forms.tsx";
+import { holdFocus, rescueFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
@@ -24,6 +24,7 @@ import type { CaseChoice, Expense, ImportResult, Preview } from "./types.ts";
 const maxCsvBytes = 2_000_000;
 type CsvPlace = { line?: number; column?: string; file?: "bookings" | "receipts" };
 type Files = { bookings: File; receipts?: File };
+const errorId = "import-error";
 
 const importError = (error: string, place?: CsvPlace) => {
   if (error === "invalid_csv")
@@ -53,9 +54,15 @@ const createImport = (work: Work) => {
   const [shown, setShown] = createSignal<{ preview: Preview; files: Files }>();
   const [choices, setChoices] = createSignal<Choices>(noChoices);
   const [result, setResult] = createSignal<ImportResult>();
+  // Counts the chosen files, because an answer only speaks about the files it was asked for.
+  const state = { turn: 0 };
   const drop = () => {
     setShown(undefined);
     setChoices(noChoices);
+  };
+  const choose = () => {
+    state.turn += 1;
+    drop();
   };
   work.inputs.track(m.import_title(), {
     dirty: () => shown() !== undefined,
@@ -70,11 +77,14 @@ const createImport = (work: Work) => {
   const preview = (files: Files) =>
     action.run(async () => {
       setResult(undefined);
+      const { turn } = state;
+      const move = holdFocus();
       const answer = await api<Preview, CsvPlace>(
         "/zahlungen/import/vorschau",
         "POST",
         body(files),
       );
+      if (turn !== state.turn) return false;
       if (!answer.ok) {
         drop();
         action.setError(importError(answer.error, answer.details));
@@ -82,7 +92,7 @@ const createImport = (work: Work) => {
       }
       setChoices(noChoices);
       setShown({ preview: answer.data, files });
-      focus("vorschau");
+      move("vorschau");
       return true;
     });
   const confirm = (form: HTMLFormElement, close: () => void) => {
@@ -96,28 +106,38 @@ const createImport = (work: Work) => {
       }
       const data = body(current.files);
       data.set("selection", JSON.stringify(chosen));
+      const { turn } = state;
+      const move = holdFocus();
       const answer = await api<ImportResult, CsvPlace>("/zahlungen/import", "POST", data);
       if (!answer.ok) {
         if (answer.error === "stale_preview") {
-          drop();
+          if (turn === state.turn) drop();
           await work.reload();
         }
         action.setError(importError(answer.error, answer.details));
+        // An outdated preview goes together with the button that had the focus.
+        rescueFocus(errorId);
         return false;
       }
-      drop();
-      form.reset();
+      // Other files chosen in the meantime wait for their own preview.
+      if (turn === state.turn) {
+        drop();
+        form.reset();
+      }
       setResult(answer.data);
       if (!(await work.reload())) {
         action.setError(m.saved_not_loaded());
+        rescueFocus(errorId);
         return false;
       }
-      close();
-      focus("import-ergebnis");
+      if (turn === state.turn) {
+        move("import-ergebnis");
+        close();
+      }
       return true;
     });
   };
-  return { action, shown, choices, result, drop, change, preview, confirm };
+  return { action, shown, choices, result, drop, choose, change, preview, confirm };
 };
 
 const Result = (props: { result: ImportResult }) => (
@@ -153,7 +173,13 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
   return (
     <Section id="import" title={m.import_title()}>
       <p class={hintClass}>{m.import_hint()}</p>
-      <OpenForm id="open-import" label={m.import_open()} icon={Upload} variant="primary">
+      <OpenForm
+        id="open-import"
+        label={m.import_open()}
+        icon={Upload}
+        variant="primary"
+        onOpen={() => form.action.setError("")}
+      >
         {(close) => (
           <>
             <form class={formClass} id="import-form" onSubmit={submit}>
@@ -163,14 +189,14 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
                 name="bookings"
                 accept=".csv"
                 required
-                onChange={form.drop}
+                onChange={form.choose}
               />
               <TextField
                 label={m.import_receipts_optional()}
                 type="file"
                 name="receipts"
                 accept=".csv"
-                onChange={form.drop}
+                onChange={form.choose}
               />
               <div class={actionsClass}>
                 <SaveButton
@@ -220,7 +246,7 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
         )}
       </OpenForm>
       <Show when={form.result()}>{(done) => <Result result={done()} />}</Show>
-      <Messages action={form.action} />
+      <Messages action={form.action} errorId={errorId} />
     </Section>
   );
 };

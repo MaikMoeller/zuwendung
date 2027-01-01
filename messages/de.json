@@ -602,7 +602,7 @@
   "receipt_list": "Belegliste",
   "receipt_none_reason": "Kein Beleg: {reason}",
   "receipt_position": "Beleg {number}",
-  "receipt_rejected": "Wähle PDF, JPG oder PNG Dateien mit höchstens 10 MB, die nicht leer sind.",
+  "receipt_rejected": "Wähle PDF, JPG oder PNG Dateien mit höchstens 10 MB, die nicht leer oder beschädigt sind.",
   "receipt_unlink": "{name} lösen",
   "receipt_unlink_confirm": "{name} von dieser Ausgabe lösen?",
   "receipts_booking_for": "Ausgabe für {name}",
@@ -1212,5 +1212,6 @@
   "entry_edit_short_name": "Ändern: {name}",
   "entry_remove_short_name": "Löschen: {name}",
   "access_revoke_short": "Sperren",
-  "access_revoke_name": "Sperren: Zugang {name}"
+  "access_revoke_name": "Sperren: Zugang {name}",
+  "signing_in": "Meldet an …"
 }

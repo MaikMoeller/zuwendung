@@ -2,7 +2,7 @@ import { Button, Icon, type IconNode } from "@zuwendung/ui";
 import { Plus } from "lucide";
 import type { Element } from "solid-js";
 import { createSignal, flush, Show } from "solid-js";
-import { focus } from "../forms.tsx";
+import { focus, rescueFocus } from "../forms.tsx";
 
 /**
  * A form that opens where its button was. The first field takes the focus, closing gives it back
@@ -17,18 +17,24 @@ export const OpenForm = (props: {
   variant?: "primary" | "outline" | "ghost";
   /** In the head of a page: beside the title on wide screens, below it on phones */
   head?: boolean;
+  /** For messages about what was done here before */
+  onOpen?: () => void;
   children: (close: () => void) => Element;
 }) => {
   const [open, setOpen] = createSignal(false);
   let box: HTMLDivElement | undefined;
   const show = () => {
+    props.onOpen?.();
     setOpen(true);
     flush();
     box?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
   };
   const close = () => {
+    // Whoever went on in the meantime keeps the focus.
+    const inside = box?.contains(document.activeElement);
     setOpen(false);
-    focus(props.id);
+    if (inside) focus(props.id);
+    else rescueFocus(props.id);
   };
   return (
     <Show

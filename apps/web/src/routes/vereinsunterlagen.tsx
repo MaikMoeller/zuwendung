@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/solid-router";
+import { createFileRoute } from "@tanstack/solid-router";
 import {
   actionsClass,
   Button,
@@ -12,22 +12,38 @@ import {
   TextField,
 } from "@zuwendung/ui";
 import { FileText, Pencil, Upload as UploadIcon } from "lucide";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import { applicationError, createAction, uploadError } from "../antrag/action.ts";
 import { createField } from "../antrag/field.ts";
-import { accept, clearPicked, pickedFile } from "../antrag/files.tsx";
+import { accept, createPick, pickedFile } from "../antrag/files.tsx";
+import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section, sizeLabel, validLabel } from "../antrag/parts.tsx";
 import type { FileInfo } from "../antrag/types.ts";
 import { api } from "../api.ts";
-import { focus } from "../forms.tsx";
+import type { Work } from "../deadlines/work.ts";
+import { createPage } from "../fit/page.ts";
+import { holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 
-const createLibraryAction = () => {
-  const router = useRouter();
+const listId = "unterlagen";
+
+const loadLibrary = async () => {
+  const result = await api<{ files: FileInfo[] }>("/vereinsunterlagen");
+  if (!result.ok) throw new Error("Documents unavailable");
+  return result.data;
+};
+
+const createLibraryAction = (work: Work) => {
   const action = createAction();
-  const request = (path: string, method: string, body: object | undefined, done: string) =>
+  const request = (
+    path: string,
+    method: string,
+    body: object | undefined,
+    settle: () => void,
+    done: string,
+  ) =>
     action.run(async () => {
       const result = await api(`/vereinsunterlagen${path}`, method, body);
       if (!result.ok) {
@@ -35,34 +51,93 @@ const createLibraryAction = () => {
         action.setError(message(result.error));
         return false;
       }
-      await router.invalidate();
+      if (!(await work.reload(settle))) {
+        action.setError(m.saved_not_loaded());
+        return false;
+      }
       action.setNotice(done);
       return true;
     });
-  return { ...action, request };
+  const clear = () => {
+    action.setError("");
+    action.setNotice("");
+  };
+  return { ...action, clear, request };
 };
+type LibraryAction = ReturnType<typeof createLibraryAction>;
 
-const Upload = () => {
-  const action = createLibraryAction();
-  const validUntil = createField(() => "");
-  const upload = async (event: SubmitEvent, close: () => void) => {
+const UploadForm = (props: { work: Work; action: LibraryAction; close: () => void }) => {
+  const picked = createPick(props.work);
+  const validUntil = props.work.inputs.track(
+    m.valid_until_optional(),
+    createField(() => ""),
+  );
+  const upload = async (event: SubmitEvent) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const file = pickedFile(form);
     if (!file) {
-      action.setNotice("");
-      return void action.setError(m.file_rejected());
+      props.action.setNotice("");
+      return void props.action.setError(m.file_rejected());
     }
     const data = new FormData();
     data.set("file", file);
     const sent = validUntil.value();
     if (sent) data.set("validUntil", sent);
-    if (!(await action.request("", "POST", data, m.library_uploaded()))) return;
-    const sameFile = clearPicked(form, file);
-    const sameDate = validUntil.value() === sent;
-    validUntil.settle(sent);
-    if (sameFile && sameDate) close();
+    const settle = () => {
+      picked.uploaded(form, file);
+      validUntil.settle(sent);
+    };
+    const done = await props.action.request("", "POST", data, settle, m.library_uploaded());
+    // What was picked or typed during the upload stays in the form.
+    if (done && !picked.dirty() && !validUntil.dirty()) props.close();
   };
+  return (
+    <form class={formClass} onSubmit={(event) => void upload(event)}>
+      <TextField
+        label={m.file_upload_label()}
+        type="file"
+        name="file"
+        accept={accept}
+        required
+        aria-describedby="library-hint"
+        onChange={(event) => picked.pick(event.currentTarget)}
+      />
+      <p class={hintClass} id="library-hint">
+        {m.file_hint()}
+      </p>
+      <TextField
+        label={m.valid_until_optional()}
+        type="date"
+        value={validUntil.value()}
+        onInput={(event) => validUntil.set(event.currentTarget.value)}
+      />
+      <div class={actionsClass}>
+        <SaveButton
+          variant="primary"
+          label={m.file_upload()}
+          busyLabel={m.saving()}
+          busy={props.action.busy()}
+        />
+        <Button
+          aria-disabled={busyState(props.action)}
+          onClick={() => {
+            if (props.action.busy()) return;
+            picked.discard();
+            validUntil.discard();
+            props.action.clear();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+const Upload = (props: { work: Work }) => {
+  const action = createLibraryAction(props.work);
   return (
     <section
       class="w-full md:w-auto md:has-[form]:w-full [&>p:not(:empty)]:mt-2"
@@ -74,71 +149,38 @@ const Upload = () => {
         icon={UploadIcon}
         variant="primary"
         head
+        onOpen={action.clear}
       >
-        {(close) => (
-          <form class={formClass} onSubmit={(event) => void upload(event, close)}>
-            <TextField
-              label={m.file_upload_label()}
-              type="file"
-              name="file"
-              accept={accept}
-              required
-              aria-describedby="library-hint"
-            />
-            <p class={hintClass} id="library-hint">
-              {m.file_hint()}
-            </p>
-            <TextField
-              label={m.valid_until_optional()}
-              type="date"
-              value={validUntil.value()}
-              onInput={(event) => validUntil.set(event.currentTarget.value)}
-            />
-            <div class={actionsClass}>
-              <SaveButton
-                variant="primary"
-                label={m.file_upload()}
-                busyLabel={m.saving()}
-                busy={action.busy()}
-              />
-              <Button
-                aria-disabled={action.busy() ? "true" : "false"}
-                onClick={() => {
-                  if (action.busy()) return;
-                  validUntil.discard();
-                  close();
-                }}
-              >
-                {m.cancel()}
-              </Button>
-            </div>
-          </form>
-        )}
+        {(close) => <UploadForm work={props.work} action={action} close={close} />}
       </OpenForm>
       <Messages action={action} />
     </section>
   );
 };
 
-const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void }) => {
-  const action = createLibraryAction();
-  const day = createField(() => props.file.validUntil ?? "");
+const LibraryEntry = (props: { work: Work; file: FileInfo; onRemoved: (name: string) => void }) => {
+  const action = createLibraryAction(props.work);
+  const day = props.work.inputs.track(
+    untrack(() => m.valid_until_for({ name: props.file.name })),
+    createField(() => props.file.validUntil ?? ""),
+  );
   const path = () => `/${encodeURIComponent(props.file.id)}`;
   const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const sent = day.value();
     const body = { validUntil: sent || null };
-    if (await action.request(path(), "PUT", body, m.saved())) {
-      const unchanged = day.value() === sent;
-      day.settle(sent);
-      if (unchanged) close();
-    }
+    const settle = () => day.settle(sent);
+    if ((await action.request(path(), "PUT", body, settle, m.saved())) && !day.dirty()) close();
   };
   const remove = async () => {
     if (!(await ask(m.library_remove_confirm({ name: props.file.name }), m.delete_action())))
       return;
     const name = props.file.name;
-    if (await action.request(path(), "DELETE", undefined, "")) props.onRemoved(name);
+    const move = holdFocus();
+    // A date typed for a file that is gone on purpose is of no use.
+    if (!(await action.request(path(), "DELETE", undefined, day.discard, ""))) return;
+    props.onRemoved(name);
+    move(listId);
   };
   return (
     <li class="grid min-w-0 gap-3 px-4 py-3 wrap-anywhere *:[button]:justify-self-start">
@@ -155,6 +197,7 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
         label={m.valid_until_edit()}
         icon={Pencil}
         variant="outline"
+        onOpen={action.clear}
       >
         {(close) => (
           <form class={formClass} onSubmit={(event) => void save(event, close)}>
@@ -176,6 +219,7 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
                 onClick={() => {
                   if (action.busy()) return;
                   day.discard();
+                  action.clear();
                   close();
                 }}
               >
@@ -198,26 +242,33 @@ const LibraryEntry = (props: { file: FileInfo; onRemoved: (name: string) => void
 };
 
 const Library = () => {
-  const files = Route.useLoaderData();
+  const loaded = Route.useLoaderData();
+  const { work, data } = createPage(loaded, loadLibrary);
   const [notice, setNotice] = createSignal("");
-  const removed = (name: string) => {
-    setNotice(m.library_deleted({ name }));
-    focus("unterlagen");
-  };
   return (
     <>
-      <PageHead title={m.library_title()} note={m.library_intro()}>
-        <Upload />
+      <PageHead title={m.library_title()} note={m.library_intro()} id="library-heading">
+        <Upload work={work} />
       </PageHead>
-      <Section id="unterlagen" title={m.library_existing()}>
+      <div class="grid grid-cols-1 gap-3 *:last:mb-8">
+        <OutdatedNotice app={work} focusId="library-heading" />
+        <LeftInputs app={work} focusId="library-heading" />
+      </div>
+      <Section id={listId} title={m.library_existing()}>
         <p role="status">{notice()}</p>
         <Show
-          when={files().length}
+          when={data().files.length}
           fallback={<StateMessage icon={FileText} title={m.library_empty()} />}
         >
           <List>
-            <For each={files()} keyed={(file) => file.id}>
-              {(file) => <LibraryEntry file={file()} onRemoved={removed} />}
+            <For each={data().files} keyed={(file) => file.id}>
+              {(file) => (
+                <LibraryEntry
+                  work={work}
+                  file={file()}
+                  onRemoved={(name) => setNotice(m.library_deleted({ name }))}
+                />
+              )}
             </For>
           </List>
         </Show>
@@ -228,9 +279,8 @@ const Library = () => {
 
 export const Route = createFileRoute("/vereinsunterlagen")({
   component: Library,
-  loader: async () => {
-    const result = await api<{ files: FileInfo[] }>("/vereinsunterlagen");
-    if (!result.ok) throw new Error("Documents unavailable");
-    return result.data.files;
-  },
+  loader: loadLibrary,
+  // The page reloads itself. The router only loads when someone opens it.
+  staleTime: Number.POSITIVE_INFINITY,
+  gcTime: 0,
 });

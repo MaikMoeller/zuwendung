@@ -11,7 +11,7 @@ import {
   typedTextClass,
 } from "@zuwendung/ui";
 import { Search } from "lucide";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import { createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import type { Work } from "../deadlines/work.ts";
@@ -113,8 +113,18 @@ export const ExpensesSection = (props: {
   filter: (next: Filters) => void;
 }) => {
   const years = () => [...new Set(props.expenses.map((expense) => expense.year))].sort();
-  const shown = () => props.expenses.filter((expense) => matches(expense, props.filters));
-  const set = (changes: Filters) => props.filter({ ...props.filters, ...changes });
+  // An entry with unsaved input stays on screen, even if it does not match the new filter.
+  const [kept, setKept] = createSignal<readonly string[]>([]);
+  const matching = () => props.expenses.filter((expense) => matches(expense, props.filters));
+  const shown = () =>
+    props.expenses.filter(
+      (expense) => matches(expense, props.filters) || kept().includes(expense.id),
+    );
+  const filter = (next: Filters) => {
+    setKept(untrack(props.work.inputs.unsavedParts));
+    props.filter(next);
+  };
+  const set = (changes: Filters) => filter({ ...props.filters, ...changes });
   return (
     <Section id="ausgaben" title={m.expenses_title()}>
       <div class={fieldGridClass}>
@@ -154,7 +164,7 @@ export const ExpensesSection = (props: {
           {m.expenses_only_undocumented()}
         </label>
       </div>
-      <p role="status">{m.expenses_count({ count: shown().length })}</p>
+      <p role="status">{m.expenses_count({ count: matching().length })}</p>
       <Show
         when={shown().length}
         fallback={
@@ -166,7 +176,7 @@ export const ExpensesSection = (props: {
             <Show when={props.expenses.length}>
               <Button
                 onClick={() => {
-                  props.filter({});
+                  filter({});
                   focus("expense-query");
                 }}
               >

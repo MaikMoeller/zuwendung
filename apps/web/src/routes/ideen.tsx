@@ -17,6 +17,7 @@ import { api } from "../api.ts";
 import { get } from "../fit/load.ts";
 import type { Idea } from "../fit/types.ts";
 import { ErrorMessage } from "../forms.tsx";
+import { guardInputs } from "../frame/guard.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -27,6 +28,8 @@ const NewIdea = (props: { close: () => void }) => {
   const navigate = Route.useNavigate();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
+  const [dirty, setDirty] = createSignal(false);
+  guardInputs(dirty);
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (busy()) return;
@@ -36,7 +39,11 @@ const NewIdea = (props: { close: () => void }) => {
     try {
       const result = await api<{ idea: Idea }>("/ideen", "POST", { title });
       if (!result.ok) return void setError(writeError(result.error));
-      await navigate({ to: "/ideen/$id", params: { id: result.data.idea.id } });
+      await navigate({
+        to: "/ideen/$id",
+        params: { id: result.data.idea.id },
+        ignoreBlocker: true,
+      });
     } catch {
       setError(m.error_generic());
     } finally {
@@ -45,7 +52,13 @@ const NewIdea = (props: { close: () => void }) => {
   };
   return (
     <form class={formClass} onSubmit={submit} aria-label={m.idea_new()}>
-      <TextField label={m.idea_title()} name="title" required maxlength={200} />
+      <TextField
+        label={m.idea_title()}
+        name="title"
+        required
+        maxlength={200}
+        onInput={(event) => setDirty(event.currentTarget.value.trim() !== "")}
+      />
       <ErrorMessage text={error()} />
       <div class={actionsClass}>
         <SaveButton

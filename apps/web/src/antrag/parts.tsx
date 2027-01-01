@@ -6,9 +6,13 @@ import { m } from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import type { Action } from "./action.ts";
 
-export const Messages = (props: { action: { error: () => string; notice: () => string } }) => (
+export const Messages = (props: {
+  action: { error: () => string; notice: () => string };
+  /** Lets the error take the focus */
+  errorId?: string;
+}) => (
   <>
-    <ErrorMessage text={props.action.error()} />
+    <ErrorMessage text={props.action.error()} id={props.errorId} />
     <p role="status">{props.action.notice()}</p>
   </>
 );

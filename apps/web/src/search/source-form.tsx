@@ -7,13 +7,14 @@ import {
   SelectField,
   TextField,
 } from "@zuwendung/ui";
-import { createUniqueId, For, Show } from "solid-js";
+import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
 import { manualOnly, rhythms } from "../../../../packages/foerderung/src/search.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState } from "../antrag/parts.tsx";
-import type { Work, WorkAction } from "../deadlines/work.ts";
+import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Input, Select } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
+import { ErrorMessage, holdFocus } from "../forms.tsx";
 import { m } from "../paraglide/messages.js";
 import type { Source } from "./types.ts";
 import { rhythmLabels, sourceErrors } from "./words.ts";
@@ -24,10 +25,11 @@ export const sourcesPath = "/suche/quellen";
 
 type SourceProps = {
   work: Work;
-  action: WorkAction;
   source: Source | undefined;
   giverId: string | undefined;
   givers: GiverOption[] | undefined;
+  /** The message outlives the form, so the list shows it. */
+  saved: (notice: string) => void;
   close: () => void;
 };
 
@@ -48,13 +50,10 @@ const sourceForm = (props: SourceProps, options: readonly (readonly [string, str
     },
   });
 
-export const SourceForm = (props: SourceProps) => {
-  const options = rhythms.map((rhythm) => [rhythm, rhythmLabels[rhythm]()] as const);
-  const addressId = createUniqueId();
-  const form = sourceForm(props, options);
+const createRhythm = (props: SourceProps, form: ReturnType<typeof sourceForm>) => {
   /** An automatic date must not turn into a reminder for a manual check. */
   const automatic = { cleared: false };
-  const setRhythm = (rhythm: string) => {
+  return (rhythm: string) => {
     const stored = props.source;
     const next = form.fields.nextCheckOn;
     if (stored && stored.rhythm !== "aus") {
@@ -68,6 +67,17 @@ export const SourceForm = (props: SourceProps) => {
     }
     form.fields.rhythm.set(rhythm);
   };
+};
+
+export const SourceForm = (props: SourceProps) => {
+  const options = rhythms.map((rhythm) => [rhythm, rhythmLabels[rhythm]()] as const);
+  const addressId = createUniqueId();
+  // Each form has its own message, so it stands where someone types.
+  const action = createWorkAction(props.work);
+  /** The address another source already has */
+  const [taken, setTaken] = createSignal<string>();
+  const form = sourceForm(props, options);
+  const setRhythm = createRhythm(props, form);
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
@@ -78,17 +88,30 @@ export const SourceForm = (props: SourceProps) => {
       rhythm: sent.rhythm,
       nextCheckOn: sent.nextCheckOn || null,
     };
-    const done = await props.action.send(
+    const move = holdFocus();
+    const answer = { duplicate: false };
+    setTaken(undefined);
+    const done = await action.send(
       current ? `${sourcesPath}/${encodeURIComponent(current.id)}` : sourcesPath,
       current ? "PUT" : "POST",
       current ? { ...body, version: current.version, checkedOn: sent.checkedOn || null } : body,
       {
-        errors: sourceErrors,
+        errors: {
+          ...sourceErrors,
+          // Said at the field instead
+          duplicate: () => {
+            answer.duplicate = true;
+            setTaken(sent.url);
+            return "";
+          },
+        },
         conflict: form.conflict,
         settle: () => form.settle(sent),
         creating: !current,
       },
     );
+    if (answer.duplicate) move(addressId);
+    if (done) props.saved(untrack(action.notice));
     // A new address makes it another source, so the one edited here is gone.
     if (done && (props.source?.id !== current?.id || !form.dirty())) props.close();
   };
@@ -102,6 +125,7 @@ export const SourceForm = (props: SourceProps) => {
         field={form.fields.url}
         label={m.giver_source_url()}
         id={addressId}
+        error={taken() === form.fields.url.value() ? m.search_source_duplicate() : undefined}
         type="url"
         required
         maxlength={2048}
@@ -143,17 +167,18 @@ export const SourceForm = (props: SourceProps) => {
         hint={m.search_next_hint()}
       />
       <FormState focusId={addressId} entries={form.states()} />
+      <ErrorMessage text={action.error()} />
       <div class={actionsClass}>
         <SaveButton
           variant={props.source || props.giverId ? "outline" : "primary"}
           label={m.search_save_source()}
           busyLabel={m.saving()}
-          busy={props.action.busy()}
+          busy={action.busy()}
         />
         <Button
-          aria-disabled={busyState(props.action)}
+          aria-disabled={busyState(action)}
           onClick={() => {
-            if (props.action.busy()) return;
+            if (action.busy()) return;
             form.discard();
             props.close();
           }}
