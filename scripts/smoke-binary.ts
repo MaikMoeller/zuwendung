@@ -42,8 +42,11 @@ try {
   await waitForHealth(25);
   const check = await Bun.spawn([binary, "health"], { env }).exited;
   if (check !== 0) throw new Error("Binary health command failed");
-  for (const path of ["/livez", "/readyz"])
-    if (!(await fetch(`${origin}${path}`)).ok) throw new Error(`Binary is not healthy on ${path}`);
+  for (const path of ["/livez", "/readyz"]) {
+    // The SPA answers unknown paths with 200 as well, so only the JSON proves the route.
+    const state = await fetch(`${origin}${path}`).then((response) => response.json());
+    if (state.status !== "ok") throw new Error(`Binary is not healthy on ${path}`);
+  }
   const [page, protectedApi] = await Promise.all([
     fetch(`${origin}/rechtliches`),
     fetch(`${origin}/api/members`),

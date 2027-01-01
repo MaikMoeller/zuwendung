@@ -1,7 +1,6 @@
 import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { checkSetupCode } from "@speicherstadt/auth-security/setup-code";
 import { createHealth } from "@speicherstadt/operations/health";
-import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
@@ -13,7 +12,7 @@ import { type ApiEnv, data } from "./api-input.ts";
 import { applicationApi, applicationBodyLimit } from "./application/api.ts";
 import type { Mailer } from "./application/mail.ts";
 import { createAuth } from "./auth/auth.ts";
-import type { Db } from "./db/open.ts";
+import { checkReadable, type Db } from "./db/open.ts";
 import { deadlinesApi } from "./deadlines/api.ts";
 import { fitApi } from "./fit/api.ts";
 import { fundingApi } from "./funding-api.ts";
@@ -162,8 +161,7 @@ export const createApp = (options: Options) => {
     }),
   );
   const health = createHealth({
-    // Reads the file, which "select 1" would not.
-    checks: { database: () => db.get(sql`select count(*) from sqlite_schema`) },
+    checks: { database: () => checkReadable(db) },
   });
   app.get("/livez", () => health.live());
   for (const path of ["/readyz", "/health"]) app.get(path, () => health.ready());
