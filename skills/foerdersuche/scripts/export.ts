@@ -12,13 +12,13 @@ const attribution =
 const license = "https://creativecommons.org/licenses/by-nd/4.0/";
 /** The path becomes the id on the command line, so other characters than these are passed over. */
 const programPath =
-  /^BMWI\/FDB\/Content\/DE\/Foerderprogramm\/(Bund|Land)\/(?:[\w.-]+\/)*[\w.-]+\.xml$/;
+  /^BMWI\/FDB\/Content\/DE\/Foerderprogramm\/(Bund|Land|EU)\/(?:[\w.-]+\/)*[\w.-]+\.xml$/;
 const linkPath = /^BMWI\/FDB\/Content\/DE\/ExternerLink\/.+\.xml$/;
 const unknown = "unklar";
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
 export type ExportFilter = {
-  ebene: "bund" | "land";
+  ebene: "bund" | "land" | "eu";
   gebiet: string;
   berechtigt: string;
   bereiche: string[];

@@ -903,6 +903,7 @@
   "search_run_counts": "New programmes: {newPrograms}. Changes: {changes}. Sources checked: {sources}. Assessments: {ratings}.",
   "search_export_federal": "Federal export for federal programmes",
   "search_export_states": "Federal export for state programmes",
+  "search_export_eu": "Federal export for EU programmes",
   "search_run_ideas": "Web searches for ideas: {count}",
   "search_attribution": "Federal funding database",
   "search_credit": "Publisher: Federal Ministry for Economic Affairs and Energy. Licence: CC BY-ND 4.0.",

@@ -105,6 +105,26 @@ test("filters real export shapes while preserving unknowns and source attributio
   expect(land.value?.map(({ gebiete }) => gebiete)).toEqual([["sachsen_anhalt"]]);
 });
 
+test("finds programmes of the EU, which sit directly in their folder", async () => {
+  const eu = (name: string) => `BMWI/FDB/Content/DE/Foerderprogramm/EU/${name}.xml`;
+  const bytes = makeZip([
+    [eu("kultur"), program("Kultur", "_bundesweit", { topic: "kultur" })],
+    [eu("anderes-land"), program("Woanders", "nordrhein_westfalen")],
+    [path("Bund", "bund"), program("Bund", "")],
+    [path("Land", "land"), program("Land", "")],
+  ]);
+  const found = await listExport(bytes, folder, { ...filter, ebene: "eu" }, time);
+  expect(found.value).toMatchObject([
+    {
+      id: "FDB/Content/DE/Foerderprogramm/EU/kultur",
+      gebiete: ["bundesweit"],
+      programmLink: "https://www.foerderdatenbank.de/FDB/Content/DE/Foerderprogramm/EU/kultur.html",
+    },
+  ]);
+  const federal = await listExport(bytes, folder, filter, time);
+  expect(federal.value?.map(({ titel }) => titel)).toEqual(["Bund für alle"]);
+});
+
 test("limits the batch and remembers only explicitly processed content", async () => {
   const options = { ...filter, max: 1 };
   const make = (first: string, source: string) =>

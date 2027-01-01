@@ -903,6 +903,7 @@
   "search_run_counts": "Neue Programme: {newPrograms}. Änderungen: {changes}. Geprüfte Quellen: {sources}. Bewertungen: {ratings}.",
   "search_export_federal": "Bundesexport für Bundesprogramme",
   "search_export_states": "Bundesexport für Landesprogramme",
+  "search_export_eu": "Bundesexport für Programme der EU",
   "search_run_ideas": "Websuchen zu Ideen: {count}",
   "search_attribution": "Förderdatenbank des Bundes",
   "search_credit": "Herausgeber: Bundesministerium für Wirtschaft und Energie. Lizenz: CC BY-ND 4.0.",
