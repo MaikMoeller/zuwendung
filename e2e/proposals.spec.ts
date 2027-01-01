@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
 import { headers, section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
 import { webOrigin } from "./ports.ts";
+import { openPart } from "./record-steps.ts";
 
 /** An assistant with the right to write, it can only ever propose. */
 const assistant = async (page: Page, request: APIRequestContext) => {
@@ -129,6 +130,7 @@ const priority = async (page: Page, call: Awaited<ReturnType<typeof assistant>>,
 };
 
 const duties = async (page: Page) => {
+  await openPart(page, "Unterlagen");
   const area = section(page, "Erwartete Pflichten");
   await area.getByRole("button", { name: "Pflicht „Zwischenstand“ bestätigen" }).click();
   await expect(

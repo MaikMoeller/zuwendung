@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { approve, chooseWay, headers, pdf, press, section, setUp } from "./application-steps.ts";
+import { approve, chooseWay, headers, pdf, section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
+import { closeCase, openForm, openPart } from "./record-steps.ts";
 
 const caseName = "Sommerwerkstatt";
 const duty = "Nachweis Werkstatt";
@@ -41,6 +42,7 @@ const approvedCase = async (page: Page) => {
   const id = String((await response.json()).row.id);
   await page.goto(`/akten/${id}`);
   await button(page, "Als bewilligt markieren").click();
+  await openPart(page, "Pflichten");
   await expect(section(page, "Pflichten")).toBeVisible();
   return id;
 };
@@ -90,27 +92,33 @@ const addReceipts = async (page: Page) => {
 };
 
 const addDuty = async (page: Page) => {
+  await openPart(page, "Pflichten");
   const duties = section(page, "Pflichten");
-  const form = duties.getByRole("form", { name: "Neue Pflicht" });
+  const form = await openForm(duties, "Neue Pflicht");
   await form.getByLabel("Titel").fill(duty);
   await form.getByLabel(/^Datum/).fill("2099-03-01");
-  await press(form.getByRole("button", { name: "Pflicht anlegen" }));
+  await form.getByRole("button", { name: "Pflicht anlegen" }).click();
   await expect(duties.getByRole("heading", { level: 3, name: duty })).toBeVisible();
+  await expect(button(page, "Neue Pflicht")).toBeFocused();
+  await openPart(page, "Überblick");
   const deadlines = section(page, "Fristen und Aufgaben");
   await expect(deadlines.getByRole("link", { name: `Zur Pflicht ${duty}` })).toBeVisible();
   await expect(button(page, `${duty} erledigen`)).toHaveCount(0);
 };
 
 const allocate = async (page: Page) => {
+  await openPart(page, "Kostenplan");
   const plan = section(page, "Kostenplan mit Plan und Ist");
+  await button(page, "Kostenplan bearbeiten").click();
   await button(page, "Position hinzufügen").click();
   await plan.getByLabel("Bezeichnung").fill("Material");
   await plan.getByLabel("Betrag (Euro)").fill("120,00");
   await button(page, "Kostenplan speichern").click();
   await expect(plan.getByText("Plan 120,00", { exact: false })).toBeVisible();
 
+  await openPart(page, "Zuordnungen");
   const area = section(page, "Zuordnungen");
-  const form = area.getByRole("form", { name: "Neue Zuordnung" });
+  const form = await openForm(area, "Neue Zuordnung");
   await form.getByRole("combobox", { name: "Ausgabe", exact: true }).selectOption({ index: 1 });
   await form.getByLabel("Position im Kostenplan").selectOption({ label: "Material" });
   await form.getByLabel("Betrag für das Projekt (Euro)").fill("120,00");
@@ -120,10 +128,12 @@ const allocate = async (page: Page) => {
   await axe(page);
   await area.getByRole("button", { name: /bestätigen$/ }).click();
   await expect(area.getByText("Bestätigt", { exact: true })).toBeVisible();
+  await openPart(page, "Kostenplan");
   await expect(plan.getByText("Ist 120,00", { exact: false })).toBeVisible();
 };
 
 const approveReport = async (page: Page) => {
+  await openPart(page, "Pflichten");
   await page.getByRole("link", { name: `Bericht zu ${duty}` }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Bericht: ${duty}` })).toBeVisible();
   await chooseWay(page, "post");
@@ -148,10 +158,11 @@ test("Import, Beleg, Pflicht, Zuordnung und Bericht bis zur Freigabe", async ({ 
   await approveReport(page);
 
   await page.goto(`/akten/${id}`);
+  await openPart(page, "Verlauf");
   await expect(section(page, "Verlauf").getByText("Bericht freigegeben")).toBeVisible();
   await expect(section(page, "Verlauf").getByText("Zuordnung bestätigt")).toBeVisible();
   await axe(page);
-  await button(page, "Abschließen").click();
+  await closeCase(page, duty);
   await expect(page.getByText(`Diese Pflichten sind noch offen: ${duty}`)).toBeVisible();
   await axe(page);
 });

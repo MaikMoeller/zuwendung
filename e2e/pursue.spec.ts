@@ -10,6 +10,7 @@ import {
   waiveCosts,
 } from "./application-steps.ts";
 import { axe } from "./axe.ts";
+import { nextStep, openForm, openPart } from "./record-steps.ts";
 
 const program = "Wiesenfonds";
 const idea = "Sommerwerkstatt";
@@ -63,7 +64,7 @@ const excludedIdea = async (page: Page, lead: string) => {
   });
 };
 
-const followForm = (page: Page) => section(page, "Akten").getByRole("form", { name: "Verfolgen" });
+const followForm = (page: Page) => page.getByRole("form", { name: "Verfolgen" });
 const submitFollow = (page: Page) =>
   followForm(page).getByRole("button", { name: "Verfolgen und Akte öffnen" }).click();
 const caseHeading = (page: Page) =>
@@ -76,16 +77,21 @@ test("Verfolgen mit Idee, zweite Akte und Ausschluss", async ({ page }) => {
 
   await test.step("Erste Akte ohne Idee", async () => {
     await page.goto(`/treffer/${lead}`);
+    await openPart(page, "Verlauf");
     await expect(section(page, "Akten").getByText("Noch keine Akte.")).toBeVisible();
+    await nextStep(page).getByRole("button", { name: "Verfolgen" }).click();
     await submitFollow(page);
     await expect(page).toHaveURL(/\/akten\//);
     await caseHeading(page);
+    await openPart(page, "Passung");
     await expect(section(page, "Idee")).toContainText("Ohne Idee");
   });
 
   await test.step("Zweite Akte braucht Bestätigung und Begründung", async () => {
     await page.goto(`/treffer/${lead}`);
+    await openPart(page, "Verlauf");
     await expect(section(page, "Akten").getByText("Ohne Idee").first()).toBeVisible();
+    await section(page, "Akten").getByRole("button", { name: "Weitere Akte anlegen" }).click();
     const form = followForm(page);
     await form.getByRole("combobox", { name: "Verknüpfte Idee" }).selectOption({ label: idea });
     await form.getByRole("combobox", { name: "Frist" }).selectOption("bekannt");
@@ -110,6 +116,7 @@ test("Verfolgen mit Idee, zweite Akte und Ausschluss", async ({ page }) => {
   });
 
   await test.step("Akte zeigt Idee und Passung nur zum Lesen", async () => {
+    await openPart(page, "Passung");
     await expect(section(page, "Idee").getByRole("link", { name: idea })).toBeVisible();
     const fit = section(page, "Passung");
     await expect(fit).toContainText(exclusion);
@@ -124,6 +131,7 @@ test("Verfolgen mit Idee, zweite Akte und Ausschluss", async ({ page }) => {
 
   await test.step("Programm listet beide Akten", async () => {
     await page.goto(`/treffer/${lead}`);
+    await openPart(page, "Verlauf");
     const cases = section(page, "Akten");
     await expect(cases.getByRole("heading", { name: program })).toHaveCount(2);
     await expect(cases.getByRole("link", { name: `Idee: ${idea}` })).toBeVisible();
@@ -157,7 +165,8 @@ const approveCase = async (page: Page, id: string) => {
   await expect(submit).toBeHidden();
   await page.goto(`/akten/${id}`);
   await page.getByRole("button", { name: "Als bewilligt markieren" }).click();
-  await expect(section(page, "Pflichtenabgleich")).toBeVisible();
+  await nextStep(page).getByRole("link", { name: "Zum Pflichtenabgleich" }).click();
+  await expect(page.getByRole("heading", { name: "Pflichtenabgleich" })).toBeFocused();
 };
 
 test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
@@ -175,7 +184,7 @@ test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
 
   const matching = section(page, "Pflichtenabgleich");
   const [first, second, third] = dutyNames;
-  const adopt = matching.getByRole("form", { name: `Übernehmen: ${first}` });
+  const adopt = await openForm(matching, `Übernehmen: ${first}`);
   await expect(adopt.getByLabel("Datum aus dem Bescheid (leer heißt unklar)")).toHaveValue("");
   await expect(adopt.getByLabel("Fundstelle im Bescheid")).toHaveValue("");
   await axe(page);
@@ -188,7 +197,7 @@ test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
   });
 
   await test.step("Geändert übernehmen", async () => {
-    const form = matching.getByRole("form", { name: `Übernehmen: ${second}` });
+    const form = await openForm(matching, `Übernehmen: ${second}`);
     await form.getByLabel("Datum aus dem Bescheid (leer heißt unklar)").fill("2027-06-30");
     await form.getByLabel("Fundstelle im Bescheid").fill("Bescheid Seite 3");
     await form.getByRole("button", { name: `Vorher ändern: ${second}` }).click();
@@ -219,7 +228,7 @@ test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
 
   await test.step("Verwerfen und wieder öffnen", async () => {
     const discard = async () => {
-      const form = matching.getByRole("form", { name: `Verwerfen: ${third}` });
+      const form = await openForm(matching, `Verwerfen: ${third}`);
       await form
         .getByRole("textbox", { name: "Begründung fürs Verwerfen" })
         .fill("Nicht verlangt.");
@@ -229,8 +238,12 @@ test("Pflichtenabgleich mit allen drei Entscheidungen", async ({ page }) => {
     };
     await discard();
     await matching.getByRole("button", { name: `Wieder öffnen: ${third}` }).click();
-    await expect(matching.getByRole("form", { name: `Übernehmen: ${third}` })).toBeVisible();
+    await expect(
+      matching.getByRole("button", { name: `Übernehmen: ${third}`, exact: true }),
+    ).toBeVisible();
     await discard();
+    await axe(page);
+    await openPart(page, "Verlauf");
     const history = section(page, "Verlauf");
     await expect(history.getByText("Erwartete Pflicht verworfen").first()).toBeVisible();
     await expect(history.getByText("Verworfene Pflicht wieder geöffnet")).toBeVisible();

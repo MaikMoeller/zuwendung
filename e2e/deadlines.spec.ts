@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { headers, pdf, press, section, setUp } from "./application-steps.ts";
+import { headers, pdf, section, setUp } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
+import { discardDraft, discardForm, openForm, openPart } from "./record-steps.ts";
 
 const caseName = "Sommerwerkstatt";
 const person = "Testperson Alpha";
@@ -36,20 +37,26 @@ const newEntry = (page: Page) => entries(page).getByRole("form", { name: "Neuer 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 const add = async (page: Page, kind: "frist" | "aufgabe", title: string, due: string) => {
-  const form = newEntry(page);
+  const form = (await newEntry(page).isVisible())
+    ? newEntry(page)
+    : await openForm(entries(page), "Neuer Eintrag");
   await form.getByRole("combobox", { name: "Art" }).selectOption(kind);
   await form.getByLabel("Titel").fill(title);
   await form.getByLabel(/^Datum/).fill(due);
-  await press(form.getByRole("button", { name: "Eintrag anlegen" }));
+  await form.getByRole("button", { name: "Eintrag anlegen" }).click();
   await expect(entries(page).getByRole("heading", { level: 3, name: title })).toBeVisible();
-  await expect(form.getByLabel("Titel")).toHaveValue("");
+  // The form is done and gives the focus back to the button that opens an empty one.
+  await expect(form).toHaveCount(0);
+  await expect(button(page, "Neuer Eintrag")).toBeFocused();
 };
 
 const assignCase = async (page: Page) => {
   const assignee = section(page, "Zuständig");
+  await assignee.getByRole("button", { name: "Zuständigkeit ändern" }).click();
   await expect(assignee.getByRole("combobox")).toHaveValue("");
   await assignee.getByRole("combobox").selectOption({ label: person });
-  await press(button(page, "Zuständige Person speichern"));
+  await button(page, "Zuständige Person speichern").click();
+  await expect(assignee.getByRole("combobox")).toHaveCount(0);
   await expect(assignee.getByRole("status")).toHaveText("Gespeichert.");
 };
 
@@ -70,8 +77,10 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   await page.goto(`/akten/${id}`);
   await expect(entries(page).getByText("Es gibt noch keine Fristen oder Aufgaben.")).toBeVisible();
   await assignCase(page);
+  await openForm(entries(page), "Neuer Eintrag");
   await expect(newEntry(page).getByRole("combobox", { name: "Zuständig" })).not.toHaveValue("");
   await add(page, "frist", report, "2099-03-01");
+  await openForm(entries(page), "Neuer Eintrag");
   await newEntry(page)
     .getByRole("combobox", { name: "Zuständig" })
     .selectOption({ label: "niemand eingetragen" });
@@ -125,15 +134,15 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
   await answer(page, true);
   await expect(page.getByRole("heading", { level: 3, name: task })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Fristen und Aufgaben" })).toBeFocused();
+  await openPart(page, "Verlauf");
   const history = section(page, "Verlauf");
   await expect(history.getByText(task).first()).toBeVisible();
 
-  await page
-    .getByRole("textbox", { name: "Grund", exact: true })
-    .fill("Testgrund für das Verwerfen");
-  await button(page, "Entwurf verwerfen").click();
+  await discardDraft(page, "Testgrund für das Verwerfen");
+  await openPart(page, "Überblick");
   await expect(entries(page).getByText("Die Akte ist verworfen.", { exact: false })).toBeVisible();
   await expect(newEntry(page)).toHaveCount(0);
+  await expect(button(page, "Neuer Eintrag")).toHaveCount(0);
   await expect(button(page, `${report} ändern`)).toHaveCount(0);
   await axe(page);
 });
@@ -163,7 +172,7 @@ test("Eingaben bleiben bei Konflikt und Netzfehler stehen", async ({ page, conte
   }
 
   await page.route(`**/api/akten/${id}/fristen`, (route) => route.abort());
-  const form = newEntry(page);
+  const form = await openForm(entries(page), "Neuer Eintrag");
   await form.getByLabel("Titel").fill(task);
   await form.getByLabel(/^Datum/).fill("2099-05-01");
   await form.getByRole("button", { name: "Eintrag anlegen" }).click();
@@ -178,6 +187,7 @@ test("Bescheid mit Datei eintragen", async ({ page }) => {
   const notice = section(page, "Bescheid");
   await expect(notice).toHaveCount(0);
   await button(page, "Als bewilligt markieren").click();
+  await openPart(page, "Bescheid");
   await expect(notice.getByText("Unklar").first()).toBeVisible();
   await button(page, "Bescheid bearbeiten").click();
   await notice.getByLabel("Bewilligter Betrag (Euro)").fill("1.234,56");
@@ -193,12 +203,13 @@ test("Bescheid mit Datei eintragen", async ({ page }) => {
   await expect(button(page, "Bescheid bearbeiten")).toBeFocused();
   await expect(notice).toContainText("1.234,56");
   await expect(notice).toContainText("TEST-1");
+  await notice.getByRole("button", { name: "Datei zum Bescheid hochladen" }).click();
   await notice.getByLabel("Datei auswählen").setInputFiles({
     name: "bescheid.pdf",
     mimeType: "application/pdf",
     buffer: pdf("Bescheid"),
   });
-  await press(notice.getByRole("button", { name: "Hochladen" }));
+  await notice.getByRole("button", { name: "Hochladen" }).click();
   await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toBeVisible();
   await axe(page);
   await button(page, "bescheid.pdf entfernen").click();
@@ -216,10 +227,10 @@ const reasonField = (page: Page) => page.getByRole("textbox", { name: "Grund", e
 
 test("Verwerfen der Akte sichert offene Eingaben", async ({ page }) => {
   await draftPage(page);
+  await openForm(entries(page), "Neuer Eintrag");
   await newEntry(page).getByLabel("Titel").fill(task);
   await newEntry(page).getByLabel("Notiz").fill("Noch nicht gespeichert");
-  await reasonField(page).fill("Testgrund für das Verwerfen");
-  await button(page, "Entwurf verwerfen").click();
+  await discardDraft(page, "Testgrund für das Verwerfen");
   await expect(newEntry(page)).toHaveCount(0);
   const left = page.locator("section", { has: page.locator("#eingaben") });
   await expect(left).toContainText(task);
@@ -229,15 +240,21 @@ test("Verwerfen der Akte sichert offene Eingaben", async ({ page }) => {
 
 test("Grund bleibt beim Neuladen, Zuständig wartet auf das Aktenformular", async ({ page }) => {
   await draftPage(page);
+  await discardForm(page);
   await reasonField(page).fill("Angefangener Grund");
   await assignCase(page);
   await expect(reasonField(page)).toHaveValue("Angefangener Grund");
 
+  await button(page, "Zuständigkeit ändern").click();
+  await openPart(page, "Angaben");
   await button(page, "Angaben bearbeiten").click();
+  await openPart(page, "Überblick");
   const save = button(page, "Zuständige Person speichern");
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription(/Formular der Akte/);
-  await button(page, "Abbrechen").click();
+  await openPart(page, "Angaben");
+  await button(page, "Abbrechen").filter({ visible: true }).last().click();
+  await openPart(page, "Überblick");
   await expect(save).toHaveAttribute("aria-disabled", "false");
 });
 
@@ -246,6 +263,7 @@ test("Gespeichert, aber nicht geladen, und danach neu geladen", async ({ page })
   const state = `**/api/akten/${id}`;
   const assignee = section(page, "Zuständig");
   // Block only the reload: the first load must be done, or the page never shows the case
+  await button(page, "Zuständigkeit ändern").click();
   await expect(assignee.getByRole("combobox")).toHaveValue("");
   await page.route(state, (route) => route.abort());
   await assignee.getByRole("combobox").selectOption({ label: person });
@@ -267,7 +285,7 @@ test("Verlorene Antwort beim Anlegen wird als unklar gemeldet", async ({ page })
     await route.fetch();
     await route.abort();
   });
-  const form = newEntry(page);
+  const form = await openForm(entries(page), "Neuer Eintrag");
   await form.getByLabel("Titel").fill(task);
   await form.getByRole("combobox", { name: "Art" }).selectOption("aufgabe");
   await form.getByRole("button", { name: "Eintrag anlegen" }).click();
