@@ -38,7 +38,9 @@ it("stores the exact bytes and names the version in the session", async () => {
     expect(await image.text()).toBe(logo());
     expect(image.headers.get("content-type")).toBe("image/svg+xml");
     expect(image.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(image.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+    expect(image.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
     expect(image.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     // Without the current version the address could later stand for another picture.
     for (const query of ["", "?v=alt"]) {

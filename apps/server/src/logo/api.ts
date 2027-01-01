@@ -9,10 +9,13 @@ import { checkSvg, maxLogoBytes, type Problem } from "./svg.ts";
 const path = "/profil/logo";
 export const logoAddress = `/api${path}`;
 
-/** Has to wrap the headers of the app, which would otherwise allow the file more. */
+/**
+ * Has to wrap the headers of the app, which would otherwise allow the file more. Styles inside the
+ * file are checked on upload and give many logos their colours.
+ */
 export const logoHeaders: MiddlewareHandler = async (c, next) => {
   await next();
-  c.header("Content-Security-Policy", "default-src 'none'; sandbox");
+  c.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
   c.header("X-Content-Type-Options", "nosniff");
 };
 
