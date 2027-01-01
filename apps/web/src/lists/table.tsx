@@ -25,7 +25,7 @@ const Priority = (props: { row: RecordSummary }) => (
       when={props.row.fit?.priority}
       fallback={<span class="text-muted-foreground">{m.priority_unset()}</span>}
     >
-      {(entry) => priorityLabels[entry().priority]()}
+      {(entry) => <>{priorityLabels[entry().priority]()}</>}
     </Show>
     <Show when={props.row.fit?.priorityProposal}>
       {(entry) => (
