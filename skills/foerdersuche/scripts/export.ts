@@ -151,7 +151,10 @@ function program(
   };
 }
 
-/** A misspelt topic would match nothing and look like an empty export. */
+/**
+ * A misspelt topic would match nothing and look like an empty export.
+ * Without any topics in the export there is nothing to compare, so the check is skipped.
+ */
 function unknownTopics(programs: string[], filter: ExportFilter) {
   const known = new Set(programs.flatMap((xml) => categories(xml, "Foerderbereich")));
   const wrong = filter.bereiche.filter((key) => !known.has(key));
