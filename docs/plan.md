@@ -21,7 +21,16 @@
 7. Vereinsprofil, Projektideen, Fördergeberverzeichnis und Passung ([Auftrag](pakete/07-profil-passung.md))
 8. Suchlauf und Skills für Suche, Antrag, Portal und Bericht ([Auftrag](pakete/08-suchlauf.md))
 9. Betrieb mit Backup ([Auftrag](pakete/09-betrieb.md))
-10. Automatischer Suchlauf auf dem Server mit Zeitplan, eigenem Benutzer und Token. Einen eigenen Auftrag gibt es mit Paket 10.
+10. Automatischer Suchlauf auf dem Server mit Zeitplan, eigenem Benutzer und Token ([Vorgaben](pakete/10-suchlauf-server.md)).
+    Der ausführliche Auftrag folgt vor der Umsetzung.
+11. Gestaltung, Grundlage: Rahmen, Übersicht und Listen ([Auftrag](pakete/11-gestaltung-grundlage.md))
+12. Gestaltung der übrigen Seiten. Einen eigenen Auftrag gibt es mit Paket 12.
+13. Anschluss an die gemeinsamen [Grundlagen](https://github.com/MaikMoeller/grundlagen) ([Auftrag](pakete/13-grundlagen.md))
+14. Zustandscheck mit live und ready ([Auftrag](pakete/14-zustandscheck.md))
+15. Daten laden mit TanStack Query ([Auftrag](pakete/15-tanstack-query.md))
+16. Arbeits-Skills der Werkbank ([Auftrag](pakete/16-werkbank-skills.md))
+
+Den Stand jeder Vorgabe zeigt die [Übernahmeliste](uebernahme.md).
 
 Nicht in der ersten Fassung: einzelne Großspender, Telegram, eigene KI in der App, Formulare von Behörden, EU-Pauschalen.
 
