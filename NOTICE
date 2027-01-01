@@ -25,6 +25,10 @@ apps/web/src/zugaenge/neuesToken.tsx.
 SMTP transport settings follow Soll's apps/server/src/modules/mail/index.ts.
 Deterministic PDF metadata and page layout follow Soll's packages/export/src/pdf/schreiber.ts.
 
+The token mapping in packages/ui/src/styles.css and the components cn, button, badge, icon, dialog
+and field in packages/ui/src are shortened from Soll's packages/ui. The reading of an operator's own
+stylesheet and fonts in apps/server/src/skin.ts follows an idea from Haben by the same authors.
+
 The preview before a payment import and the database check against allocating more than was paid
 follow ideas from OpenVerwendungsnachweis (https://github.com/krautdawg/openverwendungsnachweis,
 AGPL-3.0). No code was copied.

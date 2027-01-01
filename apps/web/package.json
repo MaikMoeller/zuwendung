@@ -13,10 +13,14 @@
     "@solidjs/web": "2.0.4",
     "better-auth": "1.7.28",
     "solid-js": "2.0.4",
-    "@tanstack/solid-router": "2.0.0-rc.12"
+    "@tanstack/solid-router": "2.0.0-rc.12",
+    "@zuwendung/ui": "workspace:*",
+    "lucide": "1.83.0"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
     "vite": "8.4.0",
     "@tanstack/router-generator": "1.168.0"
   }

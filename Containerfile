@@ -4,6 +4,7 @@ COPY package.json bun.lock ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/foerderung/package.json packages/foerderung/
+COPY packages/ui/package.json packages/ui/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build && mkdir /data /licenses \
