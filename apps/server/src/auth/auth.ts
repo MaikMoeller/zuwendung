@@ -14,6 +14,7 @@ export const createAuth = (db: Db, url: string, secret: string, rateLimit: boole
         secret,
         database: drizzleAdapter(db, { provider: "sqlite", schema }),
         emailAndPassword: { enabled: true, disableSignUp: true },
+        advanced: { cookiePrefix: "zuwendung" },
         session: { freshAge: 300 },
         telemetry: { enabled: false },
       },

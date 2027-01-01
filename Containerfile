@@ -1,4 +1,4 @@
-FROM docker.io/oven/bun:1.5.0-slim AS build
+FROM docker.io/oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS build
 WORKDIR /src
 COPY package.json bun.lock ./
 COPY apps/server/package.json apps/server/
@@ -8,7 +8,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build && mkdir /data
 
-FROM gcr.io/distroless/cc-debian12:nonroot
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
 COPY --from=build /src/apps/server/dist/zuwendung /usr/local/bin/zuwendung
 COPY --from=build /src/apps/web/dist /app/web
 COPY --from=build --chown=65532:65532 /data /data

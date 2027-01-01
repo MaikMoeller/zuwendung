@@ -20,13 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run check
-      - run: bun add --dev --no-save "github:firsttris/workflows#v1"
+      # firsttris/workflows v1
+      - run: bun add --dev --no-save "github:firsttris/workflows#4a91e9f4ee6be857a789f09d6a03562d9d8df134"
       - run: bunx checks
       - run: bun scripts/smoke-binary.ts
       - run: bun audit
@@ -35,8 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
@@ -47,9 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: firsttris/workflows/actions/docker-build@v1
-        with:
-          dockerfile: Containerfile
-          tags: zuwendung:ci
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --file Containerfile --tag zuwendung:ci .
       - run: bash scripts/image-test.sh zuwendung:ci
+      - run: bash scripts/restore-test.sh zuwendung:ci

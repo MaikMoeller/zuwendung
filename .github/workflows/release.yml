@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      image-id: ${{ steps.image.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tag and main ancestry
+        id: version
+        shell: bash
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ||
+                "$GITHUB_REF_NAME" != "v$version" || ${#version} -gt 128 ]]; then
+            echo "Release tag must match the package.json version" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "Release commit must be in main" >&2
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Build and verify image
+        id: image
+        shell: bash
+        run: |
+          docker build --file Containerfile --tag zuwendung:release .
+          bash scripts/image-test.sh zuwendung:release
+          bash scripts/restore-test.sh zuwendung:release
+          docker image inspect --format 'id={{.Id}}' zuwendung:release >> "$GITHUB_OUTPUT"
+          docker image save zuwendung:release | gzip > "$RUNNER_TEMP/verified-image.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-image
+          path: ${{ runner.temp }}/verified-image.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'MaikMoeller/zuwendung'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-image
+          path: ${{ runner.temp }}
+      - name: Load verified image
+        shell: bash
+        env:
+          IMAGE_ID: ${{ needs.test.outputs.image-id }}
+        run: |
+          docker image load --input "$RUNNER_TEMP/verified-image.tar.gz"
+          test "$(docker image inspect --format '{{.Id}}' zuwendung:release)" = "$IMAGE_ID"
+      - name: Publish version and record digest
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.test.outputs.version }}
+          IMAGE_ID: ${{ needs.test.outputs.image-id }}
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          ref="$repository:$VERSION"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE_ID" "$ref"
+          docker push "$ref"
+          digests="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$ref")"
+          digest="$(printf '%s\n' "$digests" | awk -v prefix="$repository@" 'index($0, prefix) == 1 { print }')"
+          [[ "${digest##*@}" =~ ^sha256:[a-f0-9]{64}$ && "$digest" != *$'\n'* ]]
+          printf 'Published `%s` as `%s`\n' "$ref" "$digest" >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,8 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>firsttris/workflows//renovate/default.json5"],
+  automerge: false,
+  lockFileMaintenance: { automerge: false },
   customManagers: [
     {
       customType: "regex",
@@ -15,8 +17,11 @@
       matchPackageNames: ["bun", "oven/bun", "docker.io/oven/bun"],
       groupName: "Bun",
       schedule: ["at any time"],
-      automerge: false,
       dependencyDashboardApproval: false,
+    },
+    {
+      matchPackageNames: ["*"],
+      automerge: false,
     },
   ],
 }

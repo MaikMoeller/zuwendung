@@ -22,7 +22,7 @@ jede Änderung an einem vorhandenen Programm entscheidet ein angemeldeter Mensch
 
 - Der App-Server ruft keine fremden Seiten ab. Das macht ein Skript neben dem Skill, dort wo der Assistent läuft.
 - Der Skill liest, vergleicht und schlägt vor. Die App prüft jede Eingabe und kennt Fälligkeit, Stand und Verlauf.
-- Der Lauf auf dem Server mit eigenem Benutzer und Token ist Paket 9.
+- Der Lauf auf dem Server mit eigenem Benutzer und Token ist Paket 10.
 
 ## Quellen
 
@@ -126,8 +126,9 @@ Zugangsdaten. Alle behandeln fremde Texte als Daten, raten nichts und geben nich
 
 ## Nicht in diesem Paket
 
-Zeitplan, eigener Benutzer und Token auf dem Server, Postfach für Newsletter, Import aus DSEE oder Reflecta, Landesportale
-mit eigenem Anschluss, automatische Übernahme in Akten.
+Der automatische Serverlauf mit Zeitplan, eigenem Benutzer und Token folgt in Paket 10.
+Postfach für Newsletter, Import aus DSEE oder Reflecta, Landesportale mit eigenem Anschluss und automatische
+Übernahme in Akten bleiben außerhalb dieses Pakets.
 
 ## Abnahme
 
