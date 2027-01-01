@@ -42,6 +42,8 @@ try {
   await waitForHealth(25);
   const check = await Bun.spawn([binary, "health"], { env }).exited;
   if (check !== 0) throw new Error("Binary health command failed");
+  for (const path of ["/livez", "/readyz"])
+    if (!(await fetch(`${origin}${path}`)).ok) throw new Error(`Binary is not healthy on ${path}`);
   const [page, protectedApi] = await Promise.all([
     fetch(`${origin}/rechtliches`),
     fetch(`${origin}/api/members`),

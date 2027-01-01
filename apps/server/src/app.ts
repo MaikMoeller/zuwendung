@@ -1,5 +1,7 @@
 import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { checkSetupCode } from "@speicherstadt/auth-security/setup-code";
+import { createHealth } from "@speicherstadt/operations/health";
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
@@ -159,7 +161,12 @@ export const createApp = (options: Options) => {
       permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
     }),
   );
-  app.get("/health", (c) => c.json({ ok: true }));
+  const health = createHealth({
+    // Reads the file, which "select 1" would not.
+    checks: { database: () => db.get(sql`select count(*) from sqlite_schema`) },
+  });
+  app.get("/livez", () => health.live());
+  for (const path of ["/readyz", "/health"]) app.get(path, () => health.ready());
   app.route("/api", api);
   app.route("/mcp", mcpRoutes(access, fundingTools(db, now), url, now));
   app.all("*", serveWeb(webDir));
