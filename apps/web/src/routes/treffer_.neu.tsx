@@ -1,21 +1,25 @@
 import { createFileRoute } from "@tanstack/solid-router";
+import { PageHead } from "@zuwendung/ui";
+import { createSignal } from "solid-js";
+import { guardInputs } from "../frame/guard.ts";
 import { FundingForm } from "../funding-form.tsx";
 import { m } from "../paraglide/messages.js";
 
 const NewLead = () => {
   const navigate = Route.useNavigate();
+  const [dirty, setDirty] = createSignal(false);
+  guardInputs(dirty);
   return (
-    <>
-      <h1 class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl">
-        {m.new_lead()}
-      </h1>
+    <section class="grid w-full max-w-[33rem] grid-cols-1 gap-4">
+      <PageHead title={m.new_lead()} />
       <FundingForm
         group="treffer"
+        onDirtyChange={setDirty}
         onSaved={async (id) => {
-          await navigate({ to: "/treffer/$id", params: { id } });
+          await navigate({ to: "/treffer/$id", params: { id }, ignoreBlocker: true });
         }}
       />
-    </>
+    </section>
   );
 };
 
