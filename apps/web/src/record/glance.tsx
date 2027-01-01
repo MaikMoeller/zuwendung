@@ -32,7 +32,7 @@ export const Glance = (props: {
         <dd>{props.row.checkedAt ? dateLabel(props.row.checkedAt) : m.unknown()}</dd>
       </div>
     </dl>
-    <div class="mt-2 flex flex-wrap gap-x-4 text-sm *:inline-flex *:min-h-11 *:items-center lg:flex-col">
+    <div class="mt-2 flex flex-wrap gap-x-4 text-sm *:inline-flex *:min-h-tap *:items-center lg:flex-col">
       <Show
         when={props.row.sourceUrl && source(props.row.sourceUrl)?.href}
         fallback={<p class="text-muted-foreground">{m.no_source()}</p>}

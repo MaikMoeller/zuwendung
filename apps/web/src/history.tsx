@@ -81,7 +81,7 @@ const historyTitle = (entry: History) => {
 
 export const HistoryEntries = (props: { entries: History[] }) => (
   <section class={sectionClass} aria-labelledby="history">
-    <h2 class="font-semibold text-xl wrap-anywhere" id="history">
+    <h2 class="font-semibold text-base wrap-anywhere" id="history">
       {m.history()}
     </h2>
     <Show when={props.entries.length} fallback={<p>{m.history_empty()}</p>}>

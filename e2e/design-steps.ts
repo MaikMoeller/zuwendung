@@ -16,11 +16,14 @@ export const expectArrival = async (page: Page) => {
   await expect(page.getByRole("main")).toBeFocused();
 };
 
+/** A finger needs 44px everywhere, a mouse on a wide screen 36px (DESIGN.md, Dichte). */
 export const tooSmall = (scope: Locator) =>
   scope.locator("a:visible, button:visible, select:visible, input:visible").evaluateAll((targets) =>
     targets.flatMap((target) => {
       const { width, height } = target.getBoundingClientRect();
-      return width < 44 || height < 44 ? [`${target.textContent} ${width} x ${height}`] : [];
+      const mouse = matchMedia("(width >= 48rem) and (pointer: fine)").matches;
+      const least = mouse ? 36 : 44;
+      return width < least || height < least ? [`${target.textContent} ${width} x ${height}`] : [];
     }),
   );
 

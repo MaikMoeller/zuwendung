@@ -67,4 +67,4 @@ export const Menu = (props: { label: string; children: Element }) => {
 
 /** The classes of an entry in the menu */
 export const menuItemClass =
-  "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm hover:bg-accent-surface";
+  "flex min-h-tap w-full items-center gap-3 rounded-md px-3 text-left text-sm hover:bg-accent-surface";

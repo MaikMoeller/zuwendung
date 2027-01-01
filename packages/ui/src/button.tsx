@@ -13,8 +13,8 @@ type Look = { variant?: keyof typeof looks; icon?: boolean };
 /** The classes of a button, also for links that lead to an action */
 export const buttonClass = ({ variant = "outline", icon = false }: Look = {}) =>
   cn(
-    "inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-2 rounded-md text-center font-semibold text-sm wrap-anywhere aria-disabled:cursor-wait aria-disabled:opacity-60 disabled:cursor-wait disabled:opacity-60",
-    icon ? "min-w-11" : "px-4",
+    "inline-flex min-h-tap max-w-full shrink-0 items-center justify-center gap-2 rounded-md text-center font-medium text-sm wrap-anywhere aria-disabled:cursor-wait aria-disabled:opacity-60 disabled:cursor-wait disabled:opacity-60",
+    icon ? "min-w-tap" : "px-3.5",
     looks[variant],
   );
 

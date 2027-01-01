@@ -19,7 +19,7 @@ export const Messages = (props: {
 
 export const Section = (props: { id: string; title: string; children: Element }) => (
   <section class={sectionClass} aria-labelledby={props.id}>
-    <h2 class="font-semibold text-xl wrap-anywhere" id={props.id} tabindex={-1}>
+    <h2 class="font-semibold text-base wrap-anywhere" id={props.id} tabindex={-1}>
       {props.title}
     </h2>
     {props.children}

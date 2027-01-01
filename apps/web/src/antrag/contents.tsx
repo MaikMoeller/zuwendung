@@ -10,7 +10,7 @@ import type { Preview } from "./types.ts";
 export const PortalLink = (props: { url: string }) => (
   <Show when={portalAddress(props.url)} fallback={props.url}>
     <a
-      class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+      class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
       href={props.url}
       target="_blank"
       rel="noopener noreferrer"
@@ -85,7 +85,7 @@ export const CoverText = (props: { view: Sending }) => (
 export const TextList = (props: { texts: Preview["texts"] }) => (
   <For each={props.texts} keyed={(text) => text.id}>
     {(text) => (
-      <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
         <h4 class="font-semibold wrap-anywhere">{text().heading}</h4>
         <Show when={text().instruction}>
           <p class={`${hintClass} ${typedTextClass}`}>{text().instruction}</p>
@@ -110,7 +110,7 @@ export const FileList = (props: {
         {(pdf) => (
           <li>
             <a
-              class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+              class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
               href={props.pdfHref}
               download
             >
@@ -124,7 +124,7 @@ export const FileList = (props: {
         {(file) => (
           <li>
             <a
-              class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+              class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
               href={props.fileHref(file().id)}
               download
             >

@@ -36,7 +36,7 @@ const Rated = (props: { entry: Assessment }) => (
 const ConditionEntry = (props: { condition: Condition }) => {
   const confirmed = () => props.condition.assessments.find((entry) => entry.state === "bestaetigt");
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h3 class={typedTextClass}>{props.condition.text}</h3>
       <p class={`${hintClass} ${typedTextClass}`}>
         {kindLabels[props.condition.kind]()} · {m.condition_source()}: {props.condition.source}
@@ -98,7 +98,7 @@ export const CaseFitSections = (props: { fit: CaseFit }) => {
           <ul class="grid grid-cols-1">
             <For each={props.fit.documents} keyed={(entry) => entry.id}>
               {(entry) => (
-                <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+                <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
                   <h3 class={typedTextClass}>{entry().name}</h3>
                   <p>
                     <strong>{documentLabels[entry().status]()}</strong>

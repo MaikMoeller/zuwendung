@@ -66,7 +66,7 @@ export const RowList = (props: {
       <legend>{props.title}</legend>
       <For each={rows()} keyed={(row) => row.key}>
         {(row, index) => (
-          <fieldset class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+          <fieldset class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
             <legend>{props.name(index())}</legend>
             <For each={props.columns}>
               {(column) => (

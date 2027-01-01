@@ -8,8 +8,8 @@ export type { IconNode };
 export const Icon = (props: { icon: IconNode; size?: number; class?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width={props.size ?? 20}
-    height={props.size ?? 20}
+    width={props.size ?? 18}
+    height={props.size ?? 18}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"

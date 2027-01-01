@@ -79,7 +79,7 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
       </Show>
       <Show when={fit().priorityProposal}>
         {(proposal) => (
-          <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+          <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
             <h3 class="font-semibold wrap-anywhere">{m.proposal()}</h3>
             <Entry entry={proposal()} />
             <div class={actionsClass}>

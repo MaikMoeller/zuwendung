@@ -41,7 +41,7 @@ const Item = (props: Props) => {
     if (await props.action.send(path(), "DELETE", body)) focus("zuordnungen");
   };
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h3 id={heading()} tabindex={-1} class={typedTextClass}>
         {name()} · {item()}
       </h3>

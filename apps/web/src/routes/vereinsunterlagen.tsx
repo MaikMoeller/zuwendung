@@ -250,7 +250,7 @@ const Library = () => {
       <PageHead title={m.library_title()} note={m.library_intro()} id="library-heading">
         <Upload work={work} />
       </PageHead>
-      <div class="grid grid-cols-1 gap-3 *:last:mb-8">
+      <div class="grid grid-cols-1 gap-3 *:last:mb-6">
         <OutdatedNotice app={work} focusId="library-heading" />
         <LeftInputs app={work} focusId="library-heading" />
       </div>

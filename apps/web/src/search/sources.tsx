@@ -30,7 +30,7 @@ const nextDay = ({ rhythm, checkedOn, nextCheckOn, due, programs }: Source) => {
 
 const SourceFacts = (props: { source: Source; showGiver: boolean }) => (
   <>
-    <p class="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center">
+    <p class="[&_a]:inline-flex [&_a]:min-h-tap [&_a]:min-w-tap [&_a]:items-center">
       <ExternalLink url={props.source.url} />
     </p>
     <Show when={props.showGiver}>
@@ -109,7 +109,7 @@ const SourceEntry = (props: {
   giverId: string | undefined;
   givers: GiverOption[] | undefined;
 }) => (
-  <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
+  <li class="grid grid-cols-1 gap-3 px-4 py-3 wrap-anywhere">
     <SourceFacts source={props.source} showGiver={Boolean(props.givers)} />
     <ErrorMessage text={props.list.errorAt(props.source.id)} />
     <div class="flex flex-wrap items-start gap-2">

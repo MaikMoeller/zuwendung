@@ -70,9 +70,9 @@ export const RecordTable = (props: {
                   <RecordLink
                     group={props.group}
                     id={row().id}
-                    class="block min-h-11 rounded-sm hover:underline"
+                    class="block min-h-tap rounded-sm hover:underline"
                   >
-                    <span class="block font-semibold text-base">{row().name}</span>
+                    <span class="block font-medium text-sm">{row().name}</span>
                     <span class="block text-muted-foreground">
                       {row().giver ?? m.giver_unknown()}
                     </span>

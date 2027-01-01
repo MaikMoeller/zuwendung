@@ -107,7 +107,7 @@ export const SearchPage = (props: { loaded: Data }) => {
       </Section>
       <Section id="search-attribution" title={m.search_attribution()}>
         <p>{m.search_credit()}</p>
-        <p class="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center">
+        <p class="[&_a]:inline-flex [&_a]:min-h-tap [&_a]:min-w-tap [&_a]:items-center">
           <ExternalLink url="https://www.foerderdatenbank.de/" />
         </p>
       </Section>

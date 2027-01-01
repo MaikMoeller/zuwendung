@@ -165,7 +165,7 @@ const Passkeys = (props: { keys: AccessKey[] }) => {
   };
   return (
     <section class={sectionClass} aria-labelledby="passkeys-title">
-      <h2 class="font-semibold text-xl wrap-anywhere" id="passkeys-title" tabindex={-1}>
+      <h2 class="font-semibold text-base wrap-anywhere" id="passkeys-title" tabindex={-1}>
         {m.passkeys()}
       </h2>
       <Show

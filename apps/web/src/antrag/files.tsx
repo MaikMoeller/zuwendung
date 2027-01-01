@@ -62,7 +62,7 @@ const FileEntry = (props: { app: App; file: FileInfo; remove: (file: FileInfo) =
   <li>
     <div>
       <a
-        class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+        class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
         href={`/api${props.app.base}/dateien/${encodeURIComponent(props.file.id)}`}
         download
       >
@@ -139,7 +139,7 @@ const AddFile = (props: { app: App; action: Change; library: FileInfo[]; close: 
         fallback={
           <p>
             <Link
-              class={`inline-flex min-h-11 max-w-full items-center ${linkClass}`}
+              class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
               to="/vereinsunterlagen"
             >
               {m.library_add_first()}

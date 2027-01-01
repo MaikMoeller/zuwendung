@@ -4,26 +4,26 @@
 export const formClass = "grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start";
 
 /**
- * A titled part of a page: 12px below its title, 32px to the next one. An empty status line stays
+ * A titled part of a page: 12px below its title, 24px to the next one. An empty status line stays
  * in the page for screen readers and takes no room.
  */
 export const sectionClass =
-  "mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start [&>h2]:-mb-1 [&>p:empty]:-mt-4";
+  "mb-6 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start [&>h2]:-mb-1 [&>p:empty]:-mt-4";
 
 /** Fields side by side where there is room */
 export const fieldGridClass =
   "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-end gap-4";
 
 /** A label around its field */
-export const labelClass = "grid grid-cols-1 min-w-0 gap-1 font-semibold text-sm";
+export const labelClass = "grid grid-cols-1 min-w-0 gap-1 font-medium text-sm";
 
 /** A text field, a text area or a select */
 export const controlClass =
-  "min-h-11 w-full min-w-0 rounded-md border border-control-border bg-background px-3 py-2 font-normal text-base text-foreground aria-invalid:border-danger";
+  "min-h-tap w-full min-w-0 rounded-md border border-control-border bg-background px-3 py-1.5 font-normal text-control text-foreground aria-invalid:border-danger";
 
 /** A label with its checkbox or radio button in front */
-export const checkClass = "flex min-h-11 min-w-0 items-center gap-3 text-sm";
-export const checkboxClass = "size-5 shrink-0 accent-primary";
+export const checkClass = "flex min-h-tap min-w-0 items-center gap-3 text-sm";
+export const checkboxClass = "size-4.5 shrink-0 accent-primary";
 
 export const hintClass = "font-normal text-muted-foreground text-sm";
 export const errorClass = "font-normal text-danger text-sm";
@@ -33,7 +33,7 @@ export const linkClass =
   "text-link underline underline-offset-[0.18em] wrap-anywhere hover:decoration-2";
 
 /** A standalone link with room for a touch target */
-export const linkTargetClass = `${linkClass} inline-flex min-h-11 min-w-11 items-center`;
+export const linkTargetClass = `${linkClass} inline-flex min-h-tap min-w-tap items-center`;
 
 /** Pairs of name and value, side by side where there is room */
 export const factsClass =

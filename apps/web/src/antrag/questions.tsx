@@ -41,7 +41,7 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
     if (await action.change(path, "PUT", body, form)) props.app.focus(headingId());
   };
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h3 id={headingId()} tabindex={-1} class={typedTextClass}>
         {props.question.question}
       </h3>

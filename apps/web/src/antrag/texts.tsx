@@ -162,7 +162,7 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
     if (removed) props.app.focus("texte");
   };
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h3 class="font-semibold wrap-anywhere" id={headingId()} tabindex={-1}>
         {props.text.heading}
       </h3>

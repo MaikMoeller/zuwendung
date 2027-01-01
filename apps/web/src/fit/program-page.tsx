@@ -86,7 +86,7 @@ const LeadTabs = (props: { page: LeadPage }) => {
           label: m.details_tab(),
           content: () => (
             <>
-              <div class="mb-8">
+              <div class="mb-6">
                 <DetailsSection
                   group="treffer"
                   row={data().row}

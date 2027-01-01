@@ -149,7 +149,7 @@ export const Changes = (props: { changes: Change[]; work?: Work }) => {
         <ul class="grid grid-cols-1">
           <For each={props.changes} keyed={(change) => change.id}>
             {(change) => (
-              <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+              <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
                 <h3 class="font-semibold wrap-anywhere">{changeLabels[change().group]()}</h3>
                 <Show when={!action}>
                   <Link

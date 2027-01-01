@@ -99,7 +99,7 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
     );
   };
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h3 id={id()} tabindex={-1} class={typedTextClass}>
         {name()}
       </h3>

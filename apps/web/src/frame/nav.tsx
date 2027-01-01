@@ -9,13 +9,13 @@ import { logoAddress } from "./logo.ts";
 import { signOut } from "./sign-out.ts";
 
 const Brand = () => (
-  <Link to="/" class="inline-flex min-h-11 max-w-full items-center gap-2.5 rounded-md">
+  <Link to="/" class="inline-flex min-h-tap max-w-full items-center gap-2.5 rounded-md">
     <Show
       when={logoAddress()}
       fallback={
         <span
           aria-hidden="true"
-          class="grid size-8 place-items-center rounded-md bg-primary font-bold text-primary-foreground"
+          class="grid size-7 place-items-center rounded-md bg-primary font-bold text-primary-foreground"
         >
           {m.app_name().charAt(0)}
         </span>
@@ -25,18 +25,18 @@ const Brand = () => (
         <img
           src={address()}
           alt=""
-          class="h-10 min-w-0 max-w-20 rounded-md bg-logo-surface object-contain p-1 [filter:var(--logo-filter)]"
+          class="h-9 min-w-0 max-w-20 rounded-md bg-logo-surface object-contain p-1 [filter:var(--logo-filter)]"
         />
       )}
     </Show>
-    <span class="shrink-0 whitespace-nowrap font-semibold font-title text-xl" translate="no">
+    <span class="shrink-0 whitespace-nowrap font-semibold font-title text-lg" translate="no">
       {m.app_name()}
     </span>
   </Link>
 );
 
 const sideItem =
-  "flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground text-sm hover:bg-accent-surface hover:text-foreground data-[status=active]:bg-accent-surface data-[status=active]:font-semibold data-[status=active]:text-foreground";
+  "flex min-h-tap w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground text-sm hover:bg-accent-surface hover:text-foreground data-[status=active]:bg-accent-surface data-[status=active]:font-semibold data-[status=active]:text-foreground";
 
 const SideLink = (props: { area: Area }) => (
   <li>
@@ -97,7 +97,7 @@ export const TopBar = (props: { signedIn: boolean }) => {
   return (
     <header
       class={cn(
-        "flex h-14 items-center justify-between gap-2 px-4 md:px-10",
+        "flex h-13 items-center justify-between gap-2 px-4 md:px-8",
         props.signedIn && "md:hidden",
       )}
     >
@@ -108,7 +108,7 @@ export const TopBar = (props: { signedIn: boolean }) => {
         {(back) => (
           <Link
             to={back().to}
-            class="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md pr-2"
+            class="-ml-1 inline-flex min-h-tap items-center gap-1 rounded-md pr-2"
           >
             <Icon icon={ChevronLeft} />
             <span class="font-semibold text-sm">{back().label()}</span>
@@ -123,7 +123,7 @@ export const TopBar = (props: { signedIn: boolean }) => {
 };
 
 const tab =
-  "flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 text-muted-foreground text-xs data-[status=active]:font-semibold data-[status=active]:text-foreground";
+  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-muted-foreground text-xs data-[status=active]:font-semibold data-[status=active]:text-foreground";
 
 /** The bar at the bottom of phones */
 export const TabBar = () => {
@@ -139,7 +139,7 @@ export const TabBar = () => {
           {(area) => (
             <li>
               <Link to={area.to} activeOptions={{ exact: area.to === "/" }} class={tab}>
-                <Icon icon={area.icon} size={22} />
+                <Icon icon={area.icon} size={20} />
                 {area.label()}
               </Link>
             </li>
@@ -151,7 +151,7 @@ export const TabBar = () => {
             {...(inMore() && path() !== "/mehr" ? { "aria-current": "true" } : {})}
             class={cn(tab, inMore() && "font-semibold text-foreground")}
           >
-            <Icon icon={Menu} size={22} />
+            <Icon icon={Menu} size={20} />
             {m.more()}
           </Link>
         </li>

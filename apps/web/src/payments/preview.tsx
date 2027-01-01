@@ -97,7 +97,7 @@ const IncomeChoice = (props: Props & { row: Row }) => {
 };
 
 const PreviewRow = (props: Props & { row: Row }) => (
-  <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
+  <li class="grid grid-cols-1 gap-3 px-4 py-3 wrap-anywhere">
     <p class={typedTextClass}>
       <strong>{stateNames[props.row.state]()}</strong> · {props.row.number} ·{" "}
       {dateLabel(props.row.date)} · {props.row.name} · {moneyLabel(props.row.amountCents)}

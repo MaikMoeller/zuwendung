@@ -129,7 +129,7 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
       />
       <FormState focusId={`bedingung-${props.condition.id}`} entries={form.states()} />
       <Show when={changed()}>
-        <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+        <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
           <p class={errorClass}>{m.rating_contents_changed()}</p>
           <Button onClick={accept}>{m.rating_contents_checked()}</Button>
         </div>
@@ -188,7 +188,7 @@ export const Rating = (props: Props) => {
       </Show>
       <Show when={proposal()}>
         {(entry) => (
-          <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+          <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
             <h4 class="font-semibold wrap-anywhere">{m.rating_proposal()}</h4>
             <Entry entry={entry()} />
             <div class={actionsClass}>

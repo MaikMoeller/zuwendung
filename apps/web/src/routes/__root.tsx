@@ -54,7 +54,7 @@ const Shell = () => {
     <>
       <SkipLink />
       <Loading />
-      <div class={cn(signedIn() && "md:grid md:grid-cols-[14.5rem_minmax(0,1fr)]")}>
+      <div class={cn(signedIn() && "md:grid md:grid-cols-[14rem_minmax(0,1fr)]")}>
         <Show when={signedIn()}>
           <Sidebar />
         </Show>
@@ -67,7 +67,7 @@ const Shell = () => {
               content = element;
             }}
             class={cn(
-              "w-full max-w-[72.5rem] px-4 pt-2 outline-none md:px-10 md:pt-6",
+              "w-full max-w-[70rem] px-4 pt-2 outline-none md:px-8 md:pt-5",
               signedIn()
                 ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
                 : "mx-auto pb-8",
@@ -115,7 +115,7 @@ const Bare = (props: { failed?: boolean; children: Element }) => {
           ref={(element) => {
             content = element;
           }}
-          class="mx-auto w-full max-w-[72.5rem] px-4 py-8 outline-none md:px-10"
+          class="mx-auto w-full max-w-[70rem] px-4 py-8 outline-none md:px-8"
         >
           {props.children}
         </main>

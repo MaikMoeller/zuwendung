@@ -134,7 +134,7 @@ type Follow = ReturnType<typeof createFollow>;
 
 const Running = (props: { follow: Follow }) => (
   <Show when={props.follow.running().length}>
-    <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h4 class="font-semibold wrap-anywhere" id="laufende-akten" tabindex={-1}>
         {m.follow_running()}
       </h4>
@@ -171,7 +171,7 @@ const Running = (props: { follow: Follow }) => (
 
 const Exclusions = (props: { follow: Follow }) => (
   <Show when={props.follow.excluding().length}>
-    <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+    <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
       <h4 class="font-semibold wrap-anywhere" id="ausschlussgruende" tabindex={-1}>
         {m.follow_excluded()}
       </h4>

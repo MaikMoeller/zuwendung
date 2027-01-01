@@ -48,7 +48,7 @@ export const Dialog = (props: {
     >
       <div class="px-4 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-4">
         <div class="mb-1 flex items-center justify-between gap-2">
-          <h2 id={id} class="font-semibold text-xl">
+          <h2 id={id} class="font-semibold text-base">
             {props.title}
           </h2>
           <Button

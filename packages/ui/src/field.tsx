@@ -26,7 +26,7 @@ const link = (props: Common) => {
 
 const Frame = (props: Common & { id: string; children: Element }) => (
   <div class="grid grid-cols-1 min-w-0 gap-1">
-    <label for={props.id} class="font-semibold text-sm">
+    <label for={props.id} class="font-medium text-sm">
       {props.label}
     </label>
     {props.children}

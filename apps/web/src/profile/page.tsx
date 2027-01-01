@@ -41,7 +41,7 @@ export const ProfilePage = (props: { loaded: Awaited<ReturnType<typeof loadProfi
   return (
     <>
       <h1
-        class="text-balance font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        class="text-balance font-semibold font-title text-page wrap-anywhere"
         id="profile-heading"
         tabindex={-1}
       >

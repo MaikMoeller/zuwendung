@@ -20,7 +20,7 @@ export const RecordHead = (props: {
     <p class="hidden min-w-0 items-center gap-2 text-sm md:flex">
       <Link
         to={props.group === "treffer" ? "/treffer" : "/akten"}
-        class={`${linkClass} inline-flex min-h-11 min-w-11 shrink-0 items-center`}
+        class={`${linkClass} inline-flex min-h-tap min-w-tap shrink-0 items-center`}
       >
         {props.group === "treffer" ? m.leads() : m.cases()}
       </Link>
@@ -28,7 +28,7 @@ export const RecordHead = (props: {
     </p>
     <div class="flex items-start justify-between gap-2">
       <h1
-        class="min-w-0 text-balance pt-1 font-semibold font-title text-[1.75rem]/[2.125rem] wrap-anywhere md:text-2xl"
+        class="min-w-0 text-balance pt-1 font-semibold font-title text-page wrap-anywhere"
         id="funding-heading"
         tabindex={-1}
       >

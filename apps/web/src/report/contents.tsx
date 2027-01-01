@@ -61,7 +61,7 @@ export const ReportContents = (props: ContentsProps<ReportView>) => (
       <h3 class="font-semibold wrap-anywhere">{m.report_explanations()}</h3>
       <For each={props.view.explanations} keyed={(entry) => entry.key}>
         {(entry) => (
-          <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+          <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
             <h4 class="font-semibold wrap-anywhere">{deviationName(entry().key, props.view)}</h4>
             <p class={typedTextClass}>{entry().text}</p>
           </div>

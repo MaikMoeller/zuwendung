@@ -58,7 +58,7 @@ const Item = (props: { work: Work; expense: Expense; cases: CaseChoice[] }) => {
     });
   };
   return (
-    <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere *:[button]:justify-self-start">
+    <li class="grid grid-cols-1 gap-3 px-4 py-3 wrap-anywhere *:[button]:justify-self-start">
       <h3 id={`ausgabe-${props.expense.id}`} tabindex={-1} class={typedTextClass}>
         {props.expense.name || props.expense.purpose || m.payment_unnamed()}
       </h3>

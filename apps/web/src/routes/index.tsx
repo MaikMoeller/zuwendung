@@ -38,7 +38,7 @@ const Part = (props: {
     <SectionHead id={props.id} title={props.title} count={props.count}>
       <Link
         to={props.to}
-        class="inline-flex min-h-11 items-center font-semibold text-link text-sm hover:underline"
+        class="inline-flex min-h-tap items-center font-semibold text-link text-sm hover:underline"
       >
         {props.link}
       </Link>

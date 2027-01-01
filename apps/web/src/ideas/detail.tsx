@@ -28,7 +28,7 @@ export const IdeaPage = (props: { loaded: IdeaData }) => {
   return (
     <>
       <PageHead title={data().idea.title} id="idea-heading" />
-      <div class="mb-8 grid grid-cols-1 gap-3 [&>p:empty]:-mt-3">
+      <div class="mb-6 grid grid-cols-1 gap-3 [&>p:empty]:-mt-3">
         <Show when={archived()}>
           <p>
             <strong>{m.idea_archived()}</strong> {m.idea_archived_hint()}

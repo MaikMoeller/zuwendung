@@ -55,8 +55,8 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
       focus("fristen");
   };
   return (
-    <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
-      <h3 id={heading()} tabindex={-1} class={typedTextClass}>
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
+      <h3 id={heading()} tabindex={-1} class={cn(typedTextClass, "font-medium")}>
         {props.entry.title}
       </h3>
       <EntryFacts entry={props.entry} today={props.data.today} />
@@ -64,7 +64,10 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
         {(id) => (
           <p>
             {m.entry_from_obligation()}{" "}
-            <a class={cn(linkClass, "inline-flex min-h-11 items-center")} href={`#pflicht-${id()}`}>
+            <a
+              class={cn(linkClass, "inline-flex min-h-tap items-center")}
+              href={`#pflicht-${id()}`}
+            >
               {m.entry_to_obligation({ name: props.entry.title })}
             </a>
           </p>

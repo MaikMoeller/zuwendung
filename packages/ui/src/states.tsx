@@ -13,11 +13,11 @@ export const StateMessage = (props: {
   children?: Element;
 }) => (
   <div class="px-4 pt-8 pb-2 text-center" role={props.alert ? "alert" : undefined}>
-    <div class="mx-auto mb-4 grid size-14 place-items-center rounded-lg bg-tint text-link">
-      <Icon icon={props.icon} size={24} />
+    <div class="mx-auto mb-4 grid size-12 place-items-center rounded-lg bg-tint text-link">
+      <Icon icon={props.icon} size={20} />
     </div>
     {props.heading ? (
-      <h1 class="font-semibold font-title text-2xl">{props.title}</h1>
+      <h1 class="font-semibold font-title text-page">{props.title}</h1>
     ) : (
       <p class="font-semibold">{props.title}</p>
     )}

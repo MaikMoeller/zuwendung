@@ -118,7 +118,7 @@ type State = ReturnType<typeof createAccess>;
 
 const AccessList = (props: { state: State }) => (
   <section class={sectionClass} aria-labelledby={listId}>
-    <h2 class="font-semibold text-xl wrap-anywhere" id={listId} tabindex={-1}>
+    <h2 class="font-semibold text-base wrap-anywhere" id={listId} tabindex={-1}>
       {m.access_existing()}
     </h2>
     <Show
@@ -235,7 +235,7 @@ const AccessPage = () => {
           </OpenForm>
         </Show>
       </PageHead>
-      <section class="mb-8 grid min-w-0 gap-4" aria-label={m.access_create()}>
+      <section class="mb-6 grid min-w-0 gap-4" aria-label={m.access_create()}>
         <ErrorMessage text={state.errorAt("top")} id={errorId} />
         <OutdatedNotice app={state} focusId={listId} />
         <p>{m.access_duration()}</p>

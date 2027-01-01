@@ -30,7 +30,7 @@ export const Facts = (props: { row: Fields; today: string }) => (
           fallback={m.no_source()}
         >
           {(url) => (
-            <a class={cn(linkClass, "inline-flex min-h-11 items-center")} href={url()}>
+            <a class={cn(linkClass, "inline-flex min-h-tap items-center")} href={url()}>
               {url()}
             </a>
           )}
@@ -46,7 +46,7 @@ export const Facts = (props: { row: Fields; today: string }) => (
 
 export const RecordFacts = (props: { row: RecordSummary; today: string }) => (
   <section
-    class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
+    class="mb-6 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
     aria-label={m.funding_details()}
   >
     <p>

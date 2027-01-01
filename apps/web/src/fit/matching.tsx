@@ -230,7 +230,7 @@ const Decided = (props: Props & { match: NonNullable<ExpectedDuty["match"]> }) =
 };
 
 const Item = (props: Props & { trefferId: string | null }) => (
-  <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+  <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
     <h3 id={heading(props.duty)} tabindex={-1} class={typedTextClass}>
       {props.duty.title}
     </h3>

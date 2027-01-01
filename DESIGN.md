@@ -47,8 +47,10 @@ Die App zeigt es nur als `<img>` auf `--logo-surface`, nie als Teil der Seite.
 
 - **Geist** für Text, **Geist Mono** für Kennungen und Codes, beide selbst ausgeliefert. Zahlen in Listen und Tabellen
   mit `tabular-nums`, Beträge rechtsbündig.
-- **Skala:** 12/16 Meta, 14/20 Listen, 16/24 Text und Eingaben am Handy, 20/28 Abschnitt, 24/32 Seitentitel.
-  Am Handy darf der Seitentitel bis 28 px groß sein.
+- **Skala:** 12/16 Meta, 14/20 Text, Listen und Knöpfe, 16/24 Abschnitt und nächster Schritt, 22/28 Seitentitel.
+  Eingaben haben am Handy 16 px, sonst vergrößert iOS die Seite. Knöpfe und Beschriftungen sind mittelfett, Titel halbfett.
+- **Dichte:** Bedienelemente nutzen `min-h-tap`, Zeilen `min-h-row`. Mit dem Finger sind das 44 und 56 px, mit der Maus
+  ab 768 px Breite 36 und 44 px. Feste Höhen dafür gibt es nicht.
 - **Raster:** 4, 8, 12, 16, 24, 32, 48 px. Radius 6 für Zeichen, 8 für Bedienelemente, 12 für Karten und Dialoge.
 - **Icons** aus `lucide`, einheitliche Strichstärke, mit `aria-hidden` neben Text oder mit Namen am Knopf.
 - Satzschreibung, keine Großbuchstaben als Stilmittel. Zahl und Einheit trennt ein geschütztes Leerzeichen.
@@ -112,7 +114,7 @@ gleich. Fehlermeldungen sagen, was passiert ist und was man tun kann. Keine Geda
 ## Barrierefreiheit und Bewegung
 
 - Kontrast nach WCAG AA, hell und dunkel: 4,5:1 für Text, 3:1 für Bedienelemente.
-- Berührungsziele am Handy mindestens 44 mal 44 px. Bei 360 px Breite scrollt keine Seite waagerecht.
+- Berührungsziele am Handy und auf Tablets mindestens 44 mal 44 px. Bei 360 px Breite scrollt keine Seite waagerecht.
 - Alles ist per Tastatur bedienbar, der Fokus ist immer sichtbar. Dialoge halten den Fokus, schließen mit Escape und
   geben ihn zurück. Meldungen werden für Screenreader angesagt.
 - `prefers-reduced-motion` wird beachtet, nichts wächst beim Überfahren.

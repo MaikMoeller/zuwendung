@@ -20,7 +20,7 @@ export const GiverPage = (props: { loaded: GiverData }) => {
   return (
     <>
       <PageHead title={data().giver.name} id="giver-heading" />
-      <div class="grid grid-cols-1 gap-3 *:last:mb-8">
+      <div class="grid grid-cols-1 gap-3 *:last:mb-6">
         <Show when={data().overdue}>
           <p>
             <strong>{m.giver_overdue()}</strong>

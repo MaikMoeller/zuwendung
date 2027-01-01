@@ -14,10 +14,10 @@ export const Entry = (props: {
 }) => (
   <section
     aria-labelledby={props.id}
-    class="grid grid-cols-1 gap-x-8 gap-y-2 border-border border-t py-5 first:border-t-0 first:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]"
+    class="grid grid-cols-1 gap-x-8 gap-y-2 border-border border-t py-4 first:border-t-0 first:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]"
   >
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 md:flex-col md:items-start md:justify-start">
-      <h2 id={props.id} tabindex={-1} class="font-semibold text-lg wrap-anywhere">
+      <h2 id={props.id} tabindex={-1} class="font-semibold text-base wrap-anywhere">
         {props.title}
       </h2>
       <Show when={props.released !== undefined}>
@@ -29,7 +29,9 @@ export const Entry = (props: {
         </Badge>
       </Show>
     </div>
-    <div class="grid grid-cols-1 min-w-0 content-start gap-3">{props.children}</div>
+    <div class="grid grid-cols-1 min-w-0 content-start gap-3 [&>p:empty]:-mt-3">
+      {props.children}
+    </div>
   </section>
 );
 

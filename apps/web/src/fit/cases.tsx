@@ -23,7 +23,7 @@ const CaseList = (props: { data: ProgramData }) => {
       <ul class="grid grid-cols-1">
         <For each={props.data.akten} keyed={(entry) => entry.id}>
           {(entry) => (
-            <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+            <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
               <h3 class={typedTextClass}>
                 <Link class={linkTargetClass} to="/akten/$id" params={{ id: entry().id }}>
                   {entry().name}

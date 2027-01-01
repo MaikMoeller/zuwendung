@@ -73,7 +73,7 @@ const PartLink = (props: { part: Part; active: boolean; wide: boolean }) => (
       resetScroll={false}
       aria-current={props.active ? "page" : undefined}
       class={cn(
-        "flex min-h-14 items-center gap-3 px-4 py-2.5 focus-visible:-outline-offset-2 md:rounded-md md:px-3",
+        "flex min-h-row items-center gap-3 px-4 py-2.5 focus-visible:-outline-offset-2 md:rounded-md md:px-3",
         props.active ? "bg-accent-surface" : "hover:bg-muted",
       )}
     >
@@ -89,7 +89,7 @@ const PartLink = (props: { part: Part; active: boolean; wide: boolean }) => (
 
 const PartList = (props: { parts: Part[]; shown: string | undefined; wide: boolean }) => (
   <nav aria-label={m.parts_title()} class="min-w-0 self-start">
-    <h2 class="mb-2 font-semibold text-xl lg:sr-only">{m.parts_title()}</h2>
+    <h2 class="mb-2 font-semibold text-base lg:sr-only">{m.parts_title()}</h2>
     <ul class="max-md:divide-y max-md:divide-border max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:border-border md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-1">
       <For each={props.parts} keyed={(part) => part.key}>
         {(part) => <PartLink part={part()} active={props.shown === part().key} wide={props.wide} />}
@@ -99,7 +99,7 @@ const PartList = (props: { parts: Part[]; shown: string | undefined; wide: boole
 );
 
 const Path = (props: { akteId: string; name: string; page: string }) => {
-  const link = "inline-flex min-h-11 items-center text-link hover:underline wrap-anywhere";
+  const link = "inline-flex min-h-tap items-center text-link hover:underline wrap-anywhere";
   return (
     <nav aria-label={m.breadcrumb()} class="max-md:hidden">
       <ol class="flex flex-wrap items-center gap-x-2 text-sm">

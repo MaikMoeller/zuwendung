@@ -47,7 +47,7 @@ const TickButton = (props: {
     aria-label={m.entry_complete({ name: props.title })}
     aria-describedby={props.describedBy}
     aria-disabled={busyState(props.ticks)}
-    class="group grid size-11 shrink-0 place-items-center rounded-md aria-disabled:cursor-wait"
+    class="group grid size-tap shrink-0 place-items-center rounded-md aria-disabled:cursor-wait"
     onClick={props.complete}
   >
     <span class="size-[1.375rem] rounded-sm border-[1.5px] border-control-border group-hover:bg-accent-surface" />
@@ -65,7 +65,7 @@ const OpenRow = (props: {
   const tick = (): Tick | null => tickOf(props.row, props.detail);
   return (
     <li class="flex items-center hover:bg-muted">
-      <div class="ml-1.5 grid size-11 shrink-0 place-items-center text-muted-foreground">
+      <div class="ml-1.5 grid size-tap shrink-0 place-items-center text-muted-foreground">
         <Show when={tick()} fallback={<Icon icon={Calendar} />}>
           {(version) => (
             <TickButton
@@ -81,7 +81,7 @@ const OpenRow = (props: {
         to="/akten/$id"
         params={{ id: props.row.akteId }}
         {...(props.row.kind === "antragsfrist" ? {} : { hash: `entry-${props.row.id}` })}
-        class="flex min-h-14 min-w-0 grow items-center gap-3 py-2.5 pr-4 pl-1.5 focus-visible:-outline-offset-2"
+        class="flex min-h-row min-w-0 grow items-center gap-3 py-2.5 pr-4 pl-1.5 focus-visible:-outline-offset-2"
       >
         <span class="min-w-0 grow">
           <span class="block font-semibold">{title()}</span>

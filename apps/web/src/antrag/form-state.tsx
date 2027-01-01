@@ -30,7 +30,7 @@ export const FormState = (props: { focusId: string; entries: Entry[] }) => {
         <p class={hintClass}>{m.unsaved_hint()}</p>
       </Show>
       <Show when={conflicts().length}>
-        <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+        <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
           <p class={errorClass}>{m.conflict_hint()}</p>
           <dl class={factsClass}>
             <For each={conflicts()}>
@@ -134,7 +134,7 @@ export const OutdatedNotice = (props: {
   };
   return (
     <Show when={props.app.outdated()}>
-      <div class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+      <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
         <p class={errorClass}>{m.outdated_hint()}</p>
         <Button aria-disabled={busyState(action)} onClick={() => void reload()}>
           {m.reload_state()}

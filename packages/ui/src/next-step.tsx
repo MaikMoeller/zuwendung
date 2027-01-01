@@ -16,11 +16,11 @@ export const NextStep = (props: {
   return (
     <section
       aria-labelledby={props.id}
-      class="grid grid-cols-1 gap-3 rounded-lg border border-border bg-tint p-4"
+      class="grid grid-cols-1 gap-3 rounded-lg border border-border bg-tint px-4 py-3.5"
     >
       <div>
         <p class="text-muted-foreground text-sm">{props.label}</p>
-        <h2 id={props.id} tabindex={-1} class="font-semibold text-lg wrap-anywhere">
+        <h2 id={props.id} tabindex={-1} class="font-semibold text-base wrap-anywhere">
           {props.title}
         </h2>
         <Show when={text()}>
