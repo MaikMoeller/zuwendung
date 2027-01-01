@@ -1,0 +1,25 @@
+name: Grundlagen
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grundlagen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  grundlagen:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: MaikMoeller/grundlagen/pruefung@eee6b7d54a950d4d7f4328d6d1aefa165c6c59d2 # v1.0.0

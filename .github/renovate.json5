@@ -1,8 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["github>firsttris/workflows//renovate/default.json5"],
-  automerge: false,
-  lockFileMaintenance: { automerge: false },
+  // Automerge is off in the preset, every merge needs the maintainer
+  extends: ["github>MaikMoeller/grundlagen//renovate/default.json5#v1.0.0"],
   customManagers: [
     {
       customType: "regex",
@@ -18,10 +17,6 @@
       groupName: "Bun",
       schedule: ["at any time"],
       dependencyDashboardApproval: false,
-    },
-    {
-      matchPackageNames: ["*"],
-      automerge: false,
     },
   ],
 }
