@@ -11,7 +11,7 @@ const More = () => (
     <PageHead title={m.more()} />
     <For each={areaGroups}>
       {(group) => (
-        <section class="mt-5">
+        <section class="mt-5 first-of-type:mt-0">
           <h2 class="mb-2 font-semibold text-sm">{group.title()}</h2>
           <List>
             <For each={group.areas}>

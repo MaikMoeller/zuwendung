@@ -3,6 +3,13 @@
 /** A form or the fields in one part of it */
 export const formClass = "grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start";
 
+/**
+ * A titled part of a page: 12px below its title, 32px to the next one. An empty status line stays
+ * in the page for screen readers and takes no room.
+ */
+export const sectionClass =
+  "mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start [&>h2]:-mb-1 [&>p:empty]:-mt-4";
+
 /** Fields side by side where there is room */
 export const fieldGridClass =
   "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-end gap-4";

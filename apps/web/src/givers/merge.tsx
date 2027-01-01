@@ -1,4 +1,5 @@
 import { actionsClass, Button, formClass, SaveButton, SelectField } from "@zuwendung/ui";
+import { Combine } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
@@ -43,7 +44,7 @@ export const Merge = (props: { work: Work; data: GiverData; dirty: () => boolean
     <Section id="geber-zusammenfuehren" title={m.giver_merge_title()}>
       <p>{m.giver_merge_hint()}</p>
       <Show when={props.data.others.length} fallback={<p>{m.giver_merge_none()}</p>}>
-        <OpenForm id="merge-giver" label={m.giver_merge_title()} variant="outline">
+        <OpenForm id="merge-giver" label={m.giver_merge_title()} icon={Combine} variant="outline">
           {(close) => (
             <form
               class={formClass}

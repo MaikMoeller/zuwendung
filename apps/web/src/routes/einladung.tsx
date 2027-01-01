@@ -20,24 +20,28 @@ const Invitation = () => {
     return response.status === 410 ? { invalid: true } : { failed: true };
   });
   return (
-    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
+    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem]">
       <PageHead title={m.invite()} />
-      <Loading on={token()} fallback={<p role="status">{m.loading()}</p>}>
-        <Show
-          when={result().candidate}
-          keyed
-          fallback={<p role="alert">{result().failed ? m.error_generic() : m.invite_invalid()}</p>}
-        >
-          {(validToken) => (
-            <Enroll endpoint="/invitations/accept" action={m.invite()} token={validToken} />
-          )}
-        </Show>
-      </Loading>
-      <p>
-        <Link class={linkTargetClass} to="/anmelden">
-          {m.sign_in()}
-        </Link>
-      </p>
+      <div class="grid grid-cols-1 gap-4">
+        <Loading on={token()} fallback={<p role="status">{m.loading()}</p>}>
+          <Show
+            when={result().candidate}
+            keyed
+            fallback={
+              <p role="alert">{result().failed ? m.error_generic() : m.invite_invalid()}</p>
+            }
+          >
+            {(validToken) => (
+              <Enroll endpoint="/invitations/accept" action={m.invite()} token={validToken} />
+            )}
+          </Show>
+        </Loading>
+        <p>
+          <Link class={linkTargetClass} to="/anmelden">
+            {m.sign_in()}
+          </Link>
+        </p>
+      </div>
     </section>
   );
 };

@@ -45,15 +45,7 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
     <Section id="idee-programme" title={m.idea_program_title()}>
       <Show
         when={props.data.programs.length}
-        fallback={
-          <StateMessage
-            icon={Link2}
-            title={m.idea_program_none()}
-            text={
-              free().length && props.data.idea.archivedAt === null ? m.program_link() : undefined
-            }
-          />
-        }
+        fallback={<StateMessage icon={Link2} title={m.idea_program_none()} />}
       >
         <List>
           <For each={props.data.programs} keyed={(program) => program.id}>
@@ -72,6 +64,7 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
                 </div>
                 <Button
                   aria-disabled={busyState(action)}
+                  aria-label={m.idea_unlink({ title: program().name })}
                   onClick={async () => {
                     if (
                       action.busy() ||
@@ -84,7 +77,7 @@ export const IdeaPrograms = (props: { work: Work; data: IdeaData }) => {
                     await change(program().id, "DELETE");
                   }}
                 >
-                  {m.idea_unlink({ title: program().name })}
+                  {m.unlink_short()}
                 </Button>
               </li>
             )}

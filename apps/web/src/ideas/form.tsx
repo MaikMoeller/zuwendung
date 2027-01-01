@@ -1,4 +1,5 @@
 import { actionsClass, Button, formClass, List, SaveButton, typedTextClass } from "@zuwendung/ui";
+import { Pencil } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { type IdeaField, ideaFields } from "../../../../packages/foerderung/src/fit.ts";
@@ -148,7 +149,7 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
   return (
     <Section id="idee-angaben" title={m.idea_fields()}>
       <p>{m.release_meaning()}</p>
-      <OpenForm id="edit-idea" label={m.idea_edit()} variant="primary">
+      <OpenForm id="edit-idea" label={m.idea_edit()} icon={Pencil} variant="primary">
         {(close) => (
           <form
             class={formClass}

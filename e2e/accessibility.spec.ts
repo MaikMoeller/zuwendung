@@ -542,7 +542,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await expect(page.getByText("Testperson Wiese über Testsuche", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Zugänge" }).click();
   await expect(page.getByText("Zuletzt genutzt am", { exact: false })).toBeVisible();
-  const revoke = page.getByRole("button", { name: "Zugang Testsuche sperren" });
+  const revoke = page.getByRole("button", { name: "Sperren: Zugang Testsuche" });
   await revoke.click();
   await answer(page, false);
   await expect(revoke).toBeVisible();

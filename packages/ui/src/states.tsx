@@ -12,7 +12,7 @@ export const StateMessage = (props: {
   alert?: boolean;
   children?: Element;
 }) => (
-  <div class="px-4 py-12 text-center" role={props.alert ? "alert" : undefined}>
+  <div class="px-4 pt-8 pb-2 text-center" role={props.alert ? "alert" : undefined}>
     <div class="mx-auto mb-4 grid size-14 place-items-center rounded-lg bg-tint text-link">
       <Icon icon={props.icon} size={24} />
     </div>
@@ -21,8 +21,10 @@ export const StateMessage = (props: {
     ) : (
       <p class="font-semibold">{props.title}</p>
     )}
-    <p class="mx-auto mt-1 max-w-80 text-balance text-muted-foreground text-sm">{props.text}</p>
-    <div class="mt-5 flex flex-wrap justify-center gap-2">{props.children}</div>
+    <p class="mx-auto mt-1 max-w-80 text-balance text-muted-foreground text-sm empty:hidden">
+      {props.text}
+    </p>
+    <div class="mt-5 flex flex-wrap justify-center gap-2 empty:hidden">{props.children}</div>
   </div>
 );
 

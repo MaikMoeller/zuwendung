@@ -36,23 +36,25 @@ const SignIn = () => {
     );
   };
   return (
-    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem] gap-4">
+    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem]">
       <PageHead title={m.sign_in()} />
-      <form class={formClass} onSubmit={submit}>
-        <Credentials />
-        <ErrorMessage text={error()} />
-        <SaveButton variant="primary" label={m.sign_in()} busyLabel={m.saving()} busy={busy()} />
-        <Button disabled={busy()} onClick={() => void run(() => auth.signIn.passkey())}>
-          {m.sign_in_passkey()}
-        </Button>
-      </form>
-      <Show when={!setup().configured}>
-        <p>
-          <Link class={linkTargetClass} to="/einrichtung">
-            {m.setup()}
-          </Link>
-        </p>
-      </Show>
+      <div class="grid grid-cols-1 gap-4">
+        <form class={formClass} onSubmit={submit}>
+          <Credentials />
+          <ErrorMessage text={error()} />
+          <SaveButton variant="primary" label={m.sign_in()} busyLabel={m.saving()} busy={busy()} />
+          <Button disabled={busy()} onClick={() => void run(() => auth.signIn.passkey())}>
+            {m.sign_in_passkey()}
+          </Button>
+        </form>
+        <Show when={!setup().configured}>
+          <p>
+            <Link class={linkTargetClass} to="/einrichtung">
+              {m.setup()}
+            </Link>
+          </p>
+        </Show>
+      </div>
     </section>
   );
 };

@@ -62,7 +62,7 @@ export const RecordsPage = (props: Props) => {
           {leads() ? m.new_lead() : m.new_case()}
         </Link>
       </PageHead>
-      <div class="my-4 max-w-72">
+      <div class="mb-4 max-w-72">
         <SelectField
           label={m.status()}
           value={props.status}

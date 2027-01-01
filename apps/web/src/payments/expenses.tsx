@@ -58,7 +58,7 @@ const Item = (props: { work: Work; expense: Expense; cases: CaseChoice[] }) => {
     });
   };
   return (
-    <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
+    <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere *:[button]:justify-self-start">
       <h3 id={`ausgabe-${props.expense.id}`} tabindex={-1} class={typedTextClass}>
         {props.expense.name || props.expense.purpose || m.payment_unnamed()}
       </h3>
@@ -90,9 +90,10 @@ const Item = (props: { work: Work; expense: Expense; cases: CaseChoice[] }) => {
       <Button
         aria-expanded={detail() ? "true" : "false"}
         aria-disabled={busyState(action)}
+        aria-label={m.expense_details({ name: expenseLabel(props.expense) })}
         onClick={() => void toggle()}
       >
-        {m.expense_details({ name: expenseLabel(props.expense) })}
+        {m.details_short()}
       </Button>
       <Messages action={action} />
       <Show when={detail()}>
@@ -133,24 +134,26 @@ export const ExpensesSection = (props: {
           <For each={years()}>{(year) => <option value={String(year)}>{year}</option>}</For>
         </SelectField>
       </div>
-      <label class={checkClass}>
-        <input
-          class={checkboxClass}
-          type="checkbox"
-          checked={Boolean(props.filters.unallocated)}
-          onChange={(event) => set({ unallocated: event.currentTarget.checked || undefined })}
-        />
-        {m.expenses_only_unallocated()}
-      </label>
-      <label class={checkClass}>
-        <input
-          class={checkboxClass}
-          type="checkbox"
-          checked={Boolean(props.filters.missing)}
-          onChange={(event) => set({ missing: event.currentTarget.checked || undefined })}
-        />
-        {m.expenses_only_undocumented()}
-      </label>
+      <div class="flex flex-wrap gap-x-6">
+        <label class={checkClass}>
+          <input
+            class={checkboxClass}
+            type="checkbox"
+            checked={Boolean(props.filters.unallocated)}
+            onChange={(event) => set({ unallocated: event.currentTarget.checked || undefined })}
+          />
+          {m.expenses_only_unallocated()}
+        </label>
+        <label class={checkClass}>
+          <input
+            class={checkboxClass}
+            type="checkbox"
+            checked={Boolean(props.filters.missing)}
+            onChange={(event) => set({ missing: event.currentTarget.checked || undefined })}
+          />
+          {m.expenses_only_undocumented()}
+        </label>
+      </div>
       <p role="status">{m.expenses_count({ count: shown().length })}</p>
       <Show
         when={shown().length}
@@ -158,7 +161,7 @@ export const ExpensesSection = (props: {
           <StateMessage
             icon={Search}
             title={m.expenses_empty()}
-            text={props.expenses.length ? undefined : m.import_open()}
+            text={props.expenses.length ? undefined : m.expenses_empty_hint()}
           >
             <Show when={props.expenses.length}>
               <Button

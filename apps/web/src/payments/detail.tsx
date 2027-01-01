@@ -12,7 +12,7 @@ import {
   TextField,
   typedTextClass,
 } from "@zuwendung/ui";
-import { FileText } from "lucide";
+import { FileText, Pencil } from "lucide";
 import { createEffect, For, Show, untrack } from "solid-js";
 import { uploadError } from "../antrag/action.ts";
 import { createField, sameTrimmed } from "../antrag/field.ts";
@@ -190,6 +190,7 @@ const NoReceipt = (props: {
     <OpenForm
       id={`edit-receipt-reason-${props.payment.id}`}
       label={m.no_receipt_edit()}
+      icon={Pencil}
       variant="outline"
     >
       {(close) => (
@@ -299,9 +300,7 @@ export const Detail = (props: {
       <h4 class="font-semibold wrap-anywhere">{m.receipts_title()}</h4>
       <Show
         when={data().receipts.length}
-        fallback={
-          <StateMessage icon={FileText} title={m.receipts_none()} text={m.receipt_add_open()} />
-        }
+        fallback={<StateMessage icon={FileText} title={m.receipts_none()} />}
       >
         <List>
           <For each={data().receipts} keyed={(receipt) => receipt.id}>

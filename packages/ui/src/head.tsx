@@ -8,8 +8,8 @@ export const PageHead = (props: {
   note?: Element;
   children?: Element;
 }) => (
-  <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-    <div class="min-w-0">
+  <div class="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+    <div class={props.note ? "min-w-0 md:flex-[1_1_20rem]" : "min-w-0"}>
       <h1
         id={props.id}
         tabindex={props.id ? -1 : undefined}
@@ -18,7 +18,7 @@ export const PageHead = (props: {
         {props.title}
       </h1>
       <Show when={props.note}>
-        <p class="text-muted-foreground text-sm">{props.note}</p>
+        <p class="mt-1 text-muted-foreground text-sm">{props.note}</p>
       </Show>
     </div>
     {props.children}

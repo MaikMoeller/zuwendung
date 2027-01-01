@@ -7,6 +7,7 @@ import {
   SaveButton,
   TextField,
 } from "@zuwendung/ui";
+import { Upload } from "lucide";
 import { createSignal, Show } from "solid-js";
 import { applicationError, createAction } from "../antrag/action.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -152,7 +153,7 @@ export const ImportSection = (props: { work: Work; expenses: Expense[]; cases: C
   return (
     <Section id="import" title={m.import_title()}>
       <p class={hintClass}>{m.import_hint()}</p>
-      <OpenForm id="open-import" label={m.import_open()} variant="primary">
+      <OpenForm id="open-import" label={m.import_open()} icon={Upload} variant="primary">
         {(close) => (
           <>
             <form class={formClass} id="import-form" onSubmit={submit}>

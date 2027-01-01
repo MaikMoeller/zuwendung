@@ -7,6 +7,7 @@ import {
   SelectField,
   TextField,
 } from "@zuwendung/ui";
+import { Upload as UploadIcon } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { createAction, uploadError } from "../antrag/action.ts";
 import { Messages, Section } from "../antrag/parts.tsx";
@@ -136,7 +137,12 @@ export const UploadSection = (props: { work: Work; expenses: Expense[] }) => {
   };
   return (
     <Section id="belege" title={m.receipts_title()}>
-      <OpenForm id="open-receipt-upload" label={m.receipts_open()} variant="outline">
+      <OpenForm
+        id="open-receipt-upload"
+        label={m.receipts_open()}
+        icon={UploadIcon}
+        variant="outline"
+      >
         {(close) => (
           <form class={formClass} onSubmit={(event) => void submit(event, close)}>
             <TextField

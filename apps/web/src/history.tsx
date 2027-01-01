@@ -1,4 +1,4 @@
-import { typedTextClass } from "@zuwendung/ui";
+import { sectionClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { fitHistoryLabels } from "./fit/history.ts";
 import { type History, statusLabel, timestampLabel } from "./funding.ts";
@@ -80,10 +80,7 @@ const historyTitle = (entry: History) => {
 };
 
 export const HistoryEntries = (props: { entries: History[] }) => (
-  <section
-    class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-    aria-labelledby="history"
-  >
+  <section class={sectionClass} aria-labelledby="history">
     <h2 class="font-semibold text-xl wrap-anywhere" id="history">
       {m.history()}
     </h2>

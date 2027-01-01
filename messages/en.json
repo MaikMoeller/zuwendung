@@ -152,7 +152,6 @@
   "access_expired": "Expired",
   "access_unused": "Never used",
   "access_last_used": "Last used on {date}",
-  "access_revoke": "Revoke credential {name}",
   "access_revoke_confirm": "Revoke credential {name}? The token will stop working immediately.",
   "access_revoked": "Credential {name} revoked.",
   "current_record": "Open the current record in a new tab",
@@ -575,7 +574,7 @@
   "payment_missing_error": "This payment is missing in the latest import. Check it first.",
   "payment_name": "No. {number}/{year} of {date}",
   "payment_unnamed": "Unnamed payment",
-  "payments_title": "Payments",
+  "payments_title": "Payments and receipts",
   "period_from": "Project from",
   "period_range": "{from} to {to}",
   "period_save": "Save period",
@@ -1203,5 +1202,15 @@
   "step_discarded": "This draft has been discarded",
   "step_discarded_text": "You can restore it and continue working on it.",
   "step_locked": "Save or close the open details first.",
-  "tabs_label": "Sections"
+  "tabs_label": "Sections",
+  "details_short": "Details",
+  "ideas_empty_hint": "Write down what you plan. Then you can link suitable programmes.",
+  "search_sources_hint": "Add web pages the search should check regularly.",
+  "access_empty_hint": "It connects an assistant to Zuwendung.",
+  "expenses_empty_hint": "Import your account movements to see the expenses here.",
+  "entry_edit_short": "Edit",
+  "entry_edit_short_name": "Edit: {name}",
+  "entry_remove_short_name": "Delete: {name}",
+  "access_revoke_short": "Revoke",
+  "access_revoke_name": "Revoke: credential {name}"
 }

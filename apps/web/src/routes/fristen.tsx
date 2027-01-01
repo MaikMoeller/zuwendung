@@ -19,7 +19,7 @@ const Deadlines = () => {
   return (
     <div>
       <PageHead title={m.schedule_title()} />
-      <section aria-labelledby="offen">
+      <section class="-mt-5 flow-root" aria-labelledby="offen">
         <SectionHead id="offen" title={m.schedule_open()} />
         <TickMessages ticks={ticks} />
         <OpenProblem problems={data().problems} />

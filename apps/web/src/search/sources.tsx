@@ -1,13 +1,6 @@
 import { Link } from "@tanstack/solid-router";
-import {
-  actionsClass,
-  Button,
-  factsClass,
-  List,
-  linkTargetClass,
-  StateMessage,
-} from "@zuwendung/ui";
-import { Link2 } from "lucide";
+import { Button, factsClass, List, linkTargetClass, StateMessage } from "@zuwendung/ui";
+import { Link2, Pencil } from "lucide";
 import { For, Show } from "solid-js";
 import { nextCheck } from "../../../../packages/foerderung/src/search.ts";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -121,7 +114,7 @@ export const Sources = (props: {
       <Show
         when={props.sources.length}
         fallback={
-          <StateMessage icon={Link2} title={m.search_no_sources()} text={m.giver_add_source()} />
+          <StateMessage icon={Link2} title={m.search_no_sources()} text={m.search_sources_hint()} />
         }
       >
         <List>
@@ -129,30 +122,36 @@ export const Sources = (props: {
             {(source) => (
               <li class="grid grid-cols-1 gap-3 px-4 py-4 wrap-anywhere">
                 <SourceFacts source={source()} showGiver={Boolean(props.givers)} />
-                <div class={actionsClass}>
-                  <Button aria-disabled={busyState(action)} onClick={() => void remove(source())}>
-                    {m.entry_remove({ name: source().url })}
+                <div class="flex flex-wrap items-start gap-2">
+                  <Button
+                    aria-disabled={busyState(action)}
+                    aria-label={m.entry_remove_short_name({ name: source().url })}
+                    onClick={() => void remove(source())}
+                  >
+                    {m.delete_action()}
                   </Button>
+                  <OpenForm
+                    id={`edit-source-${source().id}`}
+                    label={m.entry_edit_short()}
+                    name={m.entry_edit_short_name({ name: source().url })}
+                    icon={Pencil}
+                  >
+                    {(close) => (
+                      <SourceForm
+                        work={props.work}
+                        source={source()}
+                        action={action}
+                        giverId={props.giverId}
+                        givers={props.givers}
+                        close={() => {
+                          close();
+                          if (!props.sources.some(({ id }) => id === source().id))
+                            focus(sourcesHeading);
+                        }}
+                      />
+                    )}
+                  </OpenForm>
                 </div>
-                <OpenForm
-                  id={`edit-source-${source().id}`}
-                  label={m.entry_edit_name({ name: source().url })}
-                >
-                  {(close) => (
-                    <SourceForm
-                      work={props.work}
-                      source={source()}
-                      action={action}
-                      giverId={props.giverId}
-                      givers={props.givers}
-                      close={() => {
-                        close();
-                        if (!props.sources.some(({ id }) => id === source().id))
-                          focus(sourcesHeading);
-                      }}
-                    />
-                  )}
-                </OpenForm>
               </li>
             )}
           </For>

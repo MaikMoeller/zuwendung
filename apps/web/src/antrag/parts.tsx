@@ -1,3 +1,4 @@
+import { sectionClass } from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { ErrorMessage } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
@@ -13,10 +14,7 @@ export const Messages = (props: { action: { error: () => string; notice: () => s
 );
 
 export const Section = (props: { id: string; title: string; children: Element }) => (
-  <section
-    class="mb-8 grid grid-cols-1 min-w-0 gap-4 *:[button]:justify-self-start"
-    aria-labelledby={props.id}
-  >
+  <section class={sectionClass} aria-labelledby={props.id}>
     <h2 class="font-semibold text-xl wrap-anywhere" id={props.id} tabindex={-1}>
       {props.title}
     </h2>

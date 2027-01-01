@@ -146,12 +146,12 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
   await lead(page, program, source);
   await page.goto("/suche");
   const sources = section(page, "Quellen");
-  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${source}` }).click();
   await sources.getByLabel("Prüfrhythmus").selectOption("woechentlich");
   await axe(page);
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
-  await sources.getByRole("button", { name: `${source} löschen` }).click();
+  await sources.getByRole("button", { name: `Löschen: ${source}` }).click();
   await answer(page, true);
   await expect(sources.getByRole("alert")).toContainText("Ein Programm nutzt diese Quelle.");
   await sources.getByRole("button", { name: "Quelle hinzufügen" }).click();
@@ -162,7 +162,7 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
     .getByRole("combobox", { name: "Fördergeber", exact: true })
     .selectOption({ label: funder });
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
-  await sources.getByRole("button", { name: `${first} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${first}` }).click();
   await sources.getByLabel("Adresse der Quelle").fill(other);
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByRole("link", { name: first })).toHaveCount(0);
@@ -173,7 +173,7 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
     .getByRole("link", { name: funder });
   await giver.click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
-  await sources.getByRole("button", { name: `${other} löschen` }).click();
+  await sources.getByRole("button", { name: `Löschen: ${other}` }).click();
   await answer(page, true);
   await expect(sources.getByRole("link", { name: other })).toHaveCount(0);
   await expect(sources.getByText("Eintrag gelöscht.")).toBeVisible();

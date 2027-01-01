@@ -152,7 +152,6 @@
   "access_expired": "Abgelaufen",
   "access_unused": "Noch nie genutzt",
   "access_last_used": "Zuletzt genutzt am {date}",
-  "access_revoke": "Zugang {name} sperren",
   "access_revoke_confirm": "Möchtest du den Zugang {name} sperren? Der Token wird sofort ungültig.",
   "access_revoked": "Zugang {name} gesperrt.",
   "current_record": "Aktuellen Eintrag in neuem Tab öffnen",
@@ -575,7 +574,7 @@
   "payment_missing_error": "Diese Zahlung fehlt im letzten Import. Prüfe sie zuerst.",
   "payment_name": "Nr. {number}/{year} vom {date}",
   "payment_unnamed": "Zahlung ohne Namen",
-  "payments_title": "Zahlungen",
+  "payments_title": "Zahlungen und Belege",
   "period_from": "Projekt von",
   "period_range": "{from} bis {to}",
   "period_save": "Zeitraum speichern",
@@ -1203,5 +1202,15 @@
   "step_discarded": "Dieser Entwurf ist verworfen",
   "step_discarded_text": "Du kannst ihn zurückholen und weiter bearbeiten.",
   "step_locked": "Speichere oder schließe zuerst die geöffneten Angaben.",
-  "tabs_label": "Bereiche"
+  "tabs_label": "Bereiche",
+  "details_short": "Details",
+  "ideas_empty_hint": "Halte fest, was ihr vorhabt. Dann kannst du passende Programme zuordnen.",
+  "search_sources_hint": "Trag Webseiten ein, die der Suchlauf regelmäßig prüfen soll.",
+  "access_empty_hint": "Damit verbindest du einen Assistenten mit Zuwendung.",
+  "expenses_empty_hint": "Importiere deine Kontobewegungen, dann stehen die Ausgaben hier.",
+  "entry_edit_short": "Ändern",
+  "entry_edit_short_name": "Ändern: {name}",
+  "entry_remove_short_name": "Löschen: {name}",
+  "access_revoke_short": "Sperren",
+  "access_revoke_name": "Sperren: Zugang {name}"
 }
