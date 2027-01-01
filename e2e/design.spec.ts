@@ -49,16 +49,31 @@ const tooSmall = (scope: Locator) =>
     }),
   );
 
-test("Lange Namen machen bei 360 px keine Seite breiter", async ({ page }) => {
-  const records = await fillWithLongNames(page);
+const expectFit = async (page: Page, paths: string[]) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  const paths = [...Object.keys(areas), "/mehr", "/treffer/neu", "/akten/neu", ...records];
   for (const path of paths) {
     await page.goto(path);
     await expect(heading(page)).toBeVisible();
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, path).toBeLessThanOrEqual(360);
   }
+};
+
+// Vite's dev server sends over a thousand files per page and stalls after some twenty full loads
+// in one browser context, so the pages are spread over several tests.
+test("Lange Namen machen bei 360 px keinen Bereich breiter", async ({ page }) => {
+  await fillWithLongNames(page);
+  await expectFit(page, [...Object.keys(areas), "/mehr"]);
+});
+
+test("Lange Namen machen bei 360 px keine einzelne Seite breiter", async ({ page }) => {
+  const records = await fillWithLongNames(page);
+  await expectFit(page, ["/treffer/neu", "/akten/neu", ...records]);
+});
+
+test("Mit langen Namen bleiben die Ziele groß genug und barrierefrei", async ({ page }) => {
+  await fillWithLongNames(page);
+  await page.setViewportSize({ width: 360, height: 740 });
   for (const path of ["/", "/treffer", "/akten", "/fristen", "/mehr"]) {
     await page.goto(path);
     await expect(heading(page)).toBeVisible();
