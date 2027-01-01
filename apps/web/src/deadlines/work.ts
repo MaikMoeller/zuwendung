@@ -33,7 +33,7 @@ type Form = {
   /** A lost answer leaves open whether something new was stored. */
   creating?: boolean;
   /** Explains rejections that mean something special here. */
-  errors?: Record<string, () => string>;
+  errors?: Record<string, (answer: object) => string>;
 };
 
 /** One request at a time. Input stays where it is unless the request succeeds. */
@@ -44,11 +44,17 @@ export const createWorkAction = (work: Work) => {
     (await work.reload())
       ? m.entry_create_unclear()
       : `${m.entry_create_unclear()} ${m.outdated_block()}`;
-  const explain = async (error: string, status: number, upload: boolean, form?: Form) => {
+  const explain = async (
+    { error, status, details }: { error: string; status: number; details?: object },
+    upload: boolean,
+    form?: Form,
+  ) => {
     // Someone else changed or removed something, so show what is stored now.
     if ((status === 409 || status === 404) && !(await work.reload())) return m.outdated_block();
+    const special = form?.errors?.[error];
+    if (special) return special(details ?? {});
     if (upload && (error === "invalid_input" || error === "too_large")) return uploadError(error);
-    return (form?.errors?.[error] ?? errors[error] ?? m.error_generic)();
+    return (errors[error] ?? m.error_generic)();
   };
   const send = (path: string, method: string, body: object, form?: Form, done = m.saved()) =>
     action.run(async () => {
@@ -60,7 +66,7 @@ export const createWorkAction = (work: Work) => {
         action.setError(m.conflict_error());
         return false;
       }
-      const result = await api<{ approvalRevoked?: boolean } | undefined>(
+      const result = await api<{ approvalRevoked?: boolean } | undefined, object>(
         `${work.base}${path}`,
         method,
         body,
@@ -68,9 +74,7 @@ export const createWorkAction = (work: Work) => {
       if (!result.ok) {
         const lost = form?.creating && (result.status === 0 || result.status >= 500);
         action.setError(
-          lost
-            ? await unclear()
-            : await explain(result.error, result.status, body instanceof FormData, form),
+          lost ? await unclear() : await explain(result, body instanceof FormData, form),
         );
         return false;
       }

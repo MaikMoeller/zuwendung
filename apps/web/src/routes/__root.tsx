@@ -12,6 +12,7 @@ import { api, type Session } from "../api.ts";
 import { CaptureDialog } from "../capture/dialog.tsx";
 import { AskDialog } from "../frame/ask.tsx";
 import { followPage } from "../frame/follow-page.ts";
+import { showLogo } from "../frame/logo.ts";
 import { LegalFooter, Sidebar, TabBar, TopBar } from "../frame/nav.tsx";
 import { signOutFailed } from "../frame/sign-out.ts";
 import { loadError, NotFound } from "../frame/states.tsx";
@@ -139,6 +140,7 @@ export const Route = createRootRoute({
     const result = await api<Session>("/session");
     if (!result.ok && result.status !== 401) throw new Error("Session unavailable");
     const session = result.ok ? result.data : null;
+    showLogo(session?.logo ?? null);
     if (
       session ||
       ["/anmelden", "/einrichtung", "/einladung", "/rechtliches"].includes(

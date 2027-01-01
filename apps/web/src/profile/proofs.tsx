@@ -1,21 +1,30 @@
 import { Link } from "@tanstack/solid-router";
-import { Button, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import { Badge, Button, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import { Check } from "lucide";
 import { For, Show } from "solid-js";
 import { busyState, Messages, Section, validLabel } from "../antrag/parts.tsx";
 import type { FileInfo } from "../antrag/types.ts";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
+import { ask } from "../frame/ask.tsx";
 import { m } from "../paraglide/messages.js";
 import type { Profile } from "./types.ts";
 
 export const Proofs = (props: { work: Work; profile: Profile; files: FileInfo[] }) => {
   const action = createWorkAction(props.work);
   const marked = (id: string) => props.profile.proofs.some((proof) => proof.id === id);
-  const toggle = (file: FileInfo) =>
-    void action.send(
+  const toggle = async (file: FileInfo) => {
+    const remove = marked(file.id);
+    if (
+      remove &&
+      !(await ask(m.proof_unmark_confirm({ name: file.name }), m.proof_unmark_action()))
+    )
+      return;
+    await action.send(
       `/profil/nachweise/${encodeURIComponent(file.id)}`,
-      marked(file.id) ? "DELETE" : "PUT",
+      remove ? "DELETE" : "PUT",
       {},
     );
+  };
   return (
     <Section id="nachweise" title={m.proofs_title()}>
       <p class={hintClass}>{m.proofs_hint()}</p>
@@ -37,12 +46,12 @@ export const Proofs = (props: { work: Work; profile: Profile; files: FileInfo[] 
                   <span class={typedTextClass}>{file().name}</span>
                   <p class={hintClass}>{validLabel(file().validUntil)}</p>
                   <Show when={marked(file().id)}>
-                    <p>
-                      <strong>{m.proof_marked()}</strong>
-                    </p>
+                    <Badge tone="success" icon={Check}>
+                      {m.proof_marked()}
+                    </Badge>
                   </Show>
                 </div>
-                <Button aria-disabled={busyState(action)} onClick={() => toggle(file())}>
+                <Button aria-disabled={busyState(action)} onClick={() => void toggle(file())}>
                   {marked(file().id)
                     ? m.proof_unmark({ name: file().name })
                     : m.proof_mark({ name: file().name })}

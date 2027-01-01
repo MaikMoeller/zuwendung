@@ -32,6 +32,7 @@
     --danger-surface: #fef2f2;
     --info: #1d4ed8;
     --info-surface: #eff6ff;
+    --logo-surface: transparent;
     --overlay: rgb(0 0 0 / 0.4);
     --font-body: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --font-code: "Geist Mono Variable", ui-monospace, monospace;
@@ -59,6 +60,7 @@
       --danger-surface: #450a0a;
       --info: #60a5fa;
       --info-surface: #172554;
+      --logo-surface: #fafafa;
       --overlay: rgb(0 0 0 / 0.7);
     }
   }
@@ -87,6 +89,7 @@
   --color-danger-surface: var(--danger-surface);
   --color-info: var(--info);
   --color-info-surface: var(--info-surface);
+  --color-logo-surface: var(--logo-surface);
   --color-overlay: var(--overlay);
   --font-sans: var(--font-body);
   /* An operator may set --font-heading. Without it titles use the body font. */

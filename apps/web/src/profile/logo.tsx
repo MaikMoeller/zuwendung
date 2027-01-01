@@ -1,0 +1,104 @@
+import { actionsClass, Button, formClass, hintClass, SaveButton, TextField } from "@zuwendung/ui";
+import { Upload } from "lucide";
+import { Show } from "solid-js";
+import { createPick } from "../antrag/files.tsx";
+import { busyState, Messages } from "../antrag/parts.tsx";
+import { createWorkAction, type Work } from "../deadlines/work.ts";
+import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { logoAddress } from "../frame/logo.ts";
+import { OpenForm } from "../frame/opened.tsx";
+import { m } from "../paraglide/messages.js";
+import { Entry, entryActionsClass } from "./entry.tsx";
+import { logoErrors } from "./logo-errors.ts";
+
+const path = "/profil/logo";
+
+export const LogoEntry = (props: { work: Work }) => {
+  const upload = createWorkAction(props.work);
+  const removal = createWorkAction(props.work);
+  const { pick, uploaded } = createPick(props.work);
+  let input: HTMLInputElement | undefined;
+  const save = async (event: SubmitEvent, close: () => void) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const file = input?.files?.[0];
+    removal.setNotice("");
+    if (!file) return void upload.setError(m.logo_missing());
+    const data = new FormData();
+    data.set("file", file);
+    const settle = () => uploaded(form, file);
+    if (await upload.send(path, "PUT", data, { settle, errors: logoErrors })) close();
+    else input?.focus();
+  };
+  const cancel = (close: () => void) => {
+    if (input) {
+      input.value = "";
+      pick(input);
+    }
+    upload.setError("");
+    close();
+  };
+  const remove = async () => {
+    if (!(await ask(m.logo_remove_confirm(), m.logo_remove()))) return;
+    upload.setNotice("");
+    if (await removal.send(path, "DELETE", {}, {}, m.logo_removed())) focus("logo");
+  };
+  return (
+    <Entry id="logo" title={m.logo_title()}>
+      <p class={hintClass}>{m.logo_intro()}</p>
+      <Show when={logoAddress()} fallback={<p>{m.logo_none()}</p>}>
+        {(address) => (
+          <img
+            src={address()}
+            alt={m.logo_alt()}
+            class="h-24 max-w-full justify-self-start rounded-md border border-border bg-logo-surface object-contain p-2"
+          />
+        )}
+      </Show>
+      <div class={entryActionsClass}>
+        <OpenForm
+          id="logo-hochladen"
+          label={logoAddress() ? m.logo_replace() : m.logo_add()}
+          icon={Upload}
+        >
+          {(close) => (
+            <form
+              class={formClass}
+              onSubmit={(event) => void save(event, close)}
+              aria-label={m.logo_title()}
+              novalidate
+            >
+              <TextField
+                ref={(element) => {
+                  input = element;
+                }}
+                label={m.logo_file()}
+                hint={m.logo_hint()}
+                error={upload.error()}
+                type="file"
+                accept=".svg,image/svg+xml"
+                required
+                onChange={(event) => {
+                  upload.setError("");
+                  pick(event.currentTarget);
+                }}
+              />
+              <div class={actionsClass}>
+                <SaveButton label={m.logo_add()} busyLabel={m.saving()} busy={upload.busy()} />
+                <Button onClick={() => cancel(close)}>{m.cancel()}</Button>
+              </div>
+            </form>
+          )}
+        </OpenForm>
+        <Show when={logoAddress()}>
+          <Button aria-disabled={busyState(removal)} onClick={() => void remove()}>
+            {m.logo_remove()}
+          </Button>
+        </Show>
+      </div>
+      <p role="status">{upload.notice()}</p>
+      <Messages action={removal} />
+    </Entry>
+  );
+};

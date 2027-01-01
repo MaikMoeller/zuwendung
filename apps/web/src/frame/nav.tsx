@@ -5,16 +5,30 @@ import { createUniqueId, For, Show } from "solid-js";
 import { CaptureButton } from "../capture/button.tsx";
 import { m } from "../paraglide/messages.js";
 import { type Area, type AreaGroup, areaGroups, backOf, mainAreas } from "./areas.ts";
+import { logoAddress } from "./logo.ts";
 import { signOut } from "./sign-out.ts";
 
 const Brand = () => (
   <Link to="/" class="inline-flex min-h-11 items-center gap-2.5 rounded-md">
-    <span
-      aria-hidden="true"
-      class="grid size-8 place-items-center rounded-md bg-primary font-bold text-primary-foreground"
+    <Show
+      when={logoAddress()}
+      fallback={
+        <span
+          aria-hidden="true"
+          class="grid size-8 place-items-center rounded-md bg-primary font-bold text-primary-foreground"
+        >
+          {m.app_name().charAt(0)}
+        </span>
+      }
     >
-      {m.app_name().charAt(0)}
-    </span>
+      {(address) => (
+        <img
+          src={address()}
+          alt=""
+          class="h-10 max-w-20 rounded-md bg-logo-surface object-contain p-1"
+        />
+      )}
+    </Show>
     <span class="font-semibold font-title text-xl" translate="no">
       {m.app_name()}
     </span>
