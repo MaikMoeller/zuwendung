@@ -1,6 +1,7 @@
-import { actionsClass, Button, buttonClass, hintClass, typedTextClass } from "@zuwendung/ui";
-import { createSignal, For, Show } from "solid-js";
+import { actionsClass, Button, cn, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import { For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { Editable, NewEntry } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -36,7 +37,6 @@ const EntryFacts = (props: { entry: Entry; today: string }) => (
 );
 
 const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
-  const [editing, setEditing] = createSignal(false);
   const heading = () => `entry-${props.entry.id}`;
   const path = () => `/fristen/${encodeURIComponent(props.entry.id)}`;
   const done = () => props.entry.doneAt !== null;
@@ -64,7 +64,7 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
         {(id) => (
           <p>
             {m.entry_from_obligation()}{" "}
-            <a class={buttonClass({ variant: "ghost" })} href={`#pflicht-${id()}`}>
+            <a class={cn(linkClass, "inline-flex min-h-11 items-center")} href={`#pflicht-${id()}`}>
               {m.entry_to_obligation({ name: props.entry.title })}
             </a>
           </p>
@@ -72,34 +72,59 @@ const EntryItem = (props: Props & { entry: Entry; action: WorkAction }) => {
       </Show>
       <Show when={!props.readOnly}>
         <Show
-          when={editing() && (!done() || props.entry.obligationId)}
+          when={!done() || props.entry.obligationId}
           fallback={
             <div class={actionsClass}>
-              <Show when={!props.entry.obligationId}>
-                <Button aria-disabled={busyState(props.action)} onClick={() => void toggle()}>
-                  {done()
-                    ? m.entry_reopen({ name: props.entry.title })
-                    : m.entry_complete({ name: props.entry.title })}
-                </Button>
-              </Show>
-              <Show when={!done() || props.entry.obligationId}>
-                <Button id={`edit-${props.entry.id}`} onClick={() => setEditing(true)}>
-                  {m.entry_edit_name({ name: props.entry.title })}
-                </Button>
-                <Show when={!props.entry.obligationId}>
-                  <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
-                    {m.entry_remove({ name: props.entry.title })}
-                  </Button>
-                </Show>
-              </Show>
+              <Button
+                aria-label={m.entry_reopen({ name: props.entry.title })}
+                aria-disabled={busyState(props.action)}
+                onClick={() => void toggle()}
+              >
+                {m.reopen_action()}
+              </Button>
             </div>
           }
         >
-          <EntryForm
-            work={props.work}
-            people={props.data.people}
-            entry={props.entry}
-            close={() => setEditing(false)}
+          <Editable
+            headingId={heading()}
+            action={props.action}
+            before={
+              <Show when={!props.entry.obligationId}>
+                <Button
+                  aria-label={m.entry_complete({ name: props.entry.title })}
+                  aria-disabled={busyState(props.action)}
+                  onClick={() => void toggle()}
+                >
+                  {m.complete_action()}
+                </Button>
+              </Show>
+            }
+            forms={[
+              {
+                label: m.edit_action(),
+                name: m.entry_edit_name({ name: props.entry.title }),
+                children: (close) => (
+                  <EntryForm
+                    work={props.work}
+                    people={props.data.people}
+                    entry={props.entry}
+                    close={close}
+                  />
+                ),
+              },
+            ]}
+            after={
+              <Show when={!props.entry.obligationId}>
+                <Button
+                  variant="ghost"
+                  aria-label={m.entry_remove({ name: props.entry.title })}
+                  aria-disabled={busyState(props.action)}
+                  onClick={() => void remove()}
+                >
+                  {m.delete_action()}
+                </Button>
+              </Show>
+            }
           />
         </Show>
       </Show>
@@ -132,8 +157,16 @@ export const EntriesSection = (props: Props) => {
       </Show>
       <Messages action={action} />
       <Show when={!props.readOnly}>
-        <h3 class="font-semibold wrap-anywhere">{m.entry_new()}</h3>
-        <EntryForm work={props.work} people={props.data.people} assignee={props.data.assignee} />
+        <NewEntry id="frist-neu" label={m.entry_new()}>
+          {(close) => (
+            <EntryForm
+              work={props.work}
+              people={props.data.people}
+              assignee={props.data.assignee}
+              close={close}
+            />
+          )}
+        </NewEntry>
       </Show>
     </Section>
   );

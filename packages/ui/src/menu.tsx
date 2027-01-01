@@ -12,10 +12,11 @@ export const Menu = (props: { label: string; children: Element }) => {
   const id = createUniqueId();
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
+  const focusButton = () => root?.querySelector("button")?.focus();
   const close = (focus: boolean) => {
     setOpen(false);
     flush();
-    if (focus) root?.querySelector("button")?.focus();
+    if (focus) focusButton();
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only listens to what its buttons do
@@ -47,10 +48,14 @@ export const Menu = (props: { label: string; children: Element }) => {
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard clicks the buttons as well */}
         <div
           id={id}
+          ref={(panel) => {
+            // The focus returns before the entry acts, so a form or a question it opens can take it.
+            panel.addEventListener("click", focusButton, { capture: true });
+          }}
           tabindex={-1}
           class="absolute top-full right-0 z-20 mt-1 grid w-max min-w-48 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-background p-1 shadow-xl"
           onClick={(event) => {
-            if (event.target !== event.currentTarget) close(true);
+            if (event.target !== event.currentTarget) close(false);
           }}
         >
           {props.children}

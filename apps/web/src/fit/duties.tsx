@@ -7,7 +7,7 @@ import {
   hintClass,
   typedTextClass,
 } from "@zuwendung/ui";
-import { createSignal, For, Show, untrack } from "solid-js";
+import { For, Show, untrack } from "solid-js";
 import { obligationKinds } from "../../../../packages/foerderung/src/report.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -17,12 +17,13 @@ import { ask } from "../frame/ask.tsx";
 import { kindLabels } from "../granted/labels.ts";
 import type { ObligationKind } from "../granted/types.ts";
 import { m } from "../paraglide/messages.js";
+import { type Close, Editable, NewEntry, noticeOf } from "./editing.tsx";
 import { Area, Input, Select } from "./fields.tsx";
 import type { ProgramData } from "./load.ts";
 import { createTracked } from "./tracked.ts";
 import type { Duty } from "./types.ts";
 
-type FormProps = { work: Work; path: string; duty?: Duty; close?: () => void };
+type FormProps = { work: Work; path: string; duty?: Duty; close: Close };
 
 const createDutyForm = (props: FormProps) => {
   const current = () => props.duty;
@@ -66,7 +67,7 @@ const DutyForm = (props: FormProps) => {
           options,
         )
       : await action.send(props.path, "POST", body, { ...options, creating: true });
-    if (saved && props.close && !form.dirty()) props.close();
+    if (saved && !form.dirty()) props.close(noticeOf(action));
   };
   return (
     <form
@@ -97,16 +98,14 @@ const DutyForm = (props: FormProps) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {props.duty ? m.duty_save() : m.duty_add()}
         </Button>
-        <Show when={props.close}>
-          <Button
-            onClick={() => {
-              form.discard();
-              props.close?.();
-            }}
-          >
-            {m.cancel()}
-          </Button>
-        </Show>
+        <Button
+          onClick={() => {
+            form.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
       </div>
       <Messages action={action} />
     </form>
@@ -114,7 +113,6 @@ const DutyForm = (props: FormProps) => {
 };
 
 const Item = (props: { work: Work; path: string; duty: Duty; action: WorkAction }) => {
-  const [editing, setEditing] = createSignal(false);
   const heading = () => `programmpflicht-${props.duty.id}`;
   const one = () => `${props.path}/${encodeURIComponent(props.duty.id)}`;
   const send = async (suffix: string, method: string, target: string) => {
@@ -156,29 +154,29 @@ const Item = (props: { work: Work; path: string; duty: Duty; action: WorkAction 
           {m.duty_confirm({ name: props.duty.title })}
         </Button>
       </Show>
-      <Show
-        when={editing()}
-        fallback={
-          <div class={actionsClass}>
-            <Button onClick={() => setEditing(true)}>
-              {m.entry_edit_name({ name: props.duty.title })}
-            </Button>
-            <Button aria-disabled={busyState(props.action)} onClick={remove}>
-              {m.entry_remove({ name: props.duty.title })}
-            </Button>
-          </div>
+      <Editable
+        headingId={heading()}
+        action={props.action}
+        forms={[
+          {
+            label: m.edit_action(),
+            name: m.entry_edit_name({ name: props.duty.title }),
+            children: (close) => (
+              <DutyForm work={props.work} path={props.path} duty={props.duty} close={close} />
+            ),
+          },
+        ]}
+        after={
+          <Button
+            variant="ghost"
+            aria-label={m.entry_remove({ name: props.duty.title })}
+            aria-disabled={busyState(props.action)}
+            onClick={() => void remove()}
+          >
+            {m.delete_action()}
+          </Button>
         }
-      >
-        <DutyForm
-          work={props.work}
-          path={props.path}
-          duty={props.duty}
-          close={() => {
-            setEditing(false);
-            focus(heading());
-          }}
-        />
-      </Show>
+      />
     </li>
   );
 };
@@ -197,8 +195,9 @@ export const DutiesSection = (props: { work: Work; data: ProgramData }) => {
         </ul>
       </Show>
       <Messages action={action} />
-      <h3 class="font-semibold wrap-anywhere">{m.duty_new()}</h3>
-      <DutyForm work={props.work} path={path()} />
+      <NewEntry id="programmpflicht-neu" label={m.duty_new()}>
+        {(close) => <DutyForm work={props.work} path={path()} close={close} />}
+      </NewEntry>
     </Section>
   );
 };

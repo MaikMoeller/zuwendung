@@ -1,4 +1,4 @@
-import { factsClass, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
+import { cn, factsClass, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { source } from "../../../packages/foerderung/src/fields.ts";
 import {
@@ -30,7 +30,7 @@ export const Facts = (props: { row: Fields; today: string }) => (
           fallback={m.no_source()}
         >
           {(url) => (
-            <a class={linkClass} href={url()}>
+            <a class={cn(linkClass, "inline-flex min-h-11 items-center")} href={url()}>
               {url()}
             </a>
           )}

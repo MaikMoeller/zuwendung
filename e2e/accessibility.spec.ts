@@ -4,6 +4,7 @@ import { onOverview } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
 import { apiOrigin, webOrigin } from "./ports.ts";
+import { chooseRare, closeCase, discardDraft, nextStep, openTab, reject } from "./record-steps.ts";
 
 const invitationPage = "/einladung";
 const club = "Sternwiesenrunde";
@@ -300,16 +301,18 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await page.getByLabel("Warum passt die Förderung?").fill("Testprojekt für die Wiesenpflege");
     await actions(page, "Speichern").click();
     await expect(page.getByRole("heading", { name: leadName })).toBeVisible();
-    await expect(page.getByText("Abgelaufen am", { exact: false })).toBeVisible();
+    await expect(
+      page.getByRole("complementary").getByText("Abgelaufen am", { exact: false }),
+    ).toBeVisible();
     await axe(page);
     const secondTab = await page.context().newPage();
     try {
       await secondTab.goto(page.url());
-      await actions(secondTab, "Angaben bearbeiten").click();
+      await chooseRare(secondTab, "Angaben bearbeiten");
       await secondTab
         .getByRole("textbox", { name: "Name der Förderung" })
         .fill("Mein eigener Testname");
-      await actions(page, "Angaben bearbeiten").click();
+      await chooseRare(page, "Angaben bearbeiten");
       await expect(page.getByRole("textbox", { name: "Name der Förderung" })).toBeFocused();
       await axe(page);
       await expect(page.getByLabel("Von (Euro)")).toHaveValue("1.234,56");
@@ -348,8 +351,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   });
 
   await test.step("Ablehnen, filtern, zurücknehmen und verfolgen", async () => {
-    await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für die Ablehnung");
-    await actions(page, "Treffer ablehnen").click();
+    await reject(page, "Testgrund für die Ablehnung");
     await expect(
       page.getByText("Testgrund für die Ablehnung", { exact: false }).first(),
     ).toBeVisible();
@@ -362,6 +364,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       await stale.goto(page.url());
       await actions(page, "Ablehnung zurücknehmen").click();
       await expect(page.getByRole("heading", { name: editedName })).toBeFocused();
+      await openTab(page, "Verlauf");
       const history = page.getByRole("region", { name: "Verlauf" });
       await expect(history.getByText("Ablehnung zurückgenommen")).toBeVisible();
       await expect(history.getByText("Testgrund für die Ablehnung").first()).toBeVisible();
@@ -373,6 +376,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     } finally {
       await stale.close();
     }
+    await nextStep(page).getByRole("button", { name: "Verfolgen" }).click();
     await actions(page, "Verfolgen und Akte öffnen").click();
     await expect(page).toHaveURL(/\/akten\/[a-f0-9-]+$/);
     await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
@@ -399,11 +403,14 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   });
 
   await test.step("Entwurf verwerfen und zurückholen", async () => {
-    await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für das Verwerfen");
-    await actions(page, "Entwurf verwerfen").click();
+    await discardDraft(page, "Testgrund für das Verwerfen");
     await expect(actions(page, "Entwurf zurückholen")).toBeVisible();
     await actions(page, "Entwurf zurückholen").click();
+    await expect(actions(page, "Entwurf zurückholen")).toHaveCount(0);
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await expect(actions(page, "Entwurf verwerfen")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await openTab(page, "Verlauf");
     await expect(page.getByRole("region", { name: "Verlauf" })).toContainText(
       "Testgrund für das Verwerfen",
     );
@@ -428,7 +435,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     );
     await actions(page, "Trotzdem anlegen").click();
     await expect(page.getByRole("heading", { name: manualName })).toBeVisible();
-    await expect(page.getByText("Ohne Quelle")).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("Ohne Quelle")).toBeVisible();
     await expect(
       page.getByText("Der Antrag läuft außerhalb der App.", { exact: false }),
     ).toBeVisible();
@@ -441,7 +448,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await axe(page);
     await page.goto(detail);
     await actions(page, "Als bewilligt markieren").click();
-    await actions(page, "Abschließen").click();
+    await closeCase(page, "nicht zurücksetzen");
     await expect(page.getByText("Abgeschlossen", { exact: true }).first()).toBeVisible();
     await page.goto("/akten");
     await expect(page.getByRole("link", { name: manualName })).toHaveCount(0);
@@ -531,6 +538,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   const entry = page.getByRole("link", { name: "MCP Testfonds" });
   await expect(entry).toHaveAttribute("href", `/treffer/${row.id}`);
   await entry.click();
+  await openTab(page, "Verlauf");
   await expect(page.getByText("Testperson Wiese über Testsuche", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Zugänge" }).click();
   await expect(page.getByText("Zuletzt genutzt am", { exact: false })).toBeVisible();

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { headers, setUp } from "./application-steps.ts";
+import { openForm, openTab } from "./record-steps.ts";
 
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const navigation = (page: Page) => page.getByRole("navigation", { name: "Hauptnavigation" });
@@ -95,8 +96,9 @@ export const fillWithLongNames = async (page: Page) => {
   });
   await page.goto(`/akten/${granted}`);
   await page.getByRole("button", { name: "Als bewilligt markieren", exact: true }).click();
+  await openTab(page, "Pflichten");
   const duties = page.getByRole("region", { name: "Pflichten", exact: true });
-  const form = duties.getByRole("form", { name: "Neue Pflicht" });
+  const form = await openForm(duties, "Neue Pflicht");
   await form.getByLabel("Titel").fill(longName);
   await form.getByLabel(/^Datum/).fill("2099-03-01");
   await form.getByRole("button", { name: "Pflicht anlegen" }).click();

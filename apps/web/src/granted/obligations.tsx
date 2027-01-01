@@ -9,12 +9,13 @@ import {
   labelClass,
   typedTextClass,
 } from "@zuwendung/ui";
-import { createSignal, For, Show, untrack } from "solid-js";
+import { For, Show, untrack } from "solid-js";
 import { createField, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { Due } from "../deadlines/people.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { type Close, Editable, NewEntry, noticeOf } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -67,7 +68,8 @@ const Facts = (props: { obligation: Obligation; today: string }) => (
 );
 
 /** Fulfilled in another way than by sending the report. */
-const Otherwise = (props: Props) => {
+const Otherwise = (props: { work: Work; obligation: Obligation; close: Close }) => {
+  const action = createWorkAction(props.work);
   const name = untrack(() => props.obligation.title);
   const note = props.work.inputs.track(
     `${name}: ${m.obligation_note()}`,
@@ -76,14 +78,13 @@ const Otherwise = (props: Props) => {
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = note.value();
-    const target = `pflicht-${props.obligation.id}`;
-    const saved = await props.action.send(
+    const saved = await action.send(
       `/pflichten/${encodeURIComponent(props.obligation.id)}/erfuellt`,
       "POST",
       { version: props.obligation.version, note: sent },
       { settle: () => note.settle(sent) },
     );
-    if (saved) focus(target);
+    if (saved) props.close(noticeOf(action));
   };
   return (
     <form
@@ -106,20 +107,32 @@ const Otherwise = (props: Props) => {
         focusId={`pflicht-${props.obligation.id}`}
         entries={[{ label: m.obligation_note(), field: note, stored: () => "" }]}
       />
-      <Button type="submit" aria-disabled={busyState(props.action)}>
-        {m.obligation_fulfil_name({ name: props.obligation.title })}
-      </Button>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
+          {m.obligation_fulfil_name({ name: props.obligation.title })}
+        </Button>
+        <Button
+          onClick={() => {
+            note.discard();
+            props.close();
+          }}
+        >
+          {m.cancel()}
+        </Button>
+      </div>
+      <Messages action={action} />
     </form>
   );
 };
 
 const Item = (props: Props) => {
-  const [editing, setEditing] = createSignal(false);
   const heading = () => `pflicht-${props.obligation.id}`;
   const path = () => `/pflichten/${encodeURIComponent(props.obligation.id)}`;
   const done = () => props.obligation.fulfilledAt !== null;
   const sent = () => props.obligation.report.submission?.status === "sent";
   const reopen = async () => {
+    const question = m.obligation_reopen_confirm({ name: props.obligation.title });
+    if (!(await ask(question, m.reopen_action()))) return;
     const target = heading();
     const body = { version: props.obligation.version };
     if (await props.action.send(`${path()}/oeffnen`, "POST", body)) focus(target);
@@ -149,32 +162,48 @@ const Item = (props: Props) => {
         when={!done()}
         fallback={
           <Show when={!sent()}>
-            <Button aria-disabled={busyState(props.action)} onClick={() => void reopen()}>
-              {m.entry_reopen({ name: props.obligation.title })}
-            </Button>
+            <div class={actionsClass}>
+              <Button
+                aria-label={m.entry_reopen({ name: props.obligation.title })}
+                aria-disabled={busyState(props.action)}
+                onClick={() => void reopen()}
+              >
+                {m.reopen_action()}
+              </Button>
+            </div>
           </Show>
         }
       >
-        <Show
-          when={editing()}
-          fallback={
-            <div class={actionsClass}>
-              <Button id={`pflicht-edit-${props.obligation.id}`} onClick={() => setEditing(true)}>
-                {m.entry_edit_name({ name: props.obligation.title })}
-              </Button>
-              <Button aria-disabled={busyState(props.action)} onClick={() => void remove()}>
-                {m.entry_remove({ name: props.obligation.title })}
-              </Button>
-            </div>
+        <Editable
+          headingId={heading()}
+          action={props.action}
+          forms={[
+            {
+              label: m.edit_action(),
+              name: m.entry_edit_name({ name: props.obligation.title }),
+              children: (close) => (
+                <ObligationForm work={props.work} obligation={props.obligation} close={close} />
+              ),
+            },
+            {
+              label: m.obligation_fulfil(),
+              name: m.obligation_fulfil_name({ name: props.obligation.title }),
+              children: (close) => (
+                <Otherwise work={props.work} obligation={props.obligation} close={close} />
+              ),
+            },
+          ]}
+          after={
+            <Button
+              variant="ghost"
+              aria-label={m.entry_remove({ name: props.obligation.title })}
+              aria-disabled={busyState(props.action)}
+              onClick={() => void remove()}
+            >
+              {m.delete_action()}
+            </Button>
           }
-        >
-          <ObligationForm
-            work={props.work}
-            obligation={props.obligation}
-            close={() => setEditing(false)}
-          />
-        </Show>
-        <Otherwise {...props} />
+        />
       </Show>
     </li>
   );
@@ -203,8 +232,9 @@ export const ObligationsSection = (props: {
         </ul>
       </Show>
       <Messages action={action} />
-      <h3 class="font-semibold wrap-anywhere">{m.obligation_new()}</h3>
-      <ObligationForm work={props.work} />
+      <NewEntry id="pflicht-neu" label={m.obligation_new()}>
+        {(close) => <ObligationForm work={props.work} close={close} />}
+      </NewEntry>
     </Section>
   );
 };

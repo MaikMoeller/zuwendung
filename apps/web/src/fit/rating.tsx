@@ -203,7 +203,9 @@ export const Rating = (props: Props) => {
       <Show
         when={editing()}
         fallback={
-          <Button onClick={() => open()}>{current() ? m.rating_change() : m.rating_new()}</Button>
+          <div class={actionsClass}>
+            <Button onClick={() => open()}>{current() ? m.rating_change() : m.rating_new()}</Button>
+          </div>
         }
       >
         {(state) => (

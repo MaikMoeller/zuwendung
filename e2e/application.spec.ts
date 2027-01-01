@@ -19,6 +19,7 @@ import {
 } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
+import { closeCase, nextStep, openTab } from "./record-steps.ts";
 
 const writeCosts = async (page: Page) => {
   await openPart(page, "Kosten und Finanzierung");
@@ -175,12 +176,14 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
   await test.step("Akte nach dem Einreichen", async () => {
     await backToCase(page, "Sommerwerkstatt").click();
     await expect(page.getByRole("button", { name: "Als bewilligt markieren" })).toBeVisible();
+    await openTab(page, "Verlauf");
     await expect(page.getByText("E-Mail gesendet")).toBeVisible();
     await expect(page.getByText("Antrag freigegeben").first()).toBeVisible();
     await axe(page);
     await page.getByRole("button", { name: "Als bewilligt markieren" }).click();
-    await page.getByRole("button", { name: "Abschließen" }).click();
-    await expect(page.getByRole("button", { name: "Abschließen" })).toBeHidden();
+    await expect(nextStep(page)).toContainText("Pflichten aus dem Bescheid eintragen");
+    await closeCase(page, "nicht zurücksetzen");
+    await expect(nextStep(page)).toContainText("Diese Akte ist abgeschlossen");
   });
 });
 

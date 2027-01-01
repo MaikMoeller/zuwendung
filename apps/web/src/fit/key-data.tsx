@@ -1,11 +1,11 @@
 import { actionsClass, Button, factsClass, formClass, typedTextClass } from "@zuwendung/ui";
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
+import { type Close, Editable, noticeOf } from "./editing.tsx";
 import { Area, Input, Select } from "./fields.tsx";
 import { dated, deadlineKind, invalidNumber, keyBody } from "./key-values.ts";
 import type { ProgramData } from "./load.ts";
@@ -106,14 +106,10 @@ const createKeyForm = (props: Props) => {
   });
 };
 
-const KeyForm = (props: Props & { close: () => void }) => {
+const KeyForm = (props: Props & { close: Close }) => {
   const action = createWorkAction(props.work);
   const form = createKeyForm(props);
   const f = form.fields;
-  const close = () => {
-    props.close();
-    focus("eckdaten");
-  };
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
@@ -128,7 +124,7 @@ const KeyForm = (props: Props & { close: () => void }) => {
       { ...keyBody(sent), version: props.data.row.version },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
-    if (saved && !form.dirty()) close();
+    if (saved && !form.dirty()) props.close(noticeOf(action));
   };
   return (
     <form class={formClass} onSubmit={submit} aria-label={m.key_edit()}>
@@ -169,7 +165,7 @@ const KeyForm = (props: Props & { close: () => void }) => {
         <Button
           onClick={() => {
             form.discard();
-            close();
+            props.close();
           }}
         >
           {m.cancel()}
@@ -180,17 +176,17 @@ const KeyForm = (props: Props & { close: () => void }) => {
   );
 };
 
-export const KeyDataSection = (props: Props) => {
-  const [editing, setEditing] = createSignal(false);
-  return (
-    <Section id="eckdaten" title={m.key_title()}>
-      <Facts data={props.data} />
-      <Show
-        when={editing()}
-        fallback={<Button onClick={() => setEditing(true)}>{m.key_edit()}</Button>}
-      >
-        <KeyForm work={props.work} data={props.data} close={() => setEditing(false)} />
-      </Show>
-    </Section>
-  );
-};
+export const KeyDataSection = (props: Props) => (
+  <Section id="eckdaten" title={m.key_title()}>
+    <Facts data={props.data} />
+    <Editable
+      headingId="eckdaten"
+      forms={[
+        {
+          label: m.key_edit(),
+          children: (close) => <KeyForm work={props.work} data={props.data} close={close} />,
+        },
+      ]}
+    />
+  </Section>
+);

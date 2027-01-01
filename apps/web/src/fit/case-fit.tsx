@@ -4,7 +4,7 @@ import { For, Show } from "solid-js";
 import { Section, validLabel } from "../antrag/parts.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { countsText } from "./counts.ts";
+import { conditionRank, countsText } from "./counts.ts";
 import type { Assessment, CaseFit, Condition } from "./types.ts";
 import { documentLabels, kindLabels, ratingLabels } from "./words.ts";
 
@@ -64,55 +64,61 @@ const ConditionEntry = (props: { condition: Condition }) => {
 };
 
 /** Idea, fit and documents of a case. Changes happen on the programme. */
-export const CaseFitSections = (props: { fit: CaseFit }) => (
-  <>
-    <Section id="akte-idee" title={m.case_idea_title()}>
-      <Show when={props.fit.idea} fallback={<p>{m.case_without_idea()}</p>}>
-        {(idea) => (
-          <p class={typedTextClass}>
-            <Link class={linkClass} to="/ideen/$id" params={{ id: idea().id }}>
-              {idea().title}
-            </Link>
-          </p>
-        )}
-      </Show>
-    </Section>
-    <Section id="akte-passung" title={m.fit_title()}>
-      <p class={hintClass}>{m.case_fit_hint()}</p>
-      <Show when={props.fit.counts}>{(counts) => <p>{countsText(counts())}</p>}</Show>
-      <Show when={props.fit.conditions.length} fallback={<p>{m.condition_empty()}</p>}>
-        <ul class="grid grid-cols-1">
-          <For each={props.fit.conditions} keyed={(entry) => entry.id}>
-            {(entry) => <ConditionEntry condition={entry()} />}
-          </For>
-        </ul>
-      </Show>
-    </Section>
-    <Section id="akte-unterlagen" title={m.documents_title()}>
-      <Show when={props.fit.documents.length} fallback={<p>{m.documents_empty()}</p>}>
-        <ul class="grid grid-cols-1">
-          <For each={props.fit.documents} keyed={(entry) => entry.id}>
-            {(entry) => (
-              <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
-                <h3 class={typedTextClass}>{entry().name}</h3>
-                <p>
-                  <strong>{documentLabels[entry().status]()}</strong>
-                </p>
-                <Show when={entry().fileName}>
-                  {(name) => (
-                    <p class={typedTextClass}>
-                      {name()} · {validLabel(entry().validUntil)}
-                    </p>
-                  )}
-                </Show>
-                <p class={`${hintClass} ${typedTextClass}`}>
-                  {m.condition_source()}: {entry().source}
-                </p>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-    </Section>
-  </>
-);
+export const CaseFitSections = (props: { fit: CaseFit }) => {
+  const sorted = () => {
+    const rank = (one: Condition) => conditionRank(one, props.fit.idea?.id ?? null);
+    return props.fit.conditions.toSorted((one, two) => rank(one) - rank(two));
+  };
+  return (
+    <>
+      <Section id="akte-idee" title={m.case_idea_title()}>
+        <Show when={props.fit.idea} fallback={<p>{m.case_without_idea()}</p>}>
+          {(idea) => (
+            <p class={typedTextClass}>
+              <Link class={linkClass} to="/ideen/$id" params={{ id: idea().id }}>
+                {idea().title}
+              </Link>
+            </p>
+          )}
+        </Show>
+      </Section>
+      <Section id="akte-passung" title={m.fit_title()}>
+        <p class={hintClass}>{m.case_fit_hint()}</p>
+        <Show when={props.fit.counts}>{(counts) => <p>{countsText(counts())}</p>}</Show>
+        <Show when={props.fit.conditions.length} fallback={<p>{m.condition_empty()}</p>}>
+          <ul class="grid grid-cols-1">
+            <For each={sorted()} keyed={(entry) => entry.id}>
+              {(entry) => <ConditionEntry condition={entry()} />}
+            </For>
+          </ul>
+        </Show>
+      </Section>
+      <Section id="akte-unterlagen" title={m.documents_title()}>
+        <Show when={props.fit.documents.length} fallback={<p>{m.documents_empty()}</p>}>
+          <ul class="grid grid-cols-1">
+            <For each={props.fit.documents} keyed={(entry) => entry.id}>
+              {(entry) => (
+                <li class="grid grid-cols-1 gap-3 border-border border-t py-4 wrap-anywhere">
+                  <h3 class={typedTextClass}>{entry().name}</h3>
+                  <p>
+                    <strong>{documentLabels[entry().status]()}</strong>
+                  </p>
+                  <Show when={entry().fileName}>
+                    {(name) => (
+                      <p class={typedTextClass}>
+                        {name()} · {validLabel(entry().validUntil)}
+                      </p>
+                    )}
+                  </Show>
+                  <p class={`${hintClass} ${typedTextClass}`}>
+                    {m.condition_source()}: {entry().source}
+                  </p>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </Section>
+    </>
+  );
+};

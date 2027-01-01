@@ -44,9 +44,28 @@ export const Tabs = (props: { tabs: readonly Tab[] }) => {
   const active = () => activeTab(keys(), location().search);
   const search = (key: string) => ({ bereich: key === keys()[0] ? undefined : key }) as never;
   openTargets(search);
+  let bar: HTMLElement | undefined;
+  // On a phone the bar scrolls sideways. Only the bar may move, never the page.
+  const showActive = () => {
+    const link = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!bar || !link) return;
+    const [outer, inner] = [bar.getBoundingClientRect(), link.getBoundingClientRect()];
+    if (inner.left < outer.left) bar.scrollLeft -= outer.left - inner.left;
+    if (inner.right > outer.right) bar.scrollLeft += inner.right - outer.right;
+  };
+  // The first time, the bar is not in the document yet, and a font that loads late widens it.
+  createEffect(active, () => {
+    requestAnimationFrame(() => void document.fonts.ready.then(showActive));
+  });
   return (
     <>
-      <nav aria-label={m.tabs_label()} class="mt-6 overflow-x-auto border-border border-b">
+      <nav
+        ref={(element) => {
+          bar = element;
+        }}
+        aria-label={m.tabs_label()}
+        class="mt-6 overflow-x-auto border-border border-b"
+      >
         <ul class="flex gap-1">
           <For each={props.tabs} keyed={(tab) => tab.key}>
             {(tab) => (

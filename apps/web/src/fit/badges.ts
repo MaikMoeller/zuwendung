@@ -14,7 +14,7 @@ export const hasCounts = ({ counts }: { counts: Counts }) =>
  * idea every condition of a project counts as unclear. With several ideas their own lines tell what
  * is unclear.
  */
-const badgeCounts = ({ counts, ideas }: Summary): Counts => {
+export const badgeCounts = ({ counts, ideas }: Summary): Counts => {
   const [first, ...others] = ideas.filter(hasCounts);
   if (!first) return counts;
   return others.length ? { ...counts, erfuellt: 0, unklar: 0 } : first.counts;

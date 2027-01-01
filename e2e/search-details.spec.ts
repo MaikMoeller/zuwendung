@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { section, setUp } from "./application-steps.ts";
 import { answer } from "./ask.ts";
+import { openForm } from "./record-steps.ts";
 import { funder, lead, passage, post, program, searchAssistant, source } from "./search-steps.ts";
 
 const deadlineChange = (deadline: string) => ({
@@ -49,9 +50,10 @@ test("Getippter Ablehnungsgrund überlebt einen ersetzten Vorschlag", async ({ p
   const { trefferId, propose } = await seed(page);
   await page.goto(`/treffer/${trefferId}`);
   const changes = section(page, "Offene Änderungen");
-  await changes.getByRole("textbox").fill("Mein langer Grund");
+  const form = await openForm(changes, "Verwerfen: Frist");
+  await form.getByRole("textbox").fill("Mein langer Grund");
   await propose(deadlineChange("2099-04-30"));
-  await changes.getByRole("button", { name: "Verwerfen" }).click();
+  await form.getByRole("button", { name: "Verwerfen" }).click();
   await expect(changes.getByRole("alert")).toBeVisible();
   await expect(page.getByText("Mein langer Grund")).toBeVisible();
 });
@@ -59,7 +61,8 @@ test("Getippter Ablehnungsgrund überlebt einen ersetzten Vorschlag", async ({ p
 test("Getippter Ablehnungsgrund warnt vor dem Verlassen", async ({ page }) => {
   const { trefferId } = await seed(page);
   await page.goto(`/treffer/${trefferId}`);
-  await section(page, "Offene Änderungen").getByRole("textbox").fill("Mein langer Grund");
+  const form = await openForm(section(page, "Offene Änderungen"), "Verwerfen: Frist");
+  await form.getByRole("textbox").fill("Mein langer Grund");
   await page.getByRole("navigation").getByRole("link", { name: "Suche", exact: true }).click();
   await answer(page, false);
   await expect(page.getByRole("heading", { name: program, level: 1 })).toBeVisible();
