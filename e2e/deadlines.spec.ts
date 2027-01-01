@@ -95,12 +95,14 @@ test("Frist und Aufgabe anlegen, zuordnen, verschieben, erledigen und filtern", 
 
   await page.getByRole("navigation").getByRole("link", { name: "Fristen" }).click();
   const open = section(page, "Offene Fristen und Aufgaben");
-  await expect(open.getByRole("status")).toHaveText("Offene Einträge: 2");
+  // A second status tells what was ticked off.
+  const count = open.getByRole("status").filter({ hasText: "Offene Einträge" });
+  await expect(count).toHaveText("Offene Einträge: 2");
   await axe(page);
   const filter = open.getByRole("combobox", { name: "Zuständig" });
   await filter.selectOption({ label: "niemand eingetragen" });
   await expect(page).toHaveURL(/person=niemand/);
-  await expect(open.getByRole("status")).toHaveText("Offene Einträge: 1");
+  await expect(count).toHaveText("Offene Einträge: 1");
   await expect(open.getByText(task, { exact: true })).toBeVisible();
   await page.reload();
   await expect(filter).toHaveValue("niemand");

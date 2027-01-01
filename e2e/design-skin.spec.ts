@@ -33,12 +33,15 @@ const start = async (port: number, skinDir: string) => {
     },
   });
   servers.push(server);
+  // A busy computer needs longer than the five seconds meant for a page.
   await expect
-    .poll(() =>
-      fetch(`http://127.0.0.1:${port}/health`).then(
-        ({ ok }) => ok,
-        () => false,
-      ),
+    .poll(
+      () =>
+        fetch(`http://127.0.0.1:${port}/health`).then(
+          ({ ok }) => ok,
+          () => false,
+        ),
+      { timeout: 30_000 },
     )
     .toBe(true);
 };

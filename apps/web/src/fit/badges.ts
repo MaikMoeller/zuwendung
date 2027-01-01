@@ -11,11 +11,22 @@ const counted = (count: number, one: () => string, many: (input: { count: number
   count === 1 ? one() : many({ count });
 
 /**
+ * The numbers for the badges. Those of an idea include the conditions of the club, while without an
+ * idea every condition of a project counts as unclear. With several ideas their own lines tell what
+ * is unclear.
+ */
+const badgeCounts = ({ counts, ideas }: Summary): Counts => {
+  const [first, ...others] = ideas.filter(hasCounts);
+  if (!first) return counts;
+  return others.length ? { ...counts, erfuellt: 0, unklar: 0 } : first.counts;
+};
+
+/**
  * How a programme fits, for a row of the list. The server counts conditions without a rating as
  * unclear, like those rated as unclear. So only a programme without any number was not checked yet.
  */
 export const fitBadges = (fit: Summary): FitBadge[] => {
-  const { erfuellt, unklar, ausschluss, vorschlaege } = fit.counts;
+  const { erfuellt, unklar, ausschluss, vorschlaege } = badgeCounts(fit);
   const unchecked = !hasCounts(fit) && !fit.ideas.some(hasCounts);
   const badges: (FitBadge | false)[] = [
     unchecked && { tone: "neutral", text: m.fit_unchecked() },

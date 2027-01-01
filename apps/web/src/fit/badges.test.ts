@@ -28,7 +28,7 @@ it("says that nobody checked a programme without any rating", () => {
 // The counts do not tell a condition without a rating from one rated as unclear.
 it("does not claim that nobody checked if conditions are unclear", () => {
   expect(texts(fit({ unklar: 2 }))).toEqual(["2 Bedingungen unklar"]);
-  expect(texts(fit({}, [{ unklar: 1 }]))).toEqual([]);
+  expect(texts(fit({}, [{ unklar: 1 }]))).toEqual(["1 Bedingung unklar"]);
 });
 
 it("leaves out ideas without any number", () => {
@@ -51,6 +51,15 @@ it("calls all conditions met only if nothing is open", () => {
   ]);
 });
 
-it("counts a rating with an idea as checked", () => {
-  expect(texts(fit({ unklar: 2 }, [{ erfuellt: 1, unklar: 1 }]))).toEqual(["2 Bedingungen unklar"]);
+// The numbers of an idea include the conditions of the club. Without an idea, every condition of
+// a project is unclear, which would contradict the line of the idea below.
+it("takes the numbers of the only idea", () => {
+  expect(texts(fit({ unklar: 4 }, [{ erfuellt: 3, unklar: 1 }]))).toEqual(["1 Bedingung unklar"]);
+  expect(texts(fit({ unklar: 2 }, [{ erfuellt: 2 }, {}]))).toEqual(["Alle Bedingungen erfüllt"]);
+});
+
+it("leaves what is unclear to the lines of several ideas, but not what excludes them all", () => {
+  const ideas = [{ erfuellt: 1, unklar: 1 }, { unklar: 2 }];
+  expect(texts(fit({ unklar: 2 }, ideas))).toEqual([]);
+  expect(texts(fit({ unklar: 2, ausschluss: 1 }, ideas))).toEqual(["1 Ausschlussgrund"]);
 });

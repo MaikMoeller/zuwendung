@@ -30,7 +30,7 @@ export const longName = "Sonderprogramm für Werkstätten, Gärten und Begegnung
   .concat("X");
 export const unbroken = "Wiesenwerkstattprogramm".repeat(6).slice(0, 120);
 
-const post = async (page: Page, path: string, data: object) => {
+export const post = async (page: Page, path: string, data: object) => {
   const response = await page.request.post(path, { headers, data });
   expect(response.ok(), `${path} ${await response.text()}`).toBe(true);
   return response.json();
@@ -71,7 +71,7 @@ export const addEntry = (page: Page, akteId: string, title: string, due: string 
   });
 
 /** An idea with a condition that nobody rated for it, so the lists name it with its numbers */
-const linkIdea = async (page: Page, lead: string, idea: string) => {
+export const linkIdea = async (page: Page, lead: string, idea: string) => {
   const linked = await page.request.put(`/api/treffer/${lead}/ideen/${idea}`, { headers });
   expect(linked.ok()).toBe(true);
   await post(page, `/api/treffer/${lead}/bedingungen`, {

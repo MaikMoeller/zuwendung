@@ -9,12 +9,14 @@ import { FitBadges, type Group, IdeaCounts, RecordLink, StatusBadge } from "./pa
 const Head = (props: { end?: boolean; children: Element }) => (
   <th
     scope="col"
-    class={`border-border border-b px-3 py-2 font-medium text-muted-foreground first:pl-0 last:pr-0 ${props.end ? "text-right" : "text-left"}`}
+    class={`whitespace-nowrap border-border border-b px-3 py-2 font-medium text-muted-foreground first:pl-0 last:pr-0 ${props.end ? "text-right" : "text-left"}`}
   >
     {props.children}
   </th>
 );
 
+// Long names may break anywhere. Short values never do, so their columns stay wide enough.
+const short = "wrap-normal";
 const cell = "border-border border-b px-3 py-3 align-top first:pl-0 last:pr-0";
 
 const Priority = (props: { row: RecordSummary }) => (
@@ -94,12 +96,12 @@ export const RecordTable = (props: {
                       )}
                     </Show>
                   </td>
-                  <td class={cell}>
+                  <td class={`${short} ${cell}`}>
                     <Priority row={row()} />
                   </td>
                 </Show>
-                <td class={`tabular-nums ${cell}`}>{deadlineLabel(row(), props.today)}</td>
-                <td class={`text-right tabular-nums ${cell}`}>{shortAmount(row())}</td>
+                <td class={`tabular-nums ${short} ${cell}`}>{deadlineLabel(row(), props.today)}</td>
+                <td class={`text-right tabular-nums ${short} ${cell}`}>{shortAmount(row())}</td>
               </tr>
             )}
           </For>

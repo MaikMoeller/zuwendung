@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
 import {
@@ -6,8 +6,12 @@ import {
   addRecord,
   expectArrival,
   heading,
+  linkIdea,
+  longName,
   navigation,
+  post,
   tooSmall,
+  unbroken,
 } from "./design-steps.ts";
 
 const phone = { width: 390, height: 844 };
@@ -108,4 +112,33 @@ test("Ein Seitenwechsel beginnt oben, und Zurück findet die alte Stelle", async
   await page.goBack();
   await expect(heading(page)).toHaveText("Treffer");
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+});
+
+test("Die Tabelle am PC bricht weder Spaltentitel noch Datum mitten im Wort um", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setUp(page);
+  const lead = await addRecord(page, "treffer", longName, {
+    giver: unbroken,
+    deadlineState: "bekannt",
+    deadline: "2099-01-31",
+  });
+  const { idea } = await post(page, "/api/ideen", { title: longName });
+  await linkIdea(page, lead, String(idea.id));
+  await page.goto("/treffer");
+  const lines = (target: Locator) =>
+    target.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+  const table = page.getByRole("table");
+  for (const name of ["Priorität", "Frist", "Förderhöhe"])
+    expect(await lines(table.getByRole("columnheader", { name })), name).toBe(1);
+  expect(await lines(table.getByRole("cell", { name: "31.01.2099" }))).toBe(1);
+  const scrolls = await table.evaluate(
+    ({ parentElement: box }) => box !== null && box.scrollWidth > box.clientWidth,
+  );
+  expect(scrolls).toBe(false);
 });
