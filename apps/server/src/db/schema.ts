@@ -8,7 +8,7 @@ import {
   trefferStatuses,
 } from "@zuwendung/foerderung";
 import { type SQLWrapper, sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema.ts";
 import { giver, idea } from "./catalog-schema.ts";
 
@@ -19,6 +19,20 @@ export const club = sqliteTable(
     name: text().notNull(),
   },
   (table) => [check("only_one_club", sql`${table.id} = 1`)],
+);
+
+/** Only shown in the app. Applications, reports and e-mails do not contain it. */
+export const clubLogo = sqliteTable(
+  "club_logo",
+  {
+    id: integer().primaryKey(),
+    content: blob({ mode: "buffer" }).notNull(),
+    version: text().notNull(),
+  },
+  (t) => [
+    check("club_logo_single", sql`${t.id} = 1`),
+    check("club_logo_size", sql`length(${t.content}) BETWEEN 1 AND 204800`),
+  ],
 );
 
 export const invitation = sqliteTable("invitation", {
