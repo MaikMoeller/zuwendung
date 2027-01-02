@@ -1,8 +1,10 @@
+import { actionsClass, Button, controlClass, formClass, labelClass } from "@zuwendung/ui";
 import { Show, untrack } from "solid-js";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
-import { focus } from "../forms.tsx";
+import { type Close, noticeOf } from "../fit/editing.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { PersonSelect, personLabel } from "./people.tsx";
@@ -21,7 +23,7 @@ type Props = {
   entry?: Entry | undefined;
   /** Preselected for a new entry. */
   assignee?: Person | null;
-  close?: () => void;
+  close: Close;
 };
 
 const createEntryForm = (props: Props) => {
@@ -107,34 +109,31 @@ export const EntryForm = (props: Props) => {
           { conflict: form.conflict, settle, creating: true },
         );
     // Keep the form open if something was typed while saving.
-    if (!saved || !props.close || states().some(({ field }) => field.dirty())) return;
-    const target = heading();
-    props.close();
-    focus(target);
-  };
-  const cancel = () => {
-    const target = `edit-${props.entry?.id}`;
-    form.discard();
-    props.close?.();
-    focus(target);
+    if (saved && !states().some(({ field }) => field.dirty())) props.close(noticeOf(action));
   };
   return (
     <form
+      class={formClass}
       onSubmit={submit}
       aria-label={props.entry ? m.entry_edit_name({ name: props.entry.title }) : m.entry_new()}
     >
       <Show when={!props.entry}>
-        <label>
+        <label class={labelClass}>
           {m.entry_kind()}
-          <select value={kind.value()} onChange={(event) => kind.set(event.currentTarget.value)}>
+          <select
+            class={controlClass}
+            value={kind.value()}
+            onChange={(event) => kind.set(event.currentTarget.value)}
+          >
             <option value="frist">{m.entry_frist()}</option>
             <option value="aufgabe">{m.entry_task()}</option>
           </select>
         </label>
       </Show>
-      <label>
+      <label class={labelClass}>
         {m.entry_title()}
         <input
+          class={controlClass}
           required
           readonly={Boolean(props.entry?.obligationId)}
           maxlength={200}
@@ -142,9 +141,10 @@ export const EntryForm = (props: Props) => {
           onInput={(event) => title.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {kind.value() === "frist" ? m.entry_due() : m.entry_due_optional()}
         <input
+          class={controlClass}
           type="date"
           readonly={Boolean(props.entry?.obligationId)}
           required={kind.value() === "frist"}
@@ -152,9 +152,10 @@ export const EntryForm = (props: Props) => {
           onInput={(event) => due.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.entry_note()}
         <textarea
+          class={controlClass}
           rows={2}
           maxlength={1000}
           value={note.value()}
@@ -168,15 +169,11 @@ export const EntryForm = (props: Props) => {
         choose={assigneeId.set}
       />
       <FormState focusId={heading()} entries={states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {props.entry ? m.entry_save() : m.entry_add()}
-        </button>
-        <Show when={props.close}>
-          <button type="button" onClick={cancel}>
-            {m.cancel()}
-          </button>
-        </Show>
+        </Button>
+        <CancelButton busy={action.busy()} inputs={[form, kind]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

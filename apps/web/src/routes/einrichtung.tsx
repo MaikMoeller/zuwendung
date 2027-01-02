@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import { linkTargetClass, PageHead, TextField } from "@zuwendung/ui";
 import { Show } from "solid-js";
 import { api } from "../api.ts";
 import { Enroll } from "../forms.tsx";
@@ -7,23 +8,28 @@ import { m } from "../paraglide/messages.js";
 const Setup = () => {
   const setup = Route.useLoaderData();
   return (
-    <section class="panel narrow">
-      <h1>{m.setup()}</h1>
-      <Show when={!setup().configured} fallback={<p>{m.setup_closed()}</p>}>
-        <Enroll endpoint="/setup" action={m.setup()}>
-          <label>
-            {m.club_name()}
-            <input name="club" required maxlength={120} />
-          </label>
-          <label>
-            {m.setup_code()}
-            <input name="code" required maxlength={64} spellcheck={false} autocomplete="off" />
-          </label>
-        </Enroll>
-      </Show>
-      <p>
-        <Link to="/anmelden">{m.sign_in()}</Link>
-      </p>
+    <section class="mx-auto grid grid-cols-1 w-full max-w-[33rem]">
+      <PageHead title={m.setup()} />
+      <div class="grid grid-cols-1 gap-4">
+        <Show when={!setup().configured} fallback={<p>{m.setup_closed()}</p>}>
+          <Enroll endpoint="/setup" action={m.setup()}>
+            <TextField label={m.club_name()} name="club" required maxlength={120} />
+            <TextField
+              label={m.setup_code()}
+              name="code"
+              required
+              maxlength={64}
+              spellcheck={false}
+              autocomplete="off"
+            />
+          </Enroll>
+        </Show>
+        <p>
+          <Link class={linkTargetClass} to="/anmelden">
+            {m.sign_in()}
+          </Link>
+        </p>
+      </div>
     </section>
   );
 };

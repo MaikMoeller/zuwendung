@@ -1,6 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { onOverview } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
+import { apiOrigin, webOrigin } from "./ports.ts";
+import { chooseRare, closeCase, discardDraft, nextStep, openTab, reject } from "./record-steps.ts";
 
 const invitationPage = "/einladung";
 const club = "Sternwiesenrunde";
@@ -45,7 +49,7 @@ const passwordSignIn = async (guest: Page, entry: ReturnType<typeof person>) => 
   await guest.getByLabel("E-Mail-Adresse").fill(entry.email);
   await guest.getByLabel("Passwort", { exact: true }).fill(entry.password);
   await guest.getByRole("button", { name: "Anmelden", exact: true }).click();
-  await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+  await onOverview(guest, club);
 };
 
 const authenticator = {
@@ -68,7 +72,7 @@ const passkeySignIn = async (guest: Page) => {
   await expect(guest.getByText("Passkey gespeichert.")).toBeVisible();
   await signOut(guest);
   await guest.getByRole("button", { name: "Mit Passkey anmelden" }).click();
-  await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+  await onOverview(guest, club);
 };
 
 test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
@@ -77,7 +81,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
   browser,
   request,
 }) => {
-  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  expect((await request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   const other = await browser.newContext({ locale: "de" });
   try {
     const guest = await other.newPage();
@@ -88,11 +92,11 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
       await page.getByLabel("Einrichtungscode").fill(process.env.ZUWENDUNG_E2E_SETUP ?? "");
       await fillCredentials(page, owner);
       await page.getByRole("button", { name: "Verein einrichten" }).click();
-      await expect(page.getByRole("heading", { name: club })).toBeVisible();
+      await onOverview(page, club);
       await page.goto("/");
       await axe(page);
       const closed = await request.post("/api/auth/sign-up/email", {
-        headers: { origin: "http://localhost:5188" },
+        headers: { origin: webOrigin },
         data: first,
       });
       expect(closed.status()).toBe(403);
@@ -103,7 +107,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
     });
     const rejectInvitation = async (hash: string) => {
       const response = await request.post("/api/invitations/accept", {
-        headers: { origin: "http://localhost:5188" },
+        headers: { origin: webOrigin },
         data: { ...person("Testperson Delta", "delta"), token: hash.slice(1) },
       });
       expect(response.status()).toBe(410);
@@ -121,7 +125,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
         );
         await guest.getByRole("button", { name: "Einladung annehmen" }).click();
         expect((await loggedIn).status()).toBe(200);
-        await expect(guest.getByRole("heading", { name: club })).toBeVisible();
+        await onOverview(guest, club);
         if (member === first)
           await test.step("Mit Passwort anmelden", () => passwordSignIn(guest, member));
         else await test.step("Mit Passkey anmelden", () => passkeySignIn(guest));
@@ -135,7 +139,7 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
         await expect(page.getByText(member.name, { exact: true })).toBeVisible();
       const expired = await issue(page);
       await axe(page);
-      const clock = await request.post("http://127.0.0.1:28210/__e2e/expire-invitations");
+      const clock = await request.post(`${apiOrigin}/__e2e/expire-invitations`);
       expect(clock.status()).toBe(204);
       await guest.goto(invitationPage + expired);
       await expect(guest.getByRole("alert")).toContainText("abgelaufen");
@@ -151,15 +155,16 @@ test("Verein, zwei Einladungen, Passkey und Barrierefreiheit", async ({
       await expect(page.getByText("Passkey gespeichert.")).toBeVisible();
       await expect(add).toBeFocused();
       await page.getByRole("button", { name: "Passkey entfernen" }).press("Enter");
+      await answer(page, true, "nicht mehr anmelden");
       await expect(page.getByText("Passkey entfernt.")).toBeVisible();
       await expect(page.getByRole("heading", { name: "Passkeys" })).toBeFocused();
 
       const remove = page.getByRole("button", { name: `Zugang für ${second.name} entfernen` });
-      page.once("dialog", (dialog) => void dialog.dismiss());
       await remove.press("Enter");
+      await answer(page, false);
       await expect(remove).toBeFocused();
-      page.once("dialog", (dialog) => void dialog.accept());
       await remove.press("Enter");
+      await answer(page, true);
       await expect(page.getByText(`${second.name} wurde entfernt.`)).toBeVisible();
       await expect(remove).toHaveCount(0);
       await expect(page.getByRole("heading", { name: "Personen", level: 1 })).toBeFocused();
@@ -188,7 +193,7 @@ const login = async (page: Page) => {
   await page.getByLabel("E-Mail-Adresse").fill("wiese@example.invalid");
   await page.getByLabel("Passwort", { exact: true }).fill(randomBytes(20).toString("base64"));
   await page.getByRole("button", { name: "Verein einrichten" }).click();
-  await expect(page.getByRole("heading", { name: fundingClub })).toBeVisible();
+  await onOverview(page, fundingClub);
 };
 
 const fields = async (page: Page, name: string) => {
@@ -202,7 +207,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   page,
   request,
 }) => {
-  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  expect((await request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   await page.goto("/treffer");
   await expect(page).toHaveURL(/\/anmelden$/);
   await expect(page.getByRole("link", { name: "Verein einrichten" })).toBeVisible();
@@ -229,6 +234,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       "/ideen/keine-idee",
       "/foerdergeber",
       "/foerdergeber/kein-geber",
+      "/mehr",
       "/intern",
     ]) {
       await anonymous.goto(path);
@@ -240,6 +246,11 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
 
   await test.step("Leere Zahlungsseite", async () => {
     await page.goto("/zahlungen");
+    await axe(page);
+  });
+
+  await test.step("Weitere Bereiche", async () => {
+    await page.goto("/mehr");
     await axe(page);
   });
 
@@ -290,16 +301,18 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     await page.getByLabel("Warum passt die Förderung?").fill("Testprojekt für die Wiesenpflege");
     await actions(page, "Speichern").click();
     await expect(page.getByRole("heading", { name: leadName })).toBeVisible();
-    await expect(page.getByText("Abgelaufen am", { exact: false })).toBeVisible();
+    await expect(
+      page.getByRole("complementary").getByText("Abgelaufen am", { exact: false }),
+    ).toBeVisible();
     await axe(page);
     const secondTab = await page.context().newPage();
     try {
       await secondTab.goto(page.url());
-      await actions(secondTab, "Angaben bearbeiten").click();
+      await chooseRare(secondTab, "Angaben bearbeiten");
       await secondTab
         .getByRole("textbox", { name: "Name der Förderung" })
         .fill("Mein eigener Testname");
-      await actions(page, "Angaben bearbeiten").click();
+      await chooseRare(page, "Angaben bearbeiten");
       await expect(page.getByRole("textbox", { name: "Name der Förderung" })).toBeFocused();
       await axe(page);
       await expect(page.getByLabel("Von (Euro)")).toHaveValue("1.234,56");
@@ -338,8 +351,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   });
 
   await test.step("Ablehnen, filtern, zurücknehmen und verfolgen", async () => {
-    await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für die Ablehnung");
-    await actions(page, "Treffer ablehnen").click();
+    await reject(page, "Testgrund für die Ablehnung");
     await expect(
       page.getByText("Testgrund für die Ablehnung", { exact: false }).first(),
     ).toBeVisible();
@@ -352,6 +364,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
       await stale.goto(page.url());
       await actions(page, "Ablehnung zurücknehmen").click();
       await expect(page.getByRole("heading", { name: editedName })).toBeFocused();
+      await openTab(page, "Verlauf");
       const history = page.getByRole("region", { name: "Verlauf" });
       await expect(history.getByText("Ablehnung zurückgenommen")).toBeVisible();
       await expect(history.getByText("Testgrund für die Ablehnung").first()).toBeVisible();
@@ -363,6 +376,7 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     } finally {
       await stale.close();
     }
+    await nextStep(page).getByRole("button", { name: "Verfolgen" }).click();
     await actions(page, "Verfolgen und Akte öffnen").click();
     await expect(page).toHaveURL(/\/akten\/[a-f0-9-]+$/);
     await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
@@ -371,7 +385,14 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     const record = new URL(page.url()).pathname.split("/").at(-1);
     await page.goto(`/akten/${record}/antrag`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await axe(page);
+    for (const part of await page
+      .getByRole("navigation", { name: "Abschnitte" })
+      .getByRole("link")
+      .all()) {
+      await part.click();
+      await expect(part).toHaveAttribute("aria-current", "page");
+      await axe(page);
+    }
     await page.goto("/vereinsunterlagen");
     await expect(page.getByRole("heading", { name: "Vereinsunterlagen", level: 1 })).toBeVisible();
     await axe(page);
@@ -382,11 +403,14 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
   });
 
   await test.step("Entwurf verwerfen und zurückholen", async () => {
-    await page.getByRole("textbox", { name: "Grund" }).fill("Testgrund für das Verwerfen");
-    await actions(page, "Entwurf verwerfen").click();
+    await discardDraft(page, "Testgrund für das Verwerfen");
     await expect(actions(page, "Entwurf zurückholen")).toBeVisible();
     await actions(page, "Entwurf zurückholen").click();
+    await expect(actions(page, "Entwurf zurückholen")).toHaveCount(0);
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await expect(actions(page, "Entwurf verwerfen")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await openTab(page, "Verlauf");
     await expect(page.getByRole("region", { name: "Verlauf" })).toContainText(
       "Testgrund für das Verwerfen",
     );
@@ -411,19 +435,20 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
     );
     await actions(page, "Trotzdem anlegen").click();
     await expect(page.getByRole("heading", { name: manualName })).toBeVisible();
-    await expect(page.getByText("Ohne Quelle")).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("Ohne Quelle")).toBeVisible();
     await expect(
       page.getByText("Der Antrag läuft außerhalb der App.", { exact: false }),
     ).toBeVisible();
     const detail = page.url();
     await page.goto("/");
+    // Already submitted, so its date stays in view with the case and is nothing left to do.
     await expect(
-      page.getByRole("region", { name: "Nächste Fristen" }).getByRole("link", { name: manualName }),
-    ).toBeVisible();
+      page.getByRole("region", { name: "Laufende Akten" }).getByRole("link", { name: manualName }),
+    ).toContainText("31.12.2099");
     await axe(page);
     await page.goto(detail);
     await actions(page, "Als bewilligt markieren").click();
-    await actions(page, "Abschließen").click();
+    await closeCase(page, "nicht zurücksetzen");
     await expect(page.getByText("Abgeschlossen", { exact: true }).first()).toBeVisible();
     await page.goto("/akten");
     await expect(page.getByRole("link", { name: manualName })).toHaveCount(0);
@@ -451,13 +476,16 @@ test("Treffer und Akten verwalten und alle Fachseiten auf Barrierefreiheit prüf
 });
 
 test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context, request }) => {
-  expect((await request.post("http://127.0.0.1:28210/__e2e/reset")).status()).toBe(204);
+  expect((await request.post(`${apiOrigin}/__e2e/reset`)).status()).toBe(204);
   await page.goto("/zugaenge");
   await expect(page).toHaveURL(/\/anmelden$/);
   await login(page);
   await page.getByRole("link", { name: "Zugänge" }).click();
   await expect(page).toHaveURL(/\/zugaenge$/);
   await axe(page);
+  const createAccess = page.getByRole("button", { name: "Zugang anlegen" });
+  await createAccess.click();
+  await expect(page.getByLabel("Name des Zugangs")).toBeFocused();
   await page.getByLabel("Name des Zugangs").fill("Testsuche");
   await page.getByRole("combobox", { name: "Recht", exact: true }).selectOption("suche");
   await page.getByRole("button", { name: "Zugang anlegen" }).click();
@@ -466,7 +494,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await expect(tokenField).toBeFocused();
   const token = await tokenField.inputValue();
   const endpoint = await page.getByLabel("Adresse des MCP-Endpunkts").inputValue();
-  expect(endpoint).toBe("http://localhost:5188/mcp");
+  expect(endpoint).toBe(`${webOrigin}/mcp`);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Token kopieren" }).click();
   await expect(page.getByText("Token kopiert.")).toBeVisible();
@@ -474,7 +502,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   await axe(page);
   await page.getByRole("button", { name: "Token ausblenden" }).click();
   await expect(tokenField).toHaveCount(0);
-  await expect(page.getByLabel("Name des Zugangs")).toBeFocused();
+  await expect(createAccess).toBeFocused();
   await page.reload();
   await expect(tokenField).toHaveCount(0);
   await expect(page.getByText("Testsuche", { exact: true })).toBeVisible();
@@ -510,15 +538,16 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
   const entry = page.getByRole("link", { name: "MCP Testfonds" });
   await expect(entry).toHaveAttribute("href", `/treffer/${row.id}`);
   await entry.click();
+  await openTab(page, "Verlauf");
   await expect(page.getByText("Testperson Wiese über Testsuche", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Zugänge" }).click();
   await expect(page.getByText("Zuletzt genutzt am", { exact: false })).toBeVisible();
-  const revoke = page.getByRole("button", { name: "Zugang Testsuche sperren" });
-  page.once("dialog", (dialog) => void dialog.dismiss());
+  const revoke = page.getByRole("button", { name: "Sperren: Zugang Testsuche" });
   await revoke.click();
+  await answer(page, false);
   await expect(revoke).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await revoke.click();
+  await answer(page, true);
   await expect(revoke).toHaveCount(0);
   await expect(page.getByText("Zugang Testsuche gesperrt.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vorhandene Zugänge" })).toBeFocused();
@@ -535,6 +564,7 @@ test("MCP-Zugang einmal anzeigen, benutzen und sperren", async ({ page, context,
     await expect(
       translated.getByRole("heading", { name: "MCP access", exact: true }),
     ).toBeVisible();
+    await translated.getByRole("button", { name: "Create credential" }).click();
     await expect(translated.getByRole("combobox", { name: "Permission" })).toHaveValue("suche");
     await expect(
       translated.getByText("Can read and create leads.", { exact: false }),

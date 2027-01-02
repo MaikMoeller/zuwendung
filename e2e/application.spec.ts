@@ -2,10 +2,13 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   addText,
   approve,
+  backToCase,
   chooseWay,
   createCase,
   mails,
   openApplication,
+  openPart,
+  openPoints,
   pdf,
   press,
   section,
@@ -14,20 +17,31 @@ import {
   waiveCosts,
   writeCover,
 } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
+import { closeCase, nextStep, openTab } from "./record-steps.ts";
 
 const writeCosts = async (page: Page) => {
+  await openPart(page, "Kosten und Finanzierung");
   const costs = section(page, "Kosten und Finanzierung");
+  const add = costs.getByRole("button", { name: "Position hinzufügen" });
   for (const [number, kind, label] of [
     [1, "ausgabe", "Material"],
     [2, "foerderung", "Zuschuss"],
   ] as const) {
-    await costs.getByRole("button", { name: "Position hinzufügen" }).click();
-    const row = costs.getByRole("group", { name: `Position ${number}` });
+    await add.click();
+    const row = costs.getByRole("group", { name: "Neue Position" });
     await expect(row.getByRole("combobox", { name: "Art" })).toBeFocused();
     await row.getByRole("combobox", { name: "Art" }).selectOption(kind);
     await row.getByLabel("Bezeichnung").fill(label);
     await row.getByLabel("Betrag (Euro)").fill("1.234,56");
+    await add.click();
+    await expect(costs.getByRole("status")).toHaveText("Gespeichert.");
+    await expect(row).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await expect(
+      costs.getByRole("group", { name: `Position ${number}` }).getByLabel("Bezeichnung"),
+    ).toHaveValue(label);
   }
   await expect(costs.getByText("Ausgeglichen.", { exact: true })).toBeVisible();
   await press(costs.getByRole("button", { name: "Kostenplan speichern" }));
@@ -38,6 +52,7 @@ const uploadDocument = async (page: Page) => {
   await page.getByRole("link", { name: "Vereinsunterlagen", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Vereinsunterlagen" })).toBeVisible();
   const upload = section(page, "Unterlage hochladen");
+  await upload.getByRole("button", { name: "Unterlage hochladen" }).click();
   await upload.getByLabel("Datei").setInputFiles({
     name: "kaputt.pdf",
     mimeType: "application/pdf",
@@ -53,8 +68,11 @@ const uploadDocument = async (page: Page) => {
   await upload.getByRole("button", { name: "Hochladen" }).click();
   await expect(upload.getByRole("status")).toHaveText("Unterlage hochgeladen.");
   const stored = section(page, "Hinterlegte Unterlagen");
+  const edit = stored.getByRole("button", { name: "Gültigkeit ändern" });
+  await edit.click();
   await stored.getByLabel("bescheid.pdf gültig bis").fill("2099-12-31");
-  await press(stored.getByRole("button", { name: "Datum speichern" }));
+  await stored.getByRole("button", { name: "Datum speichern" }).click();
+  await expect(edit).toBeFocused();
   await expect(stored.getByText(/Gültig bis/).first()).toBeVisible();
   const download = page.waitForEvent("download");
   await stored.getByRole("link", { name: "bescheid.pdf" }).click();
@@ -63,12 +81,17 @@ const uploadDocument = async (page: Page) => {
 };
 
 const attach = async (page: Page) => {
+  await openPart(page, "Anlagen");
   const files = section(page, "Anlagen");
+  const add = files.getByRole("button", { name: "Anlage hinzufügen" });
+  await add.click();
   await files
     .getByRole("combobox", { name: "Aus den Vereinsunterlagen" })
     .selectOption({ index: 1 });
-  await press(files.getByRole("button", { name: "Unterlage anhängen" }));
+  await files.getByRole("button", { name: "Unterlage anhängen" }).click();
   await expect(files.getByRole("link", { name: "bescheid.pdf" })).toBeVisible();
+  await expect(add).toBeFocused();
+  await add.click();
   await files.getByLabel("Datei").setInputFiles({
     name: "plan.pdf",
     mimeType: "application/pdf",
@@ -76,19 +99,21 @@ const attach = async (page: Page) => {
   });
   await files.getByRole("button", { name: "Hochladen" }).click();
   await expect(files.getByRole("link", { name: "plan.pdf" })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
   await files.getByRole("button", { name: "plan.pdf entfernen" }).click();
+  await answer(page, true);
   await expect(files.getByRole("link", { name: "plan.pdf" })).toBeHidden();
   await expect(files.getByRole("heading", { name: "Anlagen" })).toBeFocused();
 };
 
 const answerQuestion = async (page: Page) => {
+  await openPart(page, "Fragen");
   const questions = section(page, "Fragen");
+  const add = questions.getByRole("button", { name: "Neue Frage" });
+  await add.click();
   await questions.getByLabel("Neue Frage").fill("Wie viele Plätze gibt es?");
-  await press(questions.getByRole("button", { name: "Frage festhalten" }));
-  await expect(
-    section(page, "Offene Punkte und Hinweise").getByRole("link", { name: /^Offene Frage/ }),
-  ).toBeVisible();
+  await questions.getByRole("button", { name: "Frage festhalten" }).click();
+  await expect(openPoints(page).getByRole("link", { name: /^Offene Frage/ })).toBeVisible();
+  await expect(add).toBeFocused();
   await questions.getByRole("textbox", { name: "Antwort", exact: true }).fill("Zwölf.");
   await questions.getByRole("button", { name: "Als beantwortet speichern" }).click();
   await expect(questions.getByText("Beantwortet", { exact: true })).toBeVisible();
@@ -108,7 +133,9 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
     await addText(page, "Ablauf", "Drei Nachmittage.");
     const flow = page.getByRole("form", { name: "Ablauf" });
     await flow.getByRole("button", { name: "Nach oben" }).click();
-    await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText("Ablauf");
+    await expect(
+      section(page, "Antragstexte").getByRole("heading", { level: 3 }).first(),
+    ).toHaveText("Ablauf");
     await expect(flow.getByRole("button", { name: "Nach oben" })).toBeFocused();
     await writeCosts(page);
     await answerQuestion(page);
@@ -118,12 +145,14 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
 
   await test.step("Freigeben, ändern und gesperrtes Senden", async () => {
     await approve(page);
+    await openPart(page, "Antragstexte");
     const goal = page.getByRole("form", { name: "Ziel" });
     await goal
       .getByRole("textbox", { name: "Text", exact: true })
       .fill("Wir bauen zwölf Nistkästen.");
     await press(goal.getByRole("button", { name: "Text speichern" }));
     await expect(goal.getByRole("status")).toContainText("Die Freigabe ist erloschen.");
+    await openPart(page, "Prüfen und freigeben");
     const button = section(page, "Versand").getByRole("button", { name: "Antrag senden" });
     await expect(button).toHaveAttribute("aria-disabled", "true");
     // The button is only marked as unavailable, so a press must do nothing.
@@ -145,14 +174,16 @@ test("Antrag schreiben, freigeben, ändern, neu freigeben und senden", async ({ 
   });
 
   await test.step("Akte nach dem Einreichen", async () => {
-    await page.getByRole("link", { name: "Zurück zur Akte" }).click();
+    await backToCase(page, "Sommerwerkstatt").click();
     await expect(page.getByRole("button", { name: "Als bewilligt markieren" })).toBeVisible();
+    await openTab(page, "Verlauf");
     await expect(page.getByText("E-Mail gesendet")).toBeVisible();
     await expect(page.getByText("Antrag freigegeben").first()).toBeVisible();
     await axe(page);
     await page.getByRole("button", { name: "Als bewilligt markieren" }).click();
-    await page.getByRole("button", { name: "Abschließen" }).click();
-    await expect(page.getByRole("button", { name: "Abschließen" })).toBeHidden();
+    await expect(nextStep(page)).toContainText("Pflichten aus dem Bescheid eintragen");
+    await closeCase(page, "nicht zurücksetzen");
+    await expect(nextStep(page)).toContainText("Diese Akte ist abgeschlossen");
   });
 });
 
@@ -165,20 +196,18 @@ test("Der Wechsel weg von E-Mail löscht das Anschreiben erst nach Rückfrage", 
   await way.getByRole("combobox", { name: "Weg", exact: true }).selectOption("post");
   const save = way.getByRole("button", { name: "Weg speichern" });
 
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Anschreiben");
-    void dialog.dismiss();
-  });
   await save.click();
+  await answer(page, false, "Anschreiben");
   await page.reload();
   await expect(section(page, "Anschreiben").getByLabel("Betreff")).toHaveValue(
     "Antrag Sommerwerkstatt",
   );
 
   await way.getByRole("combobox", { name: "Weg", exact: true }).selectOption("post");
-  page.once("dialog", (dialog) => void dialog.accept());
-  await press(save);
+  await save.click();
+  await answer(page, true);
   await expect(section(page, "Anschreiben")).toBeHidden();
+  await expect(save).toBeFocused();
 });
 
 test("Unklarer Versand lässt sich klären", async ({ page }) => {
@@ -194,8 +223,8 @@ test("Unklarer Versand lässt sich klären", async ({ page }) => {
   await expect(dispatch.getByRole("button", { name: "Ist nicht angekommen" })).toBeVisible();
   await expect(section(page, "Vorschau und Freigabe")).toBeHidden();
   await axe(page);
-  page.once("dialog", (dialog) => void dialog.accept());
   await dispatch.getByRole("button", { name: "Ist nicht angekommen" }).click();
+  await answer(page, true);
   await expect(dispatch.getByRole("status")).toContainText("ist nicht angekommen");
   await expect(dispatch.getByText(/Es ging nichts raus/)).toHaveCount(0);
   await expect(dispatch.getByRole("button", { name: "Antrag senden" })).toBeVisible();

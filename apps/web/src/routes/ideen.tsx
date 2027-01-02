@@ -1,40 +1,80 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  formClass,
+  hintClass,
+  List,
+  PageHead,
+  rowClass,
+  SaveButton,
+  StateMessage,
+  TextField,
+} from "@zuwendung/ui";
+import { Lightbulb } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { api } from "../api.ts";
 import { get } from "../fit/load.ts";
 import type { Idea } from "../fit/types.ts";
 import { ErrorMessage } from "../forms.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
+import { guardInputs } from "../frame/guard.ts";
+import { OpenForm } from "../frame/opened.tsx";
 import { writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
 type Row = Idea & { trefferIds: string[] };
 
-const NewIdea = () => {
+const NewIdea = (props: { close: () => void }) => {
   const navigate = Route.useNavigate();
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
+  const [dirty, setDirty] = createSignal(false);
+  guardInputs(dirty);
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (busy()) return;
     const title = String(new FormData(event.currentTarget as HTMLFormElement).get("title"));
     setBusy(true);
     setError("");
-    const result = await api<{ idea: Idea }>("/ideen", "POST", { title });
-    setBusy(false);
-    if (!result.ok) return void setError(writeError(result.error));
-    await navigate({ to: "/ideen/$id", params: { id: result.data.idea.id } });
+    try {
+      const result = await api<{ idea: Idea }>("/ideen", "POST", { title });
+      if (!result.ok) return void setError(writeError(result.error));
+      await navigate({
+        to: "/ideen/$id",
+        params: { id: result.data.idea.id },
+        ignoreBlocker: true,
+      });
+    } catch {
+      setError(m.error_generic());
+    } finally {
+      setBusy(false);
+    }
   };
   return (
-    <form class="panel" onSubmit={submit} aria-label={m.idea_new()}>
-      <h2>{m.idea_new()}</h2>
-      <label>
-        {m.idea_title()}
-        <input name="title" required maxlength={200} />
-      </label>
+    <form class={formClass} onSubmit={submit} aria-label={m.idea_new()}>
+      <TextField
+        label={m.idea_title()}
+        name="title"
+        required
+        maxlength={200}
+        // The page changes after saving, what is typed now would be lost.
+        readonly={busy()}
+        onInput={(event) => setDirty(event.currentTarget.value.trim() !== "")}
+      />
       <ErrorMessage text={error()} />
-      <button type="submit" class="primary" disabled={busy()}>
-        {m.idea_create()}
-      </button>
+      <div class={actionsClass}>
+        <SaveButton
+          variant="primary"
+          label={m.idea_create()}
+          busyLabel={m.saving()}
+          busy={busy()}
+        />
+        <CancelButton
+          busy={busy()}
+          inputs={[{ dirty, discard: () => setDirty(false) }]}
+          onCancel={() => props.close()}
+        />
+      </div>
     </form>
   );
 };
@@ -43,28 +83,35 @@ const Ideas = () => {
   const rows = Route.useLoaderData();
   return (
     <>
-      <h1>{m.ideas_title()}</h1>
-      <p>{m.ideas_intro()}</p>
-      <Show when={rows().length} fallback={<p>{m.ideas_empty()}</p>}>
-        <ul class="record-list">
+      <PageHead title={m.ideas_title()} note={m.ideas_intro()}>
+        <OpenForm id="new-idea" label={m.idea_new()} variant="primary" head>
+          {(close) => <NewIdea close={close} />}
+        </OpenForm>
+      </PageHead>
+      <Show
+        when={rows().length}
+        fallback={
+          <StateMessage icon={Lightbulb} title={m.ideas_empty()} text={m.ideas_empty_hint()} />
+        }
+      >
+        <List>
           <For each={rows()} keyed={(row) => row.id}>
             {(row) => (
-              <li class="panel">
-                <h2>
-                  <Link to="/ideen/$id" params={{ id: row().id }}>
-                    {row().title}
-                  </Link>
-                </h2>
-                <p class="hint">
-                  {row().archivedAt === null ? m.idea_active() : m.idea_archived()} ·{" "}
-                  {m.idea_programs({ count: row().trefferIds.length })}
-                </p>
+              <li>
+                <Link class={rowClass} to="/ideen/$id" params={{ id: row().id }}>
+                  <div class="min-w-0 wrap-anywhere">
+                    <p class="font-semibold">{row().title}</p>
+                    <p class={hintClass}>
+                      {row().archivedAt === null ? m.idea_active() : m.idea_archived()} ·{" "}
+                      {m.idea_programs({ count: row().trefferIds.length })}
+                    </p>
+                  </div>
+                </Link>
               </li>
             )}
           </For>
-        </ul>
+        </List>
       </Show>
-      <NewIdea />
     </>
   );
 };

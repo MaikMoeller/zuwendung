@@ -1,5 +1,5 @@
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
-import type { Row } from "./types.ts";
+import type { Entry, Row } from "./types.ts";
 
 /** Filter value for entries without a person. Ids never look like this. */
 export const nobody = "niemand";
@@ -11,44 +11,51 @@ export const filterRows = (rows: Row[], person: string | undefined) => {
   return rows.filter((row) => (row.assignee?.id ?? nobody) === person);
 };
 
-type Dated = { name: string; id: string; deadline: string | null };
-export type Upcoming = {
-  group: "treffer" | "akten";
-  id: string;
-  name: string;
-  title: string | null;
-  day: string;
+/** Earlier days first and missing ones last */
+export const compareDays = (first: string | null, second: string | null) => {
+  if (first === second) return 0;
+  if (first === null || second === null) return first === null ? 1 : -1;
+  return first < second ? -1 : 1;
 };
 
-/** The next dates of leads, cases and their entries. Cases already carry their application date. */
-export const upcoming = (
-  records: { leads: Dated[]; cases: Dated[] },
-  rows: Row[],
-  today: string,
-  limit = 5,
-): Upcoming[] => {
-  const own = (group: Upcoming["group"], list: Dated[]) =>
-    list.map((row) => ({
-      group,
-      id: row.id,
-      name: row.name,
-      title: null,
-      day: row.deadline ?? "",
-    }));
-  const entries = rows
-    .filter((row) => row.kind !== "antragsfrist")
-    .map((row) => ({
-      group: "akten" as const,
-      id: row.akteId,
-      name: row.akteName,
-      title: row.title,
-      day: row.due ?? "",
-    }));
-  return [...own("treffer", records.leads), ...own("akten", records.cases), ...entries]
-    .filter((row) => row.day >= today)
-    .sort((first, second) => first.day.localeCompare(second.day))
-    .slice(0, limit);
+/** Open entries by date, so overdue ones come first. Entries without a date come last. */
+export const byUrgency = (rows: Row[]) =>
+  rows.toSorted((first, second) => compareDays(first.due, second.due));
+
+/** Whole days from today, negative in the past */
+export const daysUntil = (day: string, today: string) =>
+  Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+
+export type Origin = "giver" | "own" | "unknown";
+export type Tick = { version: number };
+/** What only the case knows about an entry. Missing if the case could not be loaded. */
+export type Detail = Pick<
+  Entry,
+  "title" | "due" | "assignee" | "doneAt" | "version" | "obligationId"
+>;
+
+/** Whose date it is. Obligations carry the dates of the funder. */
+export const originOf = (row: Row, detail: Detail | undefined): Origin => {
+  if (row.kind === "antragsfrist") return "giver";
+  if (!detail) return "unknown";
+  return detail.obligationId ? "giver" : "own";
 };
+
+/** Whether the case still knows the entry as the list shows it, which comes from another request */
+export const unchanged = (row: Row, detail: Detail) =>
+  detail.doneAt === null &&
+  detail.title === row.title &&
+  detail.due === row.due &&
+  detail.assignee?.id === row.assignee?.id;
+
+/**
+ * An obligation is completed with its proof, so only own entries can be ticked off. The version
+ * belongs to what the case says, so it must not complete something else than what is on the screen.
+ */
+export const tickOf = (row: Row, detail: Detail | undefined): Tick | null =>
+  detail && originOf(row, detail) === "own" && unchanged(row, detail)
+    ? { version: detail.version }
+    : null;
 
 export type NoticeText = {
   granted: string;

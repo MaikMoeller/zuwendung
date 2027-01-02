@@ -1,16 +1,26 @@
-import { For, Show, untrack } from "solid-js";
+import {
+  actionsClass,
+  Button,
+  checkboxClass,
+  checkClass,
+  controlClass,
+  formClass,
+  labelClass,
+} from "@zuwendung/ui";
+import { For, untrack } from "solid-js";
 import { obligationKinds } from "../../../../packages/foerderung/src/report.ts";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { focus } from "../forms.tsx";
+import { type Close, noticeOf } from "../fit/editing.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { kindLabels } from "./labels.ts";
 import type { Obligation, ObligationKind } from "./types.ts";
 
-type Props = { work: Work; obligation?: Obligation; close?: () => void };
+type Props = { work: Work; obligation?: Obligation; close: Close };
 
 const createObligationForm = (props: Props) => {
   const name = untrack(() => props.obligation?.title ?? m.obligation_new());
@@ -65,9 +75,10 @@ const ObligationFields = (props: {
   fields: ReturnType<typeof createObligationForm>["form"]["fields"];
 }) => (
   <>
-    <label>
+    <label class={labelClass}>
       {m.obligation_kind()}
       <select
+        class={controlClass}
         value={props.fields.kind.value()}
         onChange={(event) => props.fields.kind.set(event.currentTarget.value)}
       >
@@ -76,42 +87,47 @@ const ObligationFields = (props: {
         </For>
       </select>
     </label>
-    <label>
+    <label class={labelClass}>
       {m.entry_title()}
       <input
+        class={controlClass}
         required
         maxlength={200}
         value={props.fields.title.value()}
         onInput={(event) => props.fields.title.set(event.currentTarget.value)}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.entry_due_optional()}
       <input
+        class={controlClass}
         type="date"
         value={props.fields.due.value()}
         onInput={(event) => props.fields.due.set(event.currentTarget.value)}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.obligation_source()}
       <input
+        class={controlClass}
         maxlength={1000}
         value={props.fields.source.value()}
         onInput={(event) => props.fields.source.set(event.currentTarget.value)}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.obligation_requirements()}
       <textarea
+        class={controlClass}
         rows={3}
         maxlength={5000}
         value={props.fields.requirements.value()}
         onInput={(event) => props.fields.requirements.set(event.currentTarget.value)}
       />
     </label>
-    <label class="check">
+    <label class={checkClass}>
       <input
+        class={checkboxClass}
         type="checkbox"
         checked={props.fields.receipts.value() === "ja"}
         onChange={(event) => props.fields.receipts.set(event.currentTarget.checked ? "ja" : "")}
@@ -144,32 +160,19 @@ export const ObligationForm = (props: Props) => {
           settle,
           creating: true,
         });
-    if (!saved || !props.close || states().some(({ field }) => field.dirty())) return;
-    const target = heading();
-    props.close();
-    focus(target);
-  };
-  const cancel = () => {
-    const target = `pflicht-edit-${props.obligation?.id}`;
-    form.discard();
-    props.close?.();
-    focus(target);
+    if (saved && !states().some(({ field }) => field.dirty())) props.close(noticeOf(action));
   };
   const label = () =>
     props.obligation ? m.entry_edit_name({ name: props.obligation.title }) : m.obligation_new();
   return (
-    <form onSubmit={submit} aria-label={label()}>
+    <form class={formClass} onSubmit={submit} aria-label={label()}>
       <ObligationFields fields={form.fields} />
       <FormState focusId={heading()} entries={states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {props.obligation ? m.obligation_save() : m.obligation_add()}
-        </button>
-        <Show when={props.close}>
-          <button type="button" onClick={cancel}>
-            {m.cancel()}
-          </button>
-        </Show>
+        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { headers, press, section, setUp } from "./application-steps.ts";
+import { headers, section, setUp } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
+import { openForm, openTab } from "./record-steps.ts";
 
 const program = "Wiesenfonds";
 const giver = "Beispielstiftung Wiese";
@@ -45,18 +47,24 @@ const createLead = async (page: Page, name = program, funder = giver) => {
 
 const registerPurposes = async (page: Page) => {
   const pending = section(page, "Beschlossen, noch nicht eingetragen");
+  await expect(pending.getByRole("textbox")).toHaveCount(0);
+  await pending.getByRole("button", { name: "Beschluss eintragen" }).click();
   await pending
     .getByRole("textbox", { name: "Beschlossene Satzungszwecke" })
     .fill("Förderung von Bildung, Jugend und Natur");
   await pending.getByRole("button", { name: "Beschluss speichern" }).click();
   await expect(pending.getByText("Gespeichert.")).toBeVisible();
-  await pending.getByLabel("Eingetragen am").fill("2026-12-01");
-  page.once("dialog", (dialog) => void dialog.accept());
+  await expect(pending.getByRole("button", { name: "Beschluss ändern" })).toBeFocused();
   await pending.getByRole("button", { name: "Als eingetragen übernehmen" }).click();
+  await pending.getByLabel("Eingetragen am").fill("2026-12-01");
+  await pending.getByRole("button", { name: "Als eingetragen übernehmen" }).click();
+  await answer(page, true, "ersetzen die bisherigen Satzungszwecke");
   await expect(pending.getByText("Zuletzt eingetragen am")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Satzungszwecke", exact: true })).toBeFocused();
   await expect(
-    section(page, "Satzungszwecke").getByRole("textbox", { name: "Text zu Satzungszwecke" }),
-  ).toHaveValue("Förderung von Bildung, Jugend und Natur");
+    section(page, "Satzungszwecke").getByText("Förderung von Bildung, Jugend und Natur"),
+  ).toBeVisible();
+  await expect(pending.getByText("Kein neuer Beschluss.")).toBeVisible();
 };
 
 const mergeGiver = async (page: Page) => {
@@ -65,13 +73,11 @@ const mergeGiver = async (page: Page) => {
   await nav(page, "Fördergeber").click();
   await page.getByRole("link", { name: giver }).click();
   const merge = section(page, "Fördergeber zusammenführen");
+  await merge.getByRole("button", { name: "Fördergeber zusammenführen" }).click();
   await merge.getByRole("combobox").selectOption({ label: other });
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain(other);
-    expect(dialog.message()).toContain("nicht zurücknehmen");
-    void dialog.accept();
-  });
   await merge.getByRole("button", { name: "Zusammenführen" }).click();
+  await answer(page, true, other, "nicht zurücknehmen");
+  await expect(merge.getByRole("heading", { name: "Fördergeber zusammenführen" })).toBeFocused();
   await expect(section(page, "Angaben zum Fördergeber")).toContainText(
     `Auch bekannt als: ${other}`,
   );
@@ -82,48 +88,84 @@ const mergeGiver = async (page: Page) => {
 };
 
 const fillProfile = async (page: Page) => {
-  await nav(page, "Verein").click();
+  await nav(page, "Vereinsdaten").click();
   const purposes = section(page, "Satzungszwecke");
   await expect(purposes.getByText("Noch nichts eingetragen.")).toBeVisible();
   const text = purposes.getByRole("textbox", { name: "Text zu Satzungszwecke" });
+  const edit = button(page, "Satzungszwecke ändern");
+  await expect(text).toHaveCount(0);
+  await edit.click();
+  await expect(text).toBeFocused();
+  await text.fill("Nur ein Versuch");
+  await button(page, "Abbrechen").click();
+  await answer(page, true, "nicht gespeichert");
+  await expect(edit).toBeFocused();
+  await edit.click();
+  await expect(text).toHaveValue("");
   await text.fill("Förderung der Bildung");
-  await press(button(page, "Satzungszwecke speichern"));
+  await button(page, "Satzungszwecke speichern").click();
+  await expect(edit).toBeFocused();
   await expect(purposes.getByText("Gespeichert.")).toBeVisible();
   await button(page, "Freigeben: Satzungszwecke").click();
   await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await button(page, "Freigabe zurückziehen: Satzungszwecke").click();
+  await answer(page, false, "Die Suche mit KI liest das Feld dann nicht mehr");
+  await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await button(page, "Freigabe zurückziehen: Satzungszwecke").click();
+  await answer(page, true);
+  await expect(purposes.getByText("Nicht freigegeben")).toBeVisible();
+  await button(page, "Freigeben: Satzungszwecke").click();
+  await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await edit.click();
   await text.fill("Förderung der Bildung und der Jugend");
-  await press(button(page, "Satzungszwecke speichern"));
+  await button(page, "Satzungszwecke speichern").click();
+  await expect(edit).toBeFocused();
   await expect(purposes.getByText("die Freigabe erloschen")).toBeVisible();
   await expect(purposes.getByText("Nicht freigegeben")).toBeVisible();
   await button(page, "Freigeben: Satzungszwecke").click();
   await expect(purposes.getByText("Freigegeben", { exact: true })).toBeVisible();
   await registerPurposes(page);
+  await check(page);
+  await page.getByRole("link", { name: "Verlauf", exact: true }).click();
   await expect(section(page, "Verlauf").getByRole("listitem").first()).toBeVisible();
   await check(page);
 };
 
 const createIdea = async (page: Page) => {
   await nav(page, "Ideen").click();
+  await button(page, "Neue Idee").click();
   await page.getByRole("textbox", { name: "Titel der Idee" }).fill(idea);
   await button(page, "Idee anlegen").click();
   await expect(page.getByRole("heading", { level: 1, name: idea })).toBeVisible();
   const details = section(page, "Angaben zur Idee");
+  await button(page, "Angaben ändern").click();
   await details.getByRole("textbox", { name: "Ziel", exact: true }).fill("Ferien mit Werkzeug");
   await details.getByRole("textbox", { name: "Gesamtkosten in Euro" }).fill("1.234,56");
-  await press(button(page, "Idee speichern"));
+  await button(page, "Idee speichern").click();
+  await expect(button(page, "Angaben ändern")).toBeFocused();
   await expect(details.getByText("Gespeichert.")).toBeVisible();
   await button(page, "Freigeben: Ziel").click();
-  await expect(button(page, "Freigabe zurückziehen: Ziel")).toBeVisible();
+  // Taking it back asks first, as it does for the club details.
+  const withdraw = button(page, "Freigabe zurückziehen: Ziel");
+  await withdraw.click();
+  await answer(page, false, "Ziel");
+  await expect(withdraw).toBeFocused();
+  await withdraw.click();
+  await answer(page, true);
+  await button(page, "Freigeben: Ziel").click();
+  await expect(withdraw).toBeVisible();
   await check(page);
 };
 
 /** A change from elsewhere must neither be overwritten nor cost the typed text. */
 const conflict = async (page: Page) => {
   const details = section(page, "Angaben zur Idee");
+  await button(page, "Angaben ändern").click();
   const goal = details.getByRole("textbox", { name: "Ziel", exact: true });
   const other = await page.context().newPage();
   try {
     await other.goto(page.url());
+    await button(other, "Angaben ändern").click();
     await other.getByRole("textbox", { name: "Ort", exact: true }).fill("Testwiese");
     await button(other, "Idee speichern").click();
     await expect(other.getByText("Gespeichert.")).toBeVisible();
@@ -141,11 +183,11 @@ const conflict = async (page: Page) => {
 const rate = async (page: Page) => {
   const fit = section(page, "Passung");
   await expect(fit.getByText("Ob das Programm passt, ist unklar.")).toBeVisible();
-  const link = fit.getByRole("form", { name: "Idee verknüpfen" });
+  const link = await openForm(fit, "Idee verknüpfen");
   await link.getByRole("combobox").selectOption({ label: idea });
   await link.getByRole("button", { name: "Idee verknüpfen" }).click();
   await expect(fit.getByRole("link", { name: idea })).toBeVisible();
-  const add = fit.getByRole("form", { name: "Neue Bedingung" });
+  const add = await openForm(fit, "Neue Bedingung");
   await add.getByRole("textbox", { name: "Bedingung", exact: true }).fill(condition);
   await add.getByRole("textbox", { name: "Fundstelle" }).fill("Richtlinie Abschnitt 1");
   await add.getByRole("button", { name: "Bedingung hinzufügen" }).click();
@@ -193,6 +235,7 @@ const rateChanged = async (page: Page) => {
 };
 
 const describeProgram = async (page: Page) => {
+  await openTab(page, "Angaben");
   const key = section(page, "Eckdaten");
   await key.getByRole("button", { name: "Eckdaten bearbeiten" }).click();
   await key.getByRole("textbox", { name: "Förderart" }).fill("Zuschuss");
@@ -210,15 +253,16 @@ const describeProgram = async (page: Page) => {
   await key.getByRole("button", { name: "Eckdaten speichern" }).click();
   await expect(key.getByText("Zuschuss")).toBeVisible();
 
+  await openTab(page, "Unterlagen");
   const documents = section(page, "Unterlagen");
-  const document = documents.getByRole("form", { name: "Neue Unterlage" });
+  const document = await openForm(documents, "Neue Unterlage");
   await document.getByRole("textbox", { name: "Name der Unterlage" }).fill("Satzung");
   await document.getByRole("textbox", { name: "Fundstelle" }).fill("Merkblatt");
   await document.getByRole("button", { name: "Unterlage hinzufügen" }).click();
   await expect(documents.getByRole("heading", { name: "Satzung" })).toBeVisible();
 
   const duties = section(page, "Erwartete Pflichten");
-  const duty = duties.getByRole("form", { name: "Neue Pflicht" });
+  const duty = await openForm(duties, "Neue Pflicht");
   await duty.getByRole("textbox", { name: "Titel" }).fill("Verwendungsnachweis");
   await duty.getByRole("textbox", { name: "Zeitpunkt" }).fill("Drei Monate nach Ende");
   await duty.getByRole("textbox", { name: "Fundstelle" }).fill("Merkblatt");
@@ -227,11 +271,14 @@ const describeProgram = async (page: Page) => {
 };
 
 const prioritize = async (page: Page) => {
+  await openTab(page, "Passung");
   const priority = section(page, "Priorität");
+  await priority.getByRole("button", { name: "Priorität festlegen" }).click();
   await priority.getByRole("combobox", { name: "Priorität" }).selectOption("hoch");
   await priority.getByRole("textbox", { name: "Begründung" }).fill("Passt gut zur Werkstatt.");
   await priority.getByRole("button", { name: "Priorität speichern" }).click();
   await expect(priority.getByText("Gespeichert.")).toBeVisible();
+  await openTab(page, "Verlauf");
   await expect(section(page, "Verlauf").getByText("Priorität gesetzt")).toBeVisible();
 };
 
@@ -268,11 +315,15 @@ test("Verein, Ideen, Passung, Priorität und Fördergeber pflegen", async ({ pag
     await rateChanged(page);
     await describeProgram(page);
     await prioritize(page);
-    await check(page);
+    for (const part of ["Passung", "Angaben", "Unterlagen", "Verlauf"]) {
+      await openTab(page, part);
+      await check(page);
+    }
   });
   await test.step("Trefferliste", async () => {
     await nav(page, "Treffer").click();
-    await expect(page.getByText("Priorität: hoch")).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Priorität" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "hoch", exact: true })).toBeVisible();
     await check(page);
   });
   await test.step("Fördergeber", () => maintainGiver(page));

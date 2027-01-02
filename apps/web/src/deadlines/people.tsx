@@ -1,3 +1,4 @@
+import { controlClass, labelClass } from "@zuwendung/ui";
 import { For } from "solid-js";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -16,9 +17,13 @@ export const PersonSelect = (props: {
   value: string;
   choose: (id: string) => void;
 }) => (
-  <label>
+  <label class={labelClass}>
     {props.label}
-    <select value={props.value} onChange={(event) => props.choose(event.currentTarget.value)}>
+    <select
+      class={controlClass}
+      value={props.value}
+      onChange={(event) => props.choose(event.currentTarget.value)}
+    >
       <option value="">{m.nobody_assigned()}</option>
       <For each={props.people} keyed={(person) => person.id}>
         {(person) => <option value={person().id}>{person().name}</option>}

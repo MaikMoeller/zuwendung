@@ -1,10 +1,11 @@
-import { useBlocker } from "@tanstack/solid-router";
+import { PageHead } from "@zuwendung/ui";
 import { flush, untrack } from "solid-js";
 import { createInputs } from "../antrag/field.ts";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
+import { guardInputs } from "../frame/guard.ts";
 import { listRecords } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { ExpensesSection, type Filters } from "./expenses.tsx";
@@ -37,13 +38,7 @@ const createPaymentsWork = (loaded: () => PaymentsData) => {
     },
     outdated,
   };
-  useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname &&
-      untrack(inputs.unsaved) &&
-      !window.confirm(m.leave_confirm()),
-    enableBeforeUnload: () => untrack(inputs.unsaved),
-  });
+  guardInputs(() => untrack(inputs.unsaved));
   return { work, data };
 };
 
@@ -55,9 +50,7 @@ export const PaymentsPage = (props: {
   const { work, data } = createPaymentsWork(() => props.loaded);
   return (
     <>
-      <h1 id="zahlungen" tabindex={-1}>
-        {m.payments_title()}
-      </h1>
+      <PageHead title={m.payments_title()} id="zahlungen" />
       <OutdatedNotice app={work} focusId="zahlungen" />
       <LeftInputs app={work} focusId="zahlungen" />
       <ImportSection work={work} expenses={data().expenses} cases={data().cases} />

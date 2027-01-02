@@ -1,8 +1,19 @@
-import { For, Show, untrack } from "solid-js";
+import {
+  controlClass,
+  fieldGridClass,
+  formClass,
+  hintClass,
+  labelClass,
+  SaveButton,
+  TextField,
+  typedTextClass,
+} from "@zuwendung/ui";
+import { createSignal, For, flush, Show, untrack } from "solid-js";
 import { type App, createChange } from "../antrag/action.ts";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
-import { busyState, Messages, Section } from "../antrag/parts.tsx";
+import { Messages, Section } from "../antrag/parts.tsx";
+import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { deviationName } from "./describe.ts";
@@ -19,13 +30,17 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
   const from = track(m.period_from(), createField(stored.from));
   const to = track(m.period_to(), createField(stored.to));
   const form = createForm({ from, to });
+  const [wrong, setWrong] = createSignal(false);
   const label = (value: string) => (value ? dateLabel(value) : "");
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
     if (sent.from && sent.to && sent.from > sent.to) {
       action.setNotice("");
-      return void action.setError(m.notice_period_error());
+      action.setError("");
+      setWrong(true);
+      flush();
+      return focus("period-to");
     }
     await action.change(
       "/zeitraum",
@@ -36,25 +51,33 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
   };
   return (
     <Section id="zeitraum" title={m.report_period()}>
-      <p class="hint">{m.report_period_hint()}</p>
-      <form onSubmit={save}>
-        <div class="field-grid">
-          <label>
+      <p class={hintClass}>{m.report_period_hint()}</p>
+      <form class={formClass} onSubmit={save}>
+        {/* Aligned at the top, because only one of the two can carry the error below it. */}
+        <div class={`${fieldGridClass} *:self-start`}>
+          <label class={labelClass}>
             {m.period_from()}
             <input
+              class={controlClass}
               type="date"
               value={from.value()}
-              onInput={(event) => from.set(event.currentTarget.value)}
+              onInput={(event) => {
+                setWrong(false);
+                from.set(event.currentTarget.value);
+              }}
             />
           </label>
-          <label>
-            {m.period_to()}
-            <input
-              type="date"
-              value={to.value()}
-              onInput={(event) => to.set(event.currentTarget.value)}
-            />
-          </label>
+          <TextField
+            id="period-to"
+            label={m.period_to()}
+            error={wrong() ? m.report_period_error() : undefined}
+            type="date"
+            value={to.value()}
+            onInput={(event) => {
+              setWrong(false);
+              to.set(event.currentTarget.value);
+            }}
+          />
         </div>
         <FormState
           focusId="zeitraum"
@@ -63,9 +86,7 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
             { label: m.period_to(), field: to, stored: () => label(stored.to()) },
           ]}
         />
-        <button type="submit" aria-disabled={busyState(action)}>
-          {m.period_save()}
-        </button>
+        <SaveButton label={m.period_save()} busyLabel={m.saving()} busy={action.busy()} />
         <Messages action={action} />
       </form>
     </Section>
@@ -90,14 +111,15 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
     );
   };
   return (
-    <li class="entry">
-      <h3 id={id()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
+      <h3 id={id()} tabindex={-1} class={typedTextClass}>
         {name()}
       </h3>
-      <form onSubmit={save} aria-labelledby={id()}>
-        <label>
+      <form class={formClass} onSubmit={save} aria-labelledby={id()}>
+        <label class={labelClass}>
           {m.explanation()}
           <textarea
+            class={controlClass}
             rows={3}
             maxlength={2000}
             value={field.value()}
@@ -105,9 +127,12 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
           />
         </label>
         <FormState focusId={id()} entries={[{ label: m.explanation(), field, stored }]} />
-        <button type="submit" aria-disabled={busyState(action)}>
-          {m.explanation_save()}
-        </button>
+        <SaveButton
+          variant="outline"
+          label={m.explanation_save()}
+          busyLabel={m.saving()}
+          busy={action.busy()}
+        />
         <Messages action={action} />
       </form>
     </li>
@@ -117,13 +142,13 @@ const Explanation = (props: { app: App; report: ReportData; deviation: Deviation
 export const FiguresSection = (props: { app: App; report: ReportData }) => (
   <>
     <Section id="zahlen" title={m.report_figures()}>
-      <p class="hint">{m.report_figures_hint()}</p>
+      <p class={hintClass}>{m.report_figures_hint()}</p>
       <FiguresList figures={props.report.figures} />
     </Section>
     <Section id="erklaerungen" title={m.report_explanations()}>
       <Show when={props.report.deviations.length} fallback={<p>{m.deviations_none()}</p>}>
-        <p class="hint">{m.explanations_hint()}</p>
-        <ul class="entry-list">
+        <p class={hintClass}>{m.explanations_hint()}</p>
+        <ul class="grid grid-cols-1">
           <For each={props.report.deviations} keyed={(deviation) => deviation.key}>
             {(deviation) => (
               <Explanation app={props.app} report={props.report} deviation={deviation()} />

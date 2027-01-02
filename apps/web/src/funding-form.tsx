@@ -1,19 +1,28 @@
 import { Link } from "@tanstack/solid-router";
-import { createSignal, For, Show, untrack } from "solid-js";
-import { euroToCents, kinds } from "../../../packages/foerderung/src/fields.ts";
+import {
+  actionsClass,
+  Button,
+  buttonClass,
+  formClass,
+  List,
+  linkTargetClass,
+  SaveButton,
+  SelectField,
+  TextAreaField,
+} from "@zuwendung/ui";
+import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
+import { euroToCents } from "../../../packages/foerderung/src/fields.ts";
 import { api } from "./api.ts";
-import { ErrorMessage } from "./forms.tsx";
+import { ErrorMessage, focus, rescueFocus } from "./forms.tsx";
 import {
   type Case,
   type CaseStatus,
-  type Fields,
-  germanEuros,
-  kindLabel,
   type Lead,
   type LeadStatus,
   statusLabel,
   writeError,
 } from "./funding.ts";
+import { type AmountField, FundingFields } from "./funding-fields.tsx";
 import { m } from "./paraglide/messages.js";
 
 const initialStatuses = ["entwurf", "eingereicht", "bewilligt"] as const;
@@ -21,7 +30,7 @@ type Candidate = Pick<Lead, "id" | "name" | "giver"> & {
   group: "treffer" | "akten";
   status: LeadStatus | CaseStatus;
 };
-type Saved = { row: { id: string }; approvalRevoked?: boolean };
+type Saved = { row: { id: string; version: number }; approvalRevoked?: boolean };
 
 const values = (form: FormData) => {
   const read = (key: string) => String(form.get(key) ?? "").trim();
@@ -30,26 +39,137 @@ const values = (form: FormData) => {
   const to = amountState === "bekannt" ? read("amountTo") : "";
   const amountFromCents = from ? euroToCents(from) : null;
   const amountToCents = to ? euroToCents(to) : null;
-  if (
-    amountState === "bekannt" &&
-    ((!from && !to) ||
-      (from && amountFromCents === null) ||
-      (to && amountToCents === null) ||
-      (amountFromCents !== null && amountToCents !== null && amountFromCents > amountToCents))
-  )
-    return null;
+  const invalidFrom = (!from && !to) || (from && amountFromCents === null);
+  const invalidTo =
+    (to && amountToCents === null) ||
+    (amountFromCents !== null && amountToCents !== null && amountFromCents > amountToCents);
+  if (amountState === "bekannt" && (invalidFrom || invalidTo))
+    return { invalid: invalidFrom ? "amountFrom" : "amountTo" } as const;
   return {
-    name: read("name"),
-    giver: read("giver") || null,
-    kind: read("kind") || null,
-    sourceUrl: read("sourceUrl") || null,
-    checkedAt: read("checkedAt") || null,
-    deadlineState: read("deadlineState"),
-    deadline: read("deadline") || null,
-    amountState,
-    amountFromCents,
-    amountToCents,
-    rationale: read("rationale") || null,
+    fields: {
+      name: read("name"),
+      giver: read("giver") || null,
+      kind: read("kind") || null,
+      sourceUrl: read("sourceUrl") || null,
+      checkedAt: read("checkedAt") || null,
+      deadlineState: read("deadlineState"),
+      deadline: read("deadline") || null,
+      amountState,
+      amountFromCents,
+      amountToCents,
+      rationale: read("rationale") || null,
+    },
+  };
+};
+
+const Duplicates = (props: { matches: Candidate[] }) => (
+  <Show when={props.matches.length}>
+    <List>
+      <For each={props.matches}>
+        {(entry) => (
+          <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
+            <a
+              class={linkTargetClass}
+              href={`/${entry.group}/${encodeURIComponent(entry.id)}`}
+              target="_blank"
+              rel="noopener"
+            >
+              {entry.name}
+            </a>
+            <span>
+              {entry.group === "treffer" ? m.lead_record() : m.case_record()} ·{" "}
+              {entry.giver ?? m.unknown()} · {statusLabel[entry.status]()}
+            </span>
+          </li>
+        )}
+      </For>
+    </List>
+  </Show>
+);
+
+const CaseFields = (props: { record: Lead | Case | undefined }) => (
+  <>
+    <TextAreaField
+      label={m.notes()}
+      name="notes"
+      rows={4}
+      maxlength={2500}
+      defaultValue={props.record && "notes" in props.record ? props.record.notes : ""}
+    />
+    <Show when={!props.record}>
+      <SelectField label={m.status()} name="status">
+        <For each={initialStatuses}>
+          {(status) => <option value={status}>{statusLabel[status]()}</option>}
+        </For>
+      </SelectField>
+    </Show>
+  </>
+);
+
+const Cancel = (props: {
+  group: "treffer" | "akten";
+  creating: boolean;
+  /** A running save can no longer be stopped. */
+  busy: boolean;
+  onCancel: (() => void) | undefined;
+}) => (
+  <>
+    <Show when={props.onCancel}>
+      <Button
+        aria-disabled={props.busy ? "true" : "false"}
+        onClick={() => props.busy || props.onCancel?.()}
+      >
+        {m.cancel()}
+      </Button>
+    </Show>
+    <Show when={props.creating}>
+      <Link
+        class={buttonClass({ variant: "ghost" })}
+        to={`/${props.group}`}
+        aria-disabled={props.busy ? "true" : "false"}
+        onClick={(event) => {
+          if (props.busy) event.preventDefault();
+        }}
+      >
+        {m.cancel()}
+      </Link>
+    </Show>
+  </>
+);
+
+/** Read hidden fields too, so selecting “unknown” does not silently discard a draft. */
+const snapshot = (form: HTMLFormElement) =>
+  JSON.stringify(
+    Array.from(
+      form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        "input, select, textarea",
+      ),
+      (field) => field.value,
+    ),
+  );
+
+/** Compares the form with what is stored, for a page that wants to know about unsaved input. */
+const createBaseline = (report: () => ((dirty: boolean) => void) | undefined) => {
+  // let: the element exists only once the form is rendered.
+  let form: HTMLFormElement | undefined;
+  // let: what is stored changes with every save.
+  let stored = "";
+  const values = () => (form ? snapshot(form) : "");
+  const check = () => report()?.(values() !== stored);
+  return {
+    ref: (element: HTMLFormElement) => {
+      form = element;
+      queueMicrotask(() => {
+        stored = values();
+      });
+    },
+    values,
+    check,
+    /** What was typed while saving is not stored yet. */
+    settle: (sent: string) => {
+      stored = sent;
+      check();
+    },
   };
 };
 
@@ -58,12 +178,26 @@ export const FundingForm = (props: {
   record?: Lead | Case;
   onSaved: (id: string, approvalRevoked?: boolean) => Promise<void>;
   onCancel?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Somebody else saved in the meantime. What is typed stays in the form. */
+  onConflict?: () => Promise<unknown>;
 }) => {
   // The write version belongs to the displayed form, even if another loader refreshes in the background.
   const initial = untrack(() => props.record);
+  // let: every save brings a newer version.
+  let version = initial?.version;
   const isLead = props.group === "treffer";
   const isCase = !isLead;
   const requireSource = isLead || Boolean(initial && "trefferId" in initial && initial.trefferId);
+  const formId = createUniqueId();
+  const errorId = `${formId}-error`;
+  const amountId = (field: AmountField) => `${formId}-${field}`;
+  const [invalidAmount, setInvalidAmount] = createSignal<AmountField>();
+  const baseline = createBaseline(() => props.onDirtyChange);
+  const changed = () => {
+    setInvalidAmount(undefined);
+    baseline.check();
+  };
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
   const [conflict, setConflict] = createSignal(false);
@@ -77,14 +211,24 @@ export const FundingForm = (props: {
     event.preventDefault();
     if (busy()) return;
     const form = new FormData(event.currentTarget as HTMLFormElement);
-    const fields = values(form);
+    const { fields, invalid } = values(form);
     setConflict(false);
-    setMatches([]);
     setError("");
-    if (!fields) return void setError(m.amount_error());
+    setInvalidAmount(invalid);
+    if (invalid) {
+      setMatches([]);
+      return focus(amountId(invalid));
+    }
     const fingerprint = JSON.stringify(fields);
     const confirmDuplicate =
       event.submitter?.getAttribute("value") === "confirm" && checked() === fingerprint;
+    // The button to confirm stays for another try, unless the answer was about other fields.
+    const fail = (text: string) => {
+      if (!confirmDuplicate) setMatches([]);
+      setError(text);
+      rescueFocus(errorId);
+    };
+    const sent = baseline.values();
     setBusy(true);
     try {
       const result = await api<Saved, { matches?: Candidate[] }>(
@@ -92,243 +236,75 @@ export const FundingForm = (props: {
         initial ? "PUT" : "POST",
         {
           ...fields,
-          ...(initial && { version: initial.version }),
+          ...(initial && { version }),
           ...(isCase && { notes: String(form.get("notes") ?? "") }),
           ...(isCase && !initial && { status: form.get("status") }),
           ...(!initial && confirmDuplicate && { confirmDuplicate }),
         },
       );
-      if (result.ok) return await props.onSaved(result.data.row.id, result.data.approvalRevoked);
+      if (result.ok) {
+        version = result.data.row.version;
+        baseline.settle(sent);
+        return await props.onSaved(result.data.row.id, result.data.approvalRevoked);
+      }
       if (result.error === "duplicate") {
         setChecked(fingerprint);
         setMatches(result.details?.matches ?? []);
-        return void setError(m.duplicates());
+        setError(m.duplicates());
+        return rescueFocus(errorId);
       }
-      setError(writeError(result.error));
+      fail(writeError(result.error));
       setConflict(result.error === "stale_version" || result.error === "invalid_transition");
+      if (result.error === "stale_version") await props.onConflict?.();
     } catch {
-      setError(m.error_generic());
+      fail(m.error_generic());
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form class="panel" onSubmit={submit}>
-      <FundingFields
-        focusName={Boolean(initial)}
-        record={initial}
-        requireCore={isLead || !initial}
-        requireSource={requireSource}
-      />
-      <Show when={isCase}>
-        <label>
-          {m.notes()}
-          <textarea
-            name="notes"
-            rows={4}
-            maxlength={2500}
-            value={initial && "notes" in initial ? initial.notes : ""}
-          />
-        </label>
-        <Show when={!initial}>
-          <label>
-            {m.status()}
-            <select name="status">
-              <For each={initialStatuses}>
-                {(status) => <option value={status}>{statusLabel[status]()}</option>}
-              </For>
-            </select>
-          </label>
+    <form
+      class={formClass}
+      ref={baseline.ref}
+      onInput={changed}
+      onChange={changed}
+      onSubmit={submit}
+    >
+      {/* A new record leaves this page once it is stored, and later input would be lost with it. */}
+      <fieldset class="contents" disabled={!initial && busy()}>
+        <FundingFields
+          amountId={amountId}
+          invalidAmount={invalidAmount()}
+          focusName={Boolean(initial)}
+          record={initial}
+          requireCore={isLead || !initial}
+          requireSource={requireSource}
+        />
+        <Show when={isCase}>
+          <CaseFields record={initial} />
         </Show>
-      </Show>
-      <ErrorMessage text={error()} />
+      </fieldset>
+      <ErrorMessage text={error()} id={errorId} />
       <Show when={conflict() && initial}>
-        <a href={endpoint} target="_blank" rel="noopener">
+        <a class={linkTargetClass} href={endpoint} target="_blank" rel="noopener">
           {m.current_record()}
         </a>
       </Show>
-      <Show when={matches().length}>
-        <ul class="entries">
-          <For each={matches()}>
-            {(entry) => (
-              <li>
-                <a
-                  href={`/${entry.group}/${encodeURIComponent(entry.id)}`}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  {entry.name}
-                </a>
-                <span>
-                  {entry.group === "treffer" ? m.lead_record() : m.case_record()} ·{" "}
-                  {entry.giver ?? m.unknown()} · {statusLabel[entry.status]()}
-                </span>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-      <div class="record-actions">
-        <button type="submit" class="primary" disabled={busy()}>
-          {m.save()}
-        </button>
+      <Duplicates matches={matches()} />
+      <div class={actionsClass}>
+        <SaveButton label={m.save()} busyLabel={m.saving()} busy={busy()} />
         <Show when={matches().length}>
-          <button type="submit" value="confirm" disabled={busy()}>
-            {m.confirm_duplicate()}
-          </button>
+          <SaveButton
+            value="confirm"
+            variant="outline"
+            label={m.confirm_duplicate()}
+            busyLabel={m.saving()}
+            busy={busy()}
+          />
         </Show>
-        <Show when={props.onCancel}>
-          <button type="button" onClick={props.onCancel}>
-            {m.cancel()}
-          </button>
-        </Show>
-        <Show when={!initial}>
-          <Link to={isLead ? "/treffer" : "/akten"}>{m.cancel()}</Link>
-        </Show>
+        <Cancel group={props.group} creating={!initial} busy={busy()} onCancel={props.onCancel} />
       </div>
     </form>
-  );
-};
-
-const FundingFields = (props: {
-  record: Fields | undefined;
-  focusName: boolean;
-  requireCore: boolean;
-  requireSource: boolean;
-}) => {
-  const [deadlineState, setDeadline] = createSignal(
-    untrack(() => props.record?.deadlineState ?? "unklar"),
-  );
-  const [amountState, setAmount] = createSignal(
-    untrack(() => props.record?.amountState ?? "unklar"),
-  );
-  return (
-    <>
-      <label>
-        {m.field_name()}
-        <input
-          name="name"
-          required
-          maxlength={200}
-          value={props.record?.name ?? ""}
-          ref={(input) => {
-            if (props.focusName)
-              queueMicrotask(() => {
-                if (input.isConnected) input.focus();
-              });
-          }}
-        />
-      </label>
-      <label>
-        {m.giver()}
-        <input
-          name="giver"
-          required={props.requireCore}
-          maxlength={200}
-          value={props.record?.giver ?? ""}
-        />
-      </label>
-      <label>
-        {m.kind()}
-        <select name="kind" required={props.requireCore} value={props.record?.kind ?? ""}>
-          <option value="">{m.choose()}</option>
-          <For each={kinds}>{(kind) => <option value={kind}>{kindLabel[kind]()}</option>}</For>
-        </select>
-      </label>
-      <div class="field-grid">
-        <label>
-          {m.source()}
-          <input
-            type="url"
-            name="sourceUrl"
-            required={props.requireSource}
-            maxlength={2048}
-            value={props.record?.sourceUrl ?? ""}
-          />
-        </label>
-        <label>
-          {m.checked_at()}
-          <input
-            type="date"
-            name="checkedAt"
-            required={props.requireSource}
-            value={props.record?.checkedAt ?? ""}
-          />
-        </label>
-      </div>
-      <div class="field-grid">
-        <label>
-          {m.deadline()}
-          <select
-            name="deadlineState"
-            value={deadlineState()}
-            onChange={(event) => setDeadline(event.currentTarget.value as Fields["deadlineState"])}
-          >
-            <option value="unklar">{m.unknown()}</option>
-            <option value="bekannt">{m.known()}</option>
-            <option value="laufend">{m.ongoing()}</option>
-          </select>
-        </label>
-        <label hidden={deadlineState() !== "bekannt"}>
-          {m.deadline_date()}
-          <input
-            type="date"
-            name="deadline"
-            required={deadlineState() === "bekannt"}
-            disabled={deadlineState() !== "bekannt"}
-            value={props.record?.deadline ?? ""}
-          />
-        </label>
-      </div>
-      <label>
-        {m.amount()}
-        <select
-          name="amountState"
-          value={amountState()}
-          onChange={(event) => setAmount(event.currentTarget.value as Fields["amountState"])}
-        >
-          <option value="unklar">{m.unknown()}</option>
-          <option value="bekannt">{m.known()}</option>
-        </select>
-      </label>
-      <div hidden={amountState() !== "bekannt"}>
-        <p class="hint" id="amount-hint">
-          {m.amount_hint()}
-        </p>
-        <div class="field-grid">
-          <label>
-            {m.amount_from()}
-            <input
-              name="amountFrom"
-              inputmode="decimal"
-              maxlength={24}
-              aria-describedby="amount-hint"
-              value={germanEuros(props.record?.amountFromCents)}
-            />
-          </label>
-          <label>
-            {m.amount_to()}
-            <input
-              name="amountTo"
-              inputmode="decimal"
-              maxlength={24}
-              aria-describedby="amount-hint"
-              value={germanEuros(props.record?.amountToCents)}
-            />
-          </label>
-        </div>
-      </div>
-      <label>
-        {m.rationale()}
-        <textarea
-          name="rationale"
-          required={props.requireCore && props.requireSource}
-          rows={3}
-          maxlength={1000}
-          value={props.record?.rationale ?? ""}
-        />
-      </label>
-    </>
   );
 };

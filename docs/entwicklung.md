@@ -4,6 +4,7 @@
 | --- | --- |
 | `apps/server` | Hono, Better Auth mit Passkeys, SQLite und Drizzle |
 | `apps/web` | Solid 2, TanStack Router und Paraglide |
+| `packages/ui` | Tokens, Tailwind-Zuordnung und Bausteine der Oberfläche, Regeln in `DESIGN.md` |
 | `packages/foerderung` | Reine Funktionen für Statusübergänge, Dubletten und Eurobeträge |
 | `e2e` | Playwright und axe |
 
@@ -29,7 +30,8 @@ Ohne sie bleibt alles nutzbar, nur Senden ist aus. Die URL hat die Form `smtps:/
 oder `smtp://benutzer:passwort@host:587`. `ZUWENDUNG_MAIL_FROM` ist die Absenderadresse. Die Zugangsdaten
 gehören nur in die Laufzeitumgebung.
 
-Die Entwicklungsoberfläche leitet `/api` an Port 18210 weiter. Auf Port 8210 liefert der gebaute Server die
+Die Entwicklungsoberfläche leitet `/api`, `/mcp` und `/skin` an Port 18210 weiter. Ein eigenes Aussehen
+prüfst du mit `ZUWENDUNG_SKIN_DIR` am Entwicklungsserver, siehe [Betrieb](betrieb.md#eigenes-aussehen). Auf Port 8210 liefert der gebaute Server die
 Web-App selbst aus. Setze dafür `ZUWENDUNG_URL` auf die öffentliche HTTPS-Origin oder im lokalen Test auf
 `http://localhost:8210`. `ZUWENDUNG_DATA_DIR` und `ZUWENDUNG_WEB_DIR` geben die Verzeichnisse an.
 Der Server bindet standardmäßig an Loopback. `ZUWENDUNG_TRUSTED_PROXIES` akzeptiert IP-Adressen und CIDR-Netze,
@@ -54,7 +56,10 @@ Ein möglicher doppelter Eintrag liefert 409 mit den Fundstellen. Erst
 in Europe/Berlin für Fristen.
 
 Die E2E-Prüfung startet für jeden Ablauf eine frische SQLite-Datenbank im Arbeitsspeicher und erzeugt
-ihre Schlüssel zur Laufzeit.
+ihre Schlüssel zur Laufzeit. Mehrere Läufe gleichzeitig brauchen je eigene Ports in `ZUWENDUNG_E2E_API_PORT` und
+`ZUWENDUNG_E2E_WEB_PORT`. Führe vorher einmal `bun run generate` aus.
+
+Die Anwendung lädt die gemeinsamen Komponenten und Gestaltungsvorgaben aus `packages/ui`.
 Die gemeinsamen Prüfungen führst du nach der Generierung mit diesen Befehlen aus.
 
 ```sh
@@ -122,8 +127,15 @@ Akten steht der **Pflichtenabgleich**: jede erwartete Pflicht übernehmen, geän
 Begründung verwerfen. Vorschläge eines Assistenten bleiben Vorschläge, bis ein Mensch sie in der App
 bestätigt.
 
+Auf der Seite **Vereinsdaten** liegt auch das Logo. `GET`, `PUT` und `DELETE /api/profil/logo` brauchen eine
+Sitzung, API-Token und MCP erreichen sie nicht. `apps/server/src/logo/svg.ts` prüft die Datei gegen eine feste
+Liste und ändert sie nie. Ausgeliefert werden die gespeicherten Bytes mit
+`default-src 'none'; style-src 'unsafe-inline'; sandbox`. Die Sitzung nennt die Version des Logos, die App hängt sie an
+die Adresse. `DELETE` braucht diese Version und löscht kein Logo, das inzwischen jemand anderes hochgeladen hat.
+Anträge, Berichte und E-Mails nutzen das Logo nicht.
+
 Die Oberfläche liegt in `apps/web/src/fit`, `profile`, `ideas` und `givers`. Die Abläufe sind in
-`e2e/fit.spec.ts`, `e2e/pursue.spec.ts` und `e2e/proposals.spec.ts` abgedeckt.
+`e2e/fit.spec.ts`, `e2e/logo.spec.ts`, `e2e/pursue.spec.ts` und `e2e/proposals.spec.ts` abgedeckt.
 
 ## Suchlauf
 

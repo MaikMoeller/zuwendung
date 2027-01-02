@@ -1,3 +1,4 @@
+import { errorClass, formClass, SaveButton, TextField } from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { createSignal, flush, Show } from "solid-js";
 import { api, auth } from "./api.ts";
@@ -8,9 +9,35 @@ export const focus = (id: string) => {
   document.getElementById(id)?.focus();
 };
 
-export const ErrorMessage = (props: { text: string }) => (
+const focusFirst = (ids: string[]) =>
+  ids
+    .map((id) => document.getElementById(id))
+    .find((element) => element !== null)
+    ?.focus();
+
+/** Gives the focus to the first id that exists, if the element that had it is gone. */
+export const rescueFocus = (...ids: string[]) => {
+  flush();
+  if (document.activeElement === document.body) focusFirst(ids);
+};
+
+/**
+ * Call before waiting for an answer. The returned function moves the focus to the first id that
+ * exists, unless the person went on to something else in the meantime.
+ */
+export const holdFocus = () => {
+  const before = document.activeElement;
+  return (...ids: string[]) => {
+    flush();
+    const now = document.activeElement;
+    if (now === before || now === document.body) focusFirst(ids);
+  };
+};
+
+/** With an id the message can take the focus. */
+export const ErrorMessage = (props: { text: string; id?: string | undefined }) => (
   <Show when={props.text}>
-    <p class="error" role="alert">
+    <p class={errorClass} role="alert" id={props.id} tabindex={props.id ? -1 : undefined}>
       {props.text}
     </p>
   </Show>
@@ -19,40 +46,28 @@ export const ErrorMessage = (props: { text: string }) => (
 export const Credentials = (props: { enrolling?: boolean }) => (
   <>
     <Show when={props.enrolling}>
-      <label>
-        {m.person_name()}
-        <input name="name" autocomplete="name" required maxlength={120} />
-      </label>
+      <TextField label={m.person_name()} name="name" autocomplete="name" required maxlength={120} />
     </Show>
-    <label>
-      {m.email()}
-      <input
-        name="email"
-        type="email"
-        autocomplete="email"
-        required
-        maxlength={254}
-        spellcheck={false}
-        autocapitalize="off"
-      />
-    </label>
-    <label>
-      {m.password()}
-      <input
-        name="password"
-        type="password"
-        required
-        autocomplete={props.enrolling ? "new-password" : "current-password"}
-        minlength={props.enrolling ? 12 : undefined}
-        maxlength={128}
-        aria-describedby={props.enrolling ? "password-hint" : undefined}
-      />
-    </label>
-    <Show when={props.enrolling}>
-      <p class="hint" id="password-hint">
-        {m.password_hint()}
-      </p>
-    </Show>
+    <TextField
+      label={m.email()}
+      name="email"
+      type="email"
+      autocomplete="email"
+      required
+      maxlength={254}
+      spellcheck={false}
+      autocapitalize="off"
+    />
+    <TextField
+      label={m.password()}
+      name="password"
+      type="password"
+      required
+      autocomplete={props.enrolling ? "new-password" : "current-password"}
+      minlength={props.enrolling ? 12 : undefined}
+      maxlength={128}
+      hint={props.enrolling ? m.password_hint() : undefined}
+    />
   </>
 );
 
@@ -92,13 +107,11 @@ export const Enroll = (props: {
     }
   };
   return (
-    <form onSubmit={submit}>
+    <form class={formClass} onSubmit={submit}>
       {props.children}
       <Credentials enrolling />
       <ErrorMessage text={error()} />
-      <button class="primary" type="submit" disabled={busy()}>
-        {props.action}
-      </button>
+      <SaveButton variant="primary" label={props.action} busyLabel={m.saving()} busy={busy()} />
     </form>
   );
 };

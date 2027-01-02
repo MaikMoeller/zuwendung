@@ -18,7 +18,7 @@ const application = () => {
   const { db, sqlite } = openDatabase(":memory:");
   const api = createApp({
     db,
-    url: "http://localhost:5188",
+    url: `http://localhost:${process.env.ZUWENDUNG_E2E_WEB_PORT ?? "5188"}`,
     secret: randomBytes(32).toString("base64"),
     setupCode,
     webDir: "",
@@ -33,7 +33,7 @@ const state = { current: application() };
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
-  port: 28210,
+  port: Number(process.env.ZUWENDUNG_E2E_API_PORT ?? "28210"),
   maxRequestBodySize: maxUploadBody,
   async fetch(request, server) {
     if (

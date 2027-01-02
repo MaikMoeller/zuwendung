@@ -1,5 +1,7 @@
+import { Button, errorClass, hintClass } from "@zuwendung/ui";
 import { type Component, Show } from "solid-js";
 import { api } from "../api.ts";
+import { ask } from "../frame/ask.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
@@ -46,6 +48,10 @@ export const ApprovalSection = <V extends Sealed>(props: {
     }
     void send("POST", props.preview.checksum, m.approval_saved());
   };
+  const revoke = async (checksum: string) => {
+    if (await ask(m.approval_revoke_confirm(), m.revoke_approval()))
+      void send("DELETE", checksum, m.approval_removed());
+  };
   // Once approved, show exactly the stored version that will be sent.
   const approved = () => (props.approval ? props.packet : null);
   const view = () => approved() ?? props.preview;
@@ -57,7 +63,7 @@ export const ApprovalSection = <V extends Sealed>(props: {
       : (props.draftFile?.(id) ?? `/api${props.app.base}/dateien/${encodeURIComponent(id)}`);
   return (
     <Section id="vorschau" title={m.preview_title()}>
-      <p class="hint">{m.preview_hint()}</p>
+      <p class={hintClass}>{m.preview_hint()}</p>
       <props.Contents view={view()} pdfHref={path() + checksum()} fileHref={filePath} />
       <UnsavedNotice app={props.app} focusId="vorschau" />
       <Show
@@ -65,12 +71,24 @@ export const ApprovalSection = <V extends Sealed>(props: {
         fallback={
           <>
             <Show when={props.lost}>
-              <p class="error">{props.app.words.revoked()}</p>
+              <p class={errorClass}>{props.app.words.revoked()}</p>
             </Show>
-            <p>{m.approval_none()}</p>
-            <button
+            <p>
+              <strong>{m.approval_none()}</strong> {m.approval_effect()}
+            </p>
+            <Show when={props.preview.openPoints.length}>
+              {(count) => (
+                <p>
+                  {count() === 1 ? m.release_blocked_one() : m.release_blocked({ count: count() })}
+                </p>
+              )}
+            </Show>
+            <Show when={props.app.outdated()}>
+              <p>{m.outdated_block()}</p>
+            </Show>
+            <Button
               type="button"
-              class="primary"
+              variant="primary"
               aria-disabled={
                 action.busy() || blocked(props.app) || props.preview.openPoints.length
                   ? "true"
@@ -79,7 +97,7 @@ export const ApprovalSection = <V extends Sealed>(props: {
               onClick={approve}
             >
               {m.approve_version()}
-            </button>
+            </Button>
           </>
         }
       >
@@ -93,13 +111,12 @@ export const ApprovalSection = <V extends Sealed>(props: {
                 })}
               </strong>
             </p>
-            <button
-              type="button"
+            <Button
               aria-disabled={busyState(action)}
-              onClick={() => void send("DELETE", approval().checksum, m.approval_removed())}
+              onClick={() => void revoke(approval().checksum)}
             >
               {m.revoke_approval()}
-            </button>
+            </Button>
           </>
         )}
       </Show>

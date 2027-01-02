@@ -40,6 +40,8 @@ export const fitHistoryLabels: Record<string, () => string> = {
   profil_updated: m.history_profile_updated,
   profil_released: m.history_profile_released,
   profil_withdrawn: m.history_profile_withdrawn,
+  logo_updated: m.history_logo_updated,
+  logo_removed: m.history_logo_removed,
   satzung_beschlossen: m.history_purposes_resolved,
   satzung_eingetragen: m.history_purposes_registered,
   nachweis_marked: m.history_proof_marked,

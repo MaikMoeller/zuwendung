@@ -20,7 +20,7 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | A-05 | docs/mitwirken.md mit Ablauf und Pull-Request-Regeln | Standard | übernommen | 13 | `docs/mitwirken.md` |  |
 | A-06 | SECURITY.md mit Meldeweg | Standard | übernommen | 13 | `SECURITY.md` |  |
 | A-07 | Automatische Tests in der CI | Vorgabe | übernommen | 1 | `.github/workflows/ci.yml` |  |
-| T-01 | Tailwind | Vorgabe | offen | 11 |  |  |
+| T-01 | Tailwind | Vorgabe | übernommen | 11 | `apps/web/vite.config.ts`, `packages/ui/src/styles.css` |  |
 | T-02 | TanStack Query | Vorgabe | offen | 15 |  |  |
 | T-03 | Solid mit TanStack Router | Vorgabe | übernommen | 1 | `apps/web/src/main.tsx` |  |
 | T-04 | Hono und Zod | Vorgabe | übernommen | 1 | `apps/server/src/app.ts`, `apps/server/src/env.ts` |  |
@@ -29,11 +29,11 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | T-07 | Texte über Paraglide | Standard | übernommen | 1 | `messages/de.json`, `messages/en.json` |  |
 | T-08 | Biome | Standard | übernommen | 1 | `biome.json` |  |
 | T-09 | Vitest und Playwright mit axe | Vorgabe | übernommen | 1 | `vitest.config.ts`, `playwright.config.ts`, `e2e/axe.ts` |  |
-| O-01 | UI-Bauteile an einer Stelle (packages/ui) | Standard | offen | 11 |  |  |
-| O-02 | Schrift Geist, selbst ausgeliefert | Standard | offen | 11 |  |  |
-| O-03 | Symbole aus lucide | Standard | offen | 11 |  |  |
-| O-04 | DESIGN.md mit freigegebenem Entwurf | Standard | offen | 11 |  |  |
-| O-05 | Screenshots für Handy und Desktop, hell und dunkel | Standard | offen | 11 |  |  |
+| O-01 | UI-Bauteile an einer Stelle (packages/ui) | Standard | übernommen | 11 | `packages/ui/src/index.ts` |  |
+| O-02 | Schrift Geist, selbst ausgeliefert | Standard | übernommen | 11 | `packages/ui/package.json`, `packages/ui/src/styles.css` |  |
+| O-03 | Symbole aus lucide | Standard | übernommen | 11 | `packages/ui/src/icon.tsx` |  |
+| O-04 | DESIGN.md mit freigegebenem Entwurf | Standard | übernommen | 11 | `DESIGN.md` |  |
+| O-05 | Screenshots für Handy und Desktop, hell und dunkel | Standard | übernommen | 11 | Bilder im Pull Request; das Layout beider Größen prüft `e2e/design.spec.ts` |  |
 | B-01 | Anmeldung mit Passwort oder Passkey | Vorgabe | übernommen | 1 | `apps/server/src/auth/auth.ts` |  |
 | B-02 | Zustandscheck (live und ready) | Standard | übernommen | 14 | `apps/server/src/app.ts`, `apps/server/src/health.test.ts` | |
 | B-03 | Backup mit getesteter Rücksicherung | Vorgabe | übernommen | 9 | `scripts/restore-test.sh`, `docs/betrieb.md`; der Test im Betrieb gehört zu Paket 9, Schritt 4 |  |
@@ -98,3 +98,4 @@ Alle Vorgaben und Standardpunkte mit ihrem Stand. Die CI prüft diese Datei. Ein
 | V-55 | Ablehnungsgründe fließen in die nächste Suche ein | Vorgabe | übernommen | 3 | `apps/server/src/mcp/views.ts`, `docs/pakete/03-mcp.md`; der Suchlauf liest sie mit den Treffern | |
 | V-56 | Die Suche deckt auch Förderungen der EU ab | Vorgabe | übernommen | 18 | `skills/foerdersuche/scripts/export.ts`, `skills/foerdersuche/scripts/export.test.ts`, `apps/server/src/suche/run.ts` | |
 | V-57 | Die Stiftungssuche des Bundesverbands wird nie automatisch abgerufen | Vorgabe | übernommen | 18 | `packages/foerderung/src/search.test.ts`, `skills/foerdersuche/scripts/pages.test.ts` | |
+| V-58 | Das Logo des Vereins ersetzt das neutrale Zeichen. Nur geprüftes SVG, nur mit Sitzung, nur als Bild | Vorgabe | übernommen | Gestaltung | `apps/server/src/logo/svg.test.ts`, `apps/server/src/logo/api.test.ts`, `e2e/logo.spec.ts` | |

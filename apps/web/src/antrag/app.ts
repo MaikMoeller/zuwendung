@@ -1,7 +1,6 @@
-import { useBlocker } from "@tanstack/solid-router";
 import { createSignal, flush, untrack } from "solid-js";
 import { focus } from "../forms.tsx";
-import { m } from "../paraglide/messages.js";
+import { guardInputs } from "../frame/guard.ts";
 import type { App } from "./action.ts";
 import { createInputs } from "./field.ts";
 import { createState } from "./state.ts";
@@ -52,12 +51,6 @@ export const createApp = <D extends object>(options: Options<D>) => {
     changing: () => changes() > 0,
     setChanging: (step) => setChanges((current) => current + step),
   };
-  useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      current.pathname !== next.pathname &&
-      untrack(inputs.unsaved) &&
-      !window.confirm(m.leave_confirm()),
-    enableBeforeUnload: () => untrack(inputs.unsaved),
-  });
+  guardInputs(() => untrack(inputs.unsaved));
   return { app, data: data as () => D, lost, approved: () => setLost(false) };
 };

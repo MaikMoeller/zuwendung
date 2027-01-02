@@ -1,10 +1,12 @@
-import { createSignal, Show } from "solid-js";
+import { actionsClass, Button, factsClass, formClass, typedTextClass } from "@zuwendung/ui";
+import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { focus } from "../forms.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
+import { type Close, Editable, noticeOf } from "./editing.tsx";
 import { Area, Input, Select } from "./fields.tsx";
 import { dated, deadlineKind, invalidNumber, keyBody } from "./key-values.ts";
 import type { ProgramData } from "./load.ts";
@@ -32,10 +34,10 @@ const Facts = (props: { data: ProgramData }) => {
   const effort = () => row().effort;
   return (
     <>
-      <dl class="facts">
+      <dl class={factsClass}>
         <div>
           <dt>{m.key_funding_type()}</dt>
-          <dd class="record-text">{fact(row().fundingType)}</dd>
+          <dd class={typedTextClass}>{fact(row().fundingType)}</dd>
         </div>
         <div>
           <dt>{m.key_rate()}</dt>
@@ -43,11 +45,11 @@ const Facts = (props: { data: ProgramData }) => {
         </div>
         <div>
           <dt>{m.key_own_share()}</dt>
-          <dd class="record-text">{fact(row().ownShare)}</dd>
+          <dd class={typedTextClass}>{fact(row().ownShare)}</dd>
         </div>
         <div>
           <dt>{m.key_eligible()}</dt>
-          <dd class="record-text">{fact(row().eligibleCosts)}</dd>
+          <dd class={typedTextClass}>{fact(row().eligibleCosts)}</dd>
         </div>
         <div>
           <dt>{m.key_early_start()}</dt>
@@ -55,7 +57,7 @@ const Facts = (props: { data: ProgramData }) => {
         </div>
         <div>
           <dt>{m.key_reporting()}</dt>
-          <dd class="record-text">{fact(row().reportingDuties)}</dd>
+          <dd class={typedTextClass}>{fact(row().reportingDuties)}</dd>
         </div>
         <div>
           <dt>{m.key_effort()}</dt>
@@ -105,14 +107,10 @@ const createKeyForm = (props: Props) => {
   });
 };
 
-const KeyForm = (props: Props & { close: () => void }) => {
+const KeyForm = (props: Props & { close: Close }) => {
   const action = createWorkAction(props.work);
   const form = createKeyForm(props);
   const f = form.fields;
-  const close = () => {
-    props.close();
-    focus("eckdaten");
-  };
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
@@ -127,10 +125,10 @@ const KeyForm = (props: Props & { close: () => void }) => {
       { ...keyBody(sent), version: props.data.row.version },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
-    if (saved && !form.dirty()) close();
+    if (saved && !form.dirty()) props.close(noticeOf(action));
   };
   return (
-    <form onSubmit={submit} aria-label={m.key_edit()}>
+    <form class={formClass} onSubmit={submit} aria-label={m.key_edit()}>
       <Input label={m.key_funding_type()} field={f.fundingType} maxlength={500} />
       <Input label={m.key_rate()} field={f.fundingRate} inputmode="numeric" maxlength={3} />
       <Area label={m.key_own_share()} field={f.ownShare} maxlength={1000} rows={2} />
@@ -161,40 +159,28 @@ const KeyForm = (props: Props & { close: () => void }) => {
         <Input label={m.key_deadline()} field={f.deadline} type="date" />
       </Show>
       <FormState focusId="eckdaten" entries={form.states()} />
-      <div class="record-actions">
-        <button type="submit" aria-disabled={busyState(action)}>
+      <div class={actionsClass}>
+        <Button type="submit" aria-disabled={busyState(action)}>
           {m.key_save()}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            form.discard();
-            close();
-          }}
-        >
-          {m.cancel()}
-        </button>
+        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>
   );
 };
 
-export const KeyDataSection = (props: Props) => {
-  const [editing, setEditing] = createSignal(false);
-  return (
-    <Section id="eckdaten" title={m.key_title()}>
-      <Facts data={props.data} />
-      <Show
-        when={editing()}
-        fallback={
-          <button type="button" onClick={() => setEditing(true)}>
-            {m.key_edit()}
-          </button>
-        }
-      >
-        <KeyForm work={props.work} data={props.data} close={() => setEditing(false)} />
-      </Show>
-    </Section>
-  );
-};
+export const KeyDataSection = (props: Props) => (
+  <Section id="eckdaten" title={m.key_title()}>
+    <Facts data={props.data} />
+    <Editable
+      headingId="eckdaten"
+      forms={[
+        {
+          label: m.key_edit(),
+          children: (close) => <KeyForm work={props.work} data={props.data} close={close} />,
+        },
+      ]}
+    />
+  </Section>
+);

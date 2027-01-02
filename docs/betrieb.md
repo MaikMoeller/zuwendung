@@ -58,10 +58,13 @@ volumes:
 | `ZUWENDUNG_TRUSTED_PROXIES` | Nur die Gateway-Adresse des App-Netzes für den Proxy auf dem Host |
 | `ZUWENDUNG_SMTP_URL`, `ZUWENDUNG_MAIL_FROM` | Optional für Mail und Erinnerungen, immer zusammen setzen |
 | `ZUWENDUNG_CALDAV_URL` | Optional für den Kalender |
+| `ZUWENDUNG_SKIN_DIR` | Optional, Ordner mit eigenen Farben und Schriften |
 
 Im Image sind Host, Port, Datenordner und Webverzeichnis bereits gesetzt. Lass Mail und Kalender beim ersten Start
 ausgeschaltet. Solange Mail aus ist, gibt es keine Erinnerungen an Fristen. Setze bei der späteren Einrichtung
 zusätzlich die entsprechenden Variablen unter `environment`. Das Format steht in [Entwicklung](entwicklung.md).
+
+Das Image auf `ghcr.io` ist öffentlich und lässt sich ohne Anmeldung abrufen.
 
 Den Zustand prüfst du ohne Anmeldung: `/livez` antwortet mit 200, solange der Prozess läuft. `/readyz` antwortet mit
 503, wenn die App die Datenbank nicht lesen kann. `/health` antwortet wie `/readyz`, auch der Healthcheck im Image fragt
@@ -81,6 +84,84 @@ IP. Prüfe mit einem Testkonto von zwei verschiedenen Client-IPs über den Proxy
 Wiederhole fehlerhafte Anmeldungen von der ersten IP bis HTTP 429 erscheint. Von der zweiten IP muss danach
 eine Anmeldung möglich sein. Ein mitgeschickter `X-Forwarded-For` mit wechselnden fremden Adressen darf die
 Begrenzung für die erste IP nicht zurücksetzen.
+
+## Eigenes Aussehen
+
+Ohne weitere Einstellung sieht die App neutral aus. Mit einem eigenen Ordner änderst du Farben und Schriften, ohne
+das Image neu zu bauen. Lege dort `skin.css` ab, dazu bei Bedarf Schriften als `.woff2`. Binde den Ordner **nur lesbar**
+ein und nenne ihn in der Variable:
+
+```yaml
+services:
+  app:
+    environment:
+      ZUWENDUNG_SKIN_DIR: /skin
+    volumes:
+      - ./skin:/skin:ro
+```
+
+Die App liest den Ordner einmal beim Start. Starte sie nach einer Änderung neu. Erlaubt sind `skin.css` bis 256 KB und
+bis zu 12 Schriften mit je höchstens 1 MB. Alle anderen Dateien ignoriert sie, symbolische Verweise lehnt sie
+ab. Fehlt der Ordner oder `skin.css`, startet sie nicht und nennt den Grund. `skin.css` und die Schriften sind unter
+`/skin/` ohne Anmeldung abrufbar. Lege dort nichts Vertrauliches ab.
+
+Das Beispiel verwendet erfundene Farben und eine erfundene Schrift:
+
+```css
+@font-face {
+  font-family: "Beispielschrift";
+  src: url("/skin/beispielschrift.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --link: #0f766e;
+  --tint: #f0fdfa;
+  --font-heading: "Beispielschrift", var(--font-body);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #5eead4;
+    --primary-foreground: #042f2e;
+    --link: #5eead4;
+    --tint: #0b2625;
+  }
+}
+```
+
+Diese Tokens kannst du setzen:
+
+| Token | Wofür |
+| --- | --- |
+| `--background`, `--sidebar`, `--muted` | Seite, Seitenleiste, ruhige Flächen |
+| `--foreground`, `--muted-foreground` | Text und Nebentext |
+| `--border`, `--control-border` | Trennlinien, Rahmen von Bedienelementen |
+| `--primary`, `--primary-foreground` | Hauptaktion und Text darauf |
+| `--link` | Links und Fokusrahmen |
+| `--tint`, `--accent-surface` | Nächster Schritt, aktive Navigation, Hover und neutrale Statuszeichen |
+| `--success`, `--success-surface` | Erfüllt, bewilligt |
+| `--warning`, `--warning-surface` | Unklar oder offen |
+| `--danger`, `--danger-surface` | Fehler und überfällig |
+| `--info`, `--info-surface` | Eingereicht, Vorschläge |
+| `--logo-surface` | Fläche hinter dem Logo des Vereins |
+| `--logo-filter` | CSS-Filter für das Logo, zum Beispiel um ein einfarbiges Logo im dunklen Modus aufzuhellen. Er wirkt auch auf die Fläche dahinter |
+| `--overlay` | Abdunklung hinter Dialogen |
+| `--font-body`, `--font-heading`, `--font-code` | Text, Seitentitel und App-Name, Kennungen |
+
+Setze jede Farbe für hell **und** dunkel. Ein Wert, der nur unter `:root` steht, gilt auch im dunklen Modus.
+Andere Regeln als Tokens und `@font-face` können mit jeder neuen Version brechen.
+
+Du bist für die Kontraste deiner Farben verantwortlich. Text braucht mindestens 4,5:1 zu seiner Fläche, Bedienelemente
+und der Fokusrahmen 3:1, hell und dunkel. Prüfe besonders `--primary-foreground` auf `--primary`, `--muted-foreground`
+auf `--muted` und `--accent-surface` sowie jede Statusfarbe auf ihrer `-surface`. Verwende nur Schriften, deren Lizenz
+das Ausliefern im Web erlaubt. Die App lädt nichts von fremden Servern, Adressen außerhalb blockiert der Browser.
+
+Das Logo gehört nicht in diesen Ordner. Du lädst es in der App unter **Vereinsdaten** als SVG bis 200 KB hoch. Es liegt
+in der Datenbank und damit in jeder Sicherung. Die App prüft es gegen eine feste Liste erlaubter Elemente und
+Attribute. Skripte, fremde Verweise und eingebettete Bilder lehnt sie mit Grund ab, statt die Datei zu ändern.
 
 ## Einrichtung und Schlüssel
 

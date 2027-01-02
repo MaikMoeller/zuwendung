@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
+import { buttonClass, List, PageHead, rowClass, StateMessage } from "@zuwendung/ui";
+import { HandHeart } from "lucide";
 import { For, Show } from "solid-js";
 import { listGivers } from "../givers/load.ts";
 import { m } from "../paraglide/messages.js";
@@ -7,27 +9,35 @@ const Givers = () => {
   const rows = Route.useLoaderData();
   return (
     <>
-      <h1>{m.givers_title()}</h1>
-      <p>{m.givers_intro()}</p>
-      <Show when={rows().length} fallback={<p>{m.givers_empty()}</p>}>
-        <ul class="record-list">
+      <PageHead title={m.givers_title()} note={m.givers_intro()} />
+      <Show
+        when={rows().length}
+        fallback={
+          <StateMessage icon={HandHeart} title={m.givers_empty()}>
+            <Link class={buttonClass()} to="/treffer/neu">
+              {m.new_lead()}
+            </Link>
+          </StateMessage>
+        }
+      >
+        <List>
           <For each={rows()} keyed={(row) => row.id}>
             {(row) => (
-              <li class="panel">
-                <h2>
-                  <Link to="/foerdergeber/$id" params={{ id: row().id }}>
-                    {row().name}
-                  </Link>
-                </h2>
-                <Show when={row().overdue}>
-                  <p>
-                    <strong>{m.giver_overdue()}</strong>
-                  </p>
-                </Show>
+              <li>
+                <Link class={rowClass} to="/foerdergeber/$id" params={{ id: row().id }}>
+                  <div class="min-w-0 wrap-anywhere">
+                    <p class="font-semibold">{row().name}</p>
+                    <Show when={row().overdue}>
+                      <p>
+                        <strong>{m.giver_overdue()}</strong>
+                      </p>
+                    </Show>
+                  </div>
+                </Link>
               </li>
             )}
           </For>
-        </ul>
+        </List>
       </Show>
     </>
   );

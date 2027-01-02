@@ -1,6 +1,7 @@
 import type { CaseFit, ExpectedDuty } from "../fit/types.ts";
 import type { Case, History } from "../funding.ts";
 import type { Granted } from "../granted/types.ts";
+import type { ApplicationState } from "../next-step.ts";
 
 export type Person = { id: string; name: string };
 export type EntryKind = "frist" | "aufgabe";
@@ -40,6 +41,8 @@ export type CaseData = {
   fit: CaseFit;
   /** Expected duties of the programme, only loaded for approved and closed cases. */
   expected: ExpectedDuty[];
+  /** Only loaded for drafts that are sent with the app, null if it is not known. */
+  application: ApplicationState | null;
 };
 
 export type Row = {

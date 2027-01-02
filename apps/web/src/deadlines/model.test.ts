@@ -1,6 +1,17 @@
 import { expect, it } from "vitest";
-import { filterRows, isOverdue, nobody, noticeBody, sameAmount, upcoming } from "./model.ts";
-import type { Row } from "./types.ts";
+import {
+  byUrgency,
+  type Detail,
+  daysUntil,
+  filterRows,
+  isOverdue,
+  nobody,
+  noticeBody,
+  originOf,
+  sameAmount,
+  tickOf,
+} from "./model.ts";
+import type { Entry, Row } from "./types.ts";
 
 const row = (id: string, changes: Partial<Row> = {}): Row => ({
   id,
@@ -10,6 +21,16 @@ const row = (id: string, changes: Partial<Row> = {}): Row => ({
   title: id,
   due: "2027-02-01",
   assignee: null,
+  ...changes,
+});
+
+/** The entry as its case knows it, unchanged since the list was loaded */
+const detail = (of: Row, changes: Partial<Entry> = {}): Detail => ({
+  title: of.title ?? "",
+  due: of.due,
+  assignee: of.assignee,
+  doneAt: null,
+  version: 3,
   ...changes,
 });
 
@@ -28,23 +49,61 @@ it("filters by person, also by nobody", () => {
   expect(ids("gone")).toEqual([]);
 });
 
-it("merges entries into the next dates without repeating the application date", () => {
-  const records = {
-    leads: [{ id: "l", name: "Treffer", deadline: "2027-03-01" }],
-    cases: [{ id: "a", name: "Testwiese", deadline: "2027-02-01" }],
-  };
+it("puts overdue entries first and those without a date last", () => {
   const rows = [
-    row("application", { kind: "antragsfrist", title: null }),
-    row("task", { kind: "aufgabe", due: "2027-01-15" }),
-    row("past", { due: "2026-12-01" }),
     row("undated", { kind: "aufgabe", due: null }),
+    row("application", { kind: "antragsfrist", title: null, due: "2027-02-01" }),
+    row("task", { kind: "aufgabe", due: "2027-01-15" }),
+    row("today", { due: "2027-01-01" }),
+    row("past", { due: "2026-12-01" }),
+    row("far", { due: "9999-12-31" }),
   ];
-  expect(upcoming(records, rows, "2027-01-01").map(({ day, title }) => [day, title])).toEqual([
-    ["2027-01-15", "task"],
-    ["2027-02-01", null],
-    ["2027-03-01", null],
+  expect(byUrgency(rows).map(({ id }) => id)).toEqual([
+    "past",
+    "today",
+    "task",
+    "application",
+    "far",
+    "undated",
   ]);
-  expect(upcoming(records, rows, "2027-01-01", 1)).toHaveLength(1);
+  expect(rows[0]?.id).toBe("undated");
+});
+
+it("counts whole days, also over the change to summer time", () => {
+  expect(daysUntil("2027-01-08", "2027-01-01")).toBe(7);
+  expect(daysUntil("2026-12-29", "2027-01-01")).toBe(-3);
+  expect(daysUntil("2027-03-29", "2027-03-27")).toBe(2);
+});
+
+it("names whose date it is and never guesses", () => {
+  const application = row("application", { kind: "antragsfrist", title: null });
+  expect(originOf(application, undefined)).toBe("giver");
+  expect(originOf(row("own"), detail(row("own")))).toBe("own");
+  expect(originOf(row("duty"), detail(row("duty"), { obligationId: "o" }))).toBe("giver");
+  expect(originOf(row("lost"), undefined)).toBe("unknown");
+});
+
+it("offers to tick off only what the existing call completes", () => {
+  expect(tickOf(row("own"), detail(row("own")))).toEqual({ version: 3 });
+  expect(tickOf(row("duty"), detail(row("duty"), { obligationId: "o" }))).toBeNull();
+  expect(tickOf(row("lost"), undefined)).toBeNull();
+  const application = row("application", { kind: "antragsfrist" });
+  expect(tickOf(application, detail(application))).toBeNull();
+});
+
+// List and case are two requests, so someone else may have changed the entry in between.
+it("does not tick off an entry that no longer is what the list shows", () => {
+  const alpha = { id: "p1", name: "Alpha" };
+  const shown = row("own", { assignee: alpha });
+  expect(tickOf(shown, detail(shown, { assignee: { ...alpha, name: "Neu" } }))).not.toBeNull();
+  for (const changes of [
+    { title: "Anders" },
+    { due: null },
+    { assignee: null },
+    { assignee: { id: "p2", name: "Alpha" } },
+    { doneAt: 1 },
+  ])
+    expect(tickOf(shown, detail(shown, changes)), JSON.stringify(changes)).toBeNull();
 });
 
 const empty = { granted: "", date: "", reference: "  ", periodFrom: "", periodTo: "" };

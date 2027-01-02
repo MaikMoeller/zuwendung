@@ -1,3 +1,12 @@
+import {
+  Button,
+  controlClass,
+  errorClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { type Component, createSignal, For, Show, untrack } from "solid-js";
 import { berlinDay, dayTimestamp } from "../../../../packages/foerderung/src/fields.ts";
 import { api } from "../api.ts";
@@ -5,7 +14,7 @@ import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
 import { PortalLink } from "./contents.tsx";
-import { createField } from "./field.ts";
+import { createField, sameTrimmed } from "./field.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Approval, ContentsProps, CopyText, Delivery, Submission } from "./types.ts";
 
@@ -24,25 +33,25 @@ const CopyFields = (props: { texts: CopyText[] }) => {
   };
   return (
     <>
-      <h3>{m.copy_fields()}</h3>
-      <ul class="entries">
+      <h3 class="font-semibold wrap-anywhere">{m.copy_fields()}</h3>
+      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
         <For each={props.texts} keyed={(text) => text.id}>
           {(text) => (
             <li>
               <div>
                 <strong>{text().heading}</strong>
-                <p class="hint">{m.characters({ count: text().characters })}</p>
+                <p class={hintClass}>{m.characters({ count: text().characters })}</p>
               </div>
-              <button type="button" onClick={() => void copy(text().heading, text().text)}>
+              <Button onClick={() => void copy(text().heading, text().text)}>
                 {m.copy_field({ name: text().heading })}
-              </button>
+              </Button>
             </li>
           )}
         </For>
       </ul>
       <p role="status">{notice()}</p>
       <Show when={error()}>
-        <p class="error" role="alert">
+        <p class={errorClass} role="alert">
           {error()}
         </p>
       </Show>
@@ -61,7 +70,7 @@ const Submitted = (props: { submission: Submission }) => (
       </strong>
     </p>
     <Show when={props.submission.reference}>
-      <p class="record-text">
+      <p class={typedTextClass}>
         {m.reference()}: {props.submission.reference}
       </p>
     </Show>
@@ -73,8 +82,14 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
   const [today, setToday] = createSignal(berlinDay(Date.now()));
   // The suggested day stays, even if the page is open past midnight.
   const suggested = untrack(today);
-  const day = createField(() => suggested);
-  const reference = createField(() => "");
+  const day = props.app.inputs.trackAside(
+    m.submitted_date(),
+    createField(() => suggested),
+  );
+  const reference = props.app.inputs.trackAside(
+    m.reference_optional(),
+    createField(() => "", sameTrimmed),
+  );
   // Any way to reach or use the date field, which may keep the focus past midnight.
   const refresh = () => setToday(berlinDay(Date.now()));
   const submit = (event: SubmitEvent) => {
@@ -83,18 +98,23 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
       action.setNotice("");
       return void action.setError(blockedText(props.app));
     }
-    const submittedAt = dayTimestamp(day.value(), Date.now());
+    const sent = { day: day.value(), reference: reference.value() };
+    const submittedAt = dayTimestamp(sent.day, Date.now());
+    const settle = () => {
+      day.settle(sent.day);
+      reference.settle(sent.reference);
+    };
     void action.run(async () => {
       const result = await api(`${props.app.base}/einreichen`, "POST", {
         checksum: props.checksum,
         submittedAt,
-        ...(reference.value().trim() && { reference: reference.value().trim() }),
+        ...(sent.reference.trim() && { reference: sent.reference.trim() }),
       });
       if (!result.ok) {
         action.setError(await rejected(props.app, result));
         return false;
       }
-      if (!(await props.app.reload())) {
+      if (!(await props.app.reload(settle))) {
         action.setError(m.saved_not_loaded());
         return false;
       }
@@ -104,16 +124,20 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
   };
   return (
     <form
+      class={formClass}
       onSubmit={submit}
       onFocusIn={refresh}
       onPointerDown={refresh}
       onKeyDown={refresh}
       aria-labelledby="submit-title"
     >
-      <h3 id="submit-title">{m.submit_title()}</h3>
-      <label>
+      <h3 class="font-semibold wrap-anywhere" id="submit-title">
+        {m.submit_title()}
+      </h3>
+      <label class={labelClass}>
         {m.submitted_date()}
         <input
+          class={controlClass}
           type="date"
           required
           max={today()}
@@ -121,18 +145,19 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
           onInput={(event) => day.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.reference_optional()}
         <input
+          class={controlClass}
           type="text"
           maxlength={1000}
           value={reference.value()}
           onInput={(event) => reference.set(event.currentTarget.value)}
         />
       </label>
-      <button class="primary" type="submit" aria-disabled={busyState(action)}>
+      <Button variant="primary" type="submit" aria-disabled={busyState(action)}>
         {props.app.words.submit()}
-      </button>
+      </Button>
       <Messages action={action} />
     </form>
   );
@@ -168,7 +193,7 @@ export const PacketSection = <V extends Packet>(props: {
       <Show when={submitted()}>{(entry) => <Submitted submission={entry()} />}</Show>
       <Show when={props.packet.way?.kind === "portal" && props.packet.way}>
         {(way) => (
-          <p class="record-text">
+          <p class={typedTextClass}>
             <PortalLink url={way().url} />
           </p>
         )}
