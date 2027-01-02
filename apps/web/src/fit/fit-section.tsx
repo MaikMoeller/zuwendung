@@ -13,6 +13,7 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
 import { m } from "../paraglide/messages.js";
 import { ConditionForm, ConditionList } from "./conditions.tsx";
 import { countsText } from "./counts.ts";
@@ -54,7 +55,7 @@ const LinkForm = (props: Props & { free: ProgramData["ideas"]; close: Close }) =
         <Button type="submit" aria-disabled={busyState(action)}>
           {m.idea_link()}
         </Button>
-        <Button onClick={() => props.close()}>{m.cancel()}</Button>
+        <CancelButton busy={action.busy()} inputs={[]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

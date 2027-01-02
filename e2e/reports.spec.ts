@@ -156,6 +156,9 @@ const wrongPeriod = async (page: Page) => {
   await expect(end).toBeFocused();
   await expect(end).toHaveAttribute("aria-invalid", "true");
   await expect(end).toHaveAccessibleDescription(/endet vor seinem Beginn/);
+  // The message below one field must not push the other one down.
+  const top = async (label: string) => (await period.getByLabel(label).boundingBox())?.y;
+  expect(await top("Projekt von")).toBe(await top("Projekt bis"));
   await axe(page);
   await end.fill("");
   await expect(end).not.toHaveAttribute("aria-invalid", "true");

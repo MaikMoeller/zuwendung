@@ -94,25 +94,28 @@ const createFollow = (props: Props) => {
     const before = document.activeElement as HTMLElement | null;
     const sent = form.values();
     const known = sent.deadlineState === "bekannt";
-    const result = await api<{ akteId: string }, Refusal>(
-      `/treffer/${encodeURIComponent(props.data.row.id)}/akten`,
-      "POST",
-      {
-        version: props.data.row.version,
-        ideaId: sent.ideaId || null,
-        deadlineState: sent.deadlineState,
-        deadline: known ? sent.deadline : null,
-        ...(excluding().length && { reason: sent.reason }),
-        ...(confirmed() && { confirmRunning: true }),
-      },
-    );
-    if (result.ok) {
-      form.discard();
-      // The leave guard must see that nothing is unsaved any more.
-      flush();
-      await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
-    } else await refuse(result);
-    setBusy(false);
+    try {
+      const result = await api<{ akteId: string }, Refusal>(
+        `/treffer/${encodeURIComponent(props.data.row.id)}/akten`,
+        "POST",
+        {
+          version: props.data.row.version,
+          ideaId: sent.ideaId || null,
+          deadlineState: sent.deadlineState,
+          deadline: known ? sent.deadline : null,
+          ...(excluding().length && { reason: sent.reason }),
+          ...(confirmed() && { confirmRunning: true }),
+        },
+      );
+      if (result.ok) {
+        form.discard();
+        // The leave guard must see that nothing is unsaved any more.
+        flush();
+        await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
+      } else await refuse(result);
+    } finally {
+      setBusy(false);
+    }
     flush();
     // The locked fields lost the focus.
     if (document.activeElement === document.body) before?.focus();

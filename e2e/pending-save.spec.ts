@@ -8,7 +8,7 @@ import {
   setUp,
   waiveCosts,
 } from "./application-steps.ts";
-import { addRecord, heading } from "./design-steps.ts";
+import { addRecord, heading, post } from "./design-steps.ts";
 import { hold } from "./payment-steps.ts";
 import { discardForm, openTab } from "./record-steps.ts";
 
@@ -115,6 +115,24 @@ test("fields are locked when the page changes after saving", async ({ page }) =>
   await expectNoWayBack(page);
   access.release();
   await expect(page.getByText("Werkstattrechner").first()).toBeVisible();
+});
+
+test("linking an idea cannot be cancelled while it is saved", async ({ page }) => {
+  await setUp(page);
+  const id = await addRecord(page, "treffer", "Waldwerkstatt");
+  const { idea } = await post(page, "/api/ideen", { title: "Sommerfreizeit" });
+  await page.goto(`/treffer/${id}`);
+  await button(page, "Idee verknüpfen").click();
+  const form = page.getByRole("form", { name: "Idee verknüpfen" });
+  await form.getByRole("combobox").selectOption(String(idea.id));
+  const slow = await hold(page, `**/api/treffer/${id}/ideen/*`);
+  await form.getByRole("button", { name: "Idee verknüpfen" }).click();
+  await slow.arrived;
+  await expectNoWayBack(page);
+  slow.release();
+  await expect(form).toHaveCount(0);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Sommerfreizeit" })).toBeVisible();
 });
 
 test("a failed follow unlocks the fields and keeps the focus", async ({ page }) => {
