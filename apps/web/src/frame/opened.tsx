@@ -22,6 +22,7 @@ export const OpenForm = (props: {
   children: (close: () => void) => Element;
 }) => {
   const [open, setOpen] = createSignal(false);
+  // let: the element exists only while the form is open.
   let box: HTMLDivElement | undefined;
   const show = () => {
     props.onOpen?.();

@@ -11,6 +11,7 @@ import { Icon } from "./icon.tsx";
 export const Menu = (props: { label: string; children: Element }) => {
   const id = createUniqueId();
   const [open, setOpen] = createSignal(false);
+  // let: the element exists only once the menu is rendered.
   let root: HTMLDivElement | undefined;
   const focusButton = () => root?.querySelector("button")?.focus();
   const close = (focus: boolean) => {

@@ -17,7 +17,9 @@ export const Dialog = (props: {
   children: Element;
 }) => {
   const id = createUniqueId();
+  // let: the element exists only once the dialog is rendered.
   let element: HTMLDialogElement | undefined;
+  // let: remembers between two events where the click began.
   let onBackdrop = false;
   createEffect(
     () => props.open,

@@ -48,6 +48,7 @@ const Shell = () => {
   const context = Route.useRouteContext();
   const router = useRouter();
   const signedIn = () => Boolean(context().session);
+  // let: the element exists only once the page is rendered.
   let content: HTMLElement | undefined;
   onSettled(() => (content ? followPage(router, content) : undefined));
   return (
@@ -97,6 +98,7 @@ const Shell = () => {
 /** The frame while nobody knows who is signed in: still loading, or the session did not load */
 const Bare = (props: { failed?: boolean; children: Element }) => {
   const router = useRouter();
+  // let: the element exists only once the page is rendered.
   let content: HTMLElement | undefined;
   onSettled(() => {
     if (!content) return;

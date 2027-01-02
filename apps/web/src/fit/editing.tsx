@@ -63,6 +63,7 @@ export const Editable = (props: {
   const id = createUniqueId();
   const [open, setOpen] = createSignal<number>();
   const [notice, setNotice] = createSignal("");
+  // let: the element exists only while a form is open.
   let box: HTMLDivElement | undefined;
   const say = (text: string) => (props.action ?? { setNotice }).setNotice(text);
   const show = (index: number) => {

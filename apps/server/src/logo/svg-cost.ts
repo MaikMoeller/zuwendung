@@ -110,8 +110,9 @@ export const isTooComplex = (root: Node, nodes: Node[], sheet: Sheet): boolean =
   };
   const cost = (node: Node, links: number): number => {
     const styled = node.classes.flatMap((name) => sheet.get(name) ?? []);
-    // let: both grow with every reference.
+    // let: grows with every reference whose effort counts for the whole element.
     let inherited = 1;
+    // let: grows with every other reference and with every child.
     let added = node.link === undefined ? 0 : target(node.link, links);
     for (const reference of [...node.references, ...styled]) {
       const effort = target(reference.id, links);

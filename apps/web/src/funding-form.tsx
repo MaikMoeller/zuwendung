@@ -150,7 +150,9 @@ const snapshot = (form: HTMLFormElement) =>
 
 /** Compares the form with what is stored, for a page that wants to know about unsaved input. */
 const createBaseline = (report: () => ((dirty: boolean) => void) | undefined) => {
+  // let: the element exists only once the form is rendered.
   let form: HTMLFormElement | undefined;
+  // let: what is stored changes with every save.
   let stored = "";
   const values = () => (form ? snapshot(form) : "");
   const check = () => report()?.(values() !== stored);
@@ -182,6 +184,7 @@ export const FundingForm = (props: {
 }) => {
   // The write version belongs to the displayed form, even if another loader refreshes in the background.
   const initial = untrack(() => props.record);
+  // let: every save brings a newer version.
   let version = initial?.version;
   const isLead = props.group === "treffer";
   const isCase = !isLead;

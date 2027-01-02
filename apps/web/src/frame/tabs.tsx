@@ -44,6 +44,7 @@ export const Tabs = (props: { tabs: readonly Tab[] }) => {
   const active = () => activeTab(keys(), location().search);
   const search = (key: string) => ({ bereich: key === keys()[0] ? undefined : key }) as never;
   openTargets(search);
+  // let: the element exists only once the bar is rendered.
   let bar: HTMLElement | undefined;
   // On a phone the bar scrolls sideways. Only the bar may move, never the page.
   const showActive = () => {

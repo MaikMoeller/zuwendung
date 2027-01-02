@@ -130,6 +130,7 @@ const readAttributes = (
   const attributes: Attributes = new Map();
   // let: moves behind each attribute in turn.
   let at = start;
+  // let: the attribute at the current position, until none follows.
   for (let found = matchAt(attribute, text, at); found; found = matchAt(attribute, text, at)) {
     const key = found[1] ?? "";
     if (attributes.has(key)) return problem("malformed", key);

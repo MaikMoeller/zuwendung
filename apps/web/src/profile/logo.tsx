@@ -19,6 +19,7 @@ export const LogoEntry = (props: { work: Work }) => {
   const upload = createWorkAction(props.work);
   const removal = createWorkAction(props.work);
   const { pick, uploaded, dirty, discard } = createPick(props.work);
+  // let: the element exists only while the form is open.
   let input: HTMLInputElement | undefined;
   const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
