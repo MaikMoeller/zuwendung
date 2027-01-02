@@ -24,7 +24,7 @@ import type { Work } from "../deadlines/work.ts";
 import { createPage } from "../fit/page.ts";
 import { holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 
@@ -120,17 +120,14 @@ const UploadForm = (props: { work: Work; action: LibraryAction; close: () => voi
           busyLabel={m.saving()}
           busy={props.action.busy()}
         />
-        <Button
-          aria-disabled={busyState(props.action)}
-          onClick={async () => {
-            if (props.action.busy()) return;
-            if (!(await giveUp(picked, validUntil))) return;
+        <CancelButton
+          busy={props.action.busy()}
+          inputs={[picked, validUntil]}
+          onCancel={() => {
             props.action.clear();
             props.close();
           }}
-        >
-          {m.cancel()}
-        </Button>
+        />
       </div>
     </form>
   );
@@ -214,17 +211,14 @@ const LibraryEntry = (props: { work: Work; file: FileInfo; onRemoved: (name: str
                 busyLabel={m.saving()}
                 busy={action.busy()}
               />
-              <Button
-                aria-disabled={action.busy() ? "true" : "false"}
-                onClick={async () => {
-                  if (action.busy()) return;
-                  if (!(await giveUp(day))) return;
+              <CancelButton
+                busy={action.busy()}
+                inputs={[day]}
+                onCancel={() => {
                   action.clear();
                   close();
                 }}
-              >
-                {m.cancel()}
-              </Button>
+              />
             </div>
           </form>
         )}

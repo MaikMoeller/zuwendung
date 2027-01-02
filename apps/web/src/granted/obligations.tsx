@@ -18,7 +18,7 @@ import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.
 import { type Close, Editable, NewEntry, noticeOf } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { kindLabels } from "./labels.ts";
@@ -112,14 +112,7 @@ const Otherwise = (props: { work: Work; obligation: Obligation; close: Close }) 
         <Button type="submit" aria-disabled={busyState(action)}>
           {m.obligation_fulfil_name({ name: props.obligation.title })}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(note))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[note]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

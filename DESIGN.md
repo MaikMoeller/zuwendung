@@ -92,6 +92,8 @@ steht mit Herkunft in `NOTICE`.
 - **Eingaben gehen nicht verloren:** Bei einem Konflikt lädt die Seite den neuen Stand, Getipptes bleibt stehen. Die
   Meldung verlinkt auf den aktuellen Eintrag in einem neuen Tab. Wer mit ungespeicherten Eingaben
   wegwill oder abbricht, wird gefragt.
+- **Laufendes Speichern:** Solange gespeichert wird, ist „Abbrechen“ gesperrt, denn die Änderung ist schon unterwegs.
+  Wechselt die Seite danach, sind auch die Felder so lange gesperrt.
 - **Reiter** sind Links mit eigener Adresse.
 - **Menü „…“** enthält nur seltene Aktionen. Freigabe, Warnungen und der nächste Schritt stehen nie darin.
 - **Löschen, Verwerfen, Entknüpfen und Zurücknehmen** fragen nach und nennen die Folge. Braucht es einen Grund,

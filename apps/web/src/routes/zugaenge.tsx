@@ -21,7 +21,7 @@ import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
 import { ErrorMessage, focus, holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { guardInputs } from "../frame/guard.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -204,17 +204,14 @@ const CreateAccess = (props: { state: State; close: () => void }) => {
           busyLabel={m.saving()}
           busy={props.state.action.busy()}
         />
-        <Button
-          aria-disabled={busyState(props.state.action)}
-          onClick={async () => {
-            if (props.state.action.busy()) return;
-            if (!(await giveUp({ dirty, discard: () => setDirty(false) }))) return;
+        <CancelButton
+          busy={props.state.action.busy()}
+          inputs={[{ dirty, discard: () => setDirty(false) }]}
+          onCancel={() => {
             props.state.clear();
             props.close();
           }}
-        >
-          {m.cancel()}
-        </Button>
+        />
       </div>
     </form>
   );

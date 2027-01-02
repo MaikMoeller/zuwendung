@@ -17,7 +17,7 @@ import { api } from "../api.ts";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel, eurosLabel, germanEuros } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -191,14 +191,11 @@ const PlanForm = (props: { form: ReturnType<typeof createPlanForm> }) => (
         <Button type="submit" aria-disabled={busyState(props.form.action)}>
           {m.cost_save()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(props.form.rows))) return;
-            props.form.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton
+          busy={props.form.action.busy()}
+          inputs={[props.form.rows]}
+          onCancel={() => props.form.close()}
+        />
       </div>
     </form>
   </>

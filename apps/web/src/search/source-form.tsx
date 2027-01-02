@@ -1,6 +1,5 @@
 import {
   actionsClass,
-  Button,
   formClass,
   hintClass,
   SaveButton,
@@ -10,12 +9,11 @@ import {
 import { createSignal, createUniqueId, For, Show, untrack } from "solid-js";
 import { manualOnly, rhythms } from "../../../../packages/foerderung/src/search.ts";
 import { FormState } from "../antrag/form-state.tsx";
-import { busyState } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Input, Select } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { ErrorMessage, holdFocus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { m } from "../paraglide/messages.js";
 import type { Source } from "./types.ts";
 import { rhythmLabels, sourceErrors } from "./words.ts";
@@ -176,16 +174,7 @@ export const SourceForm = (props: SourceProps) => {
           busyLabel={m.saving()}
           busy={action.busy()}
         />
-        <Button
-          aria-disabled={busyState(action)}
-          onClick={async () => {
-            if (action.busy()) return;
-            if (!(await giveUp(form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
     </form>
   );

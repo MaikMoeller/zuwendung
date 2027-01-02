@@ -4,7 +4,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Select } from "./fields.tsx";
@@ -119,14 +119,7 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
             <Button type="submit" aria-disabled={busyState(action)}>
               {m.priority_set()}
             </Button>
-            <Button
-              onClick={async () => {
-                if (!(await giveUp(form))) return;
-                close();
-              }}
-            >
-              {m.cancel()}
-            </Button>
+            <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => close()} />
           </div>
         </form>
       </Show>

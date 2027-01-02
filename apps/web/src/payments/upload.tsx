@@ -15,7 +15,7 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import type { Work } from "../deadlines/work.ts";
 import { holdFocus, rescueFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import {
@@ -179,17 +179,14 @@ const UploadForm = (props: {
           busyLabel={m.saving()}
           busy={props.upload.action.busy()}
         />
-        <Button
-          aria-disabled={busyState(props.upload.action)}
-          onClick={async () => {
-            if (props.upload.action.busy()) return;
-            if (!(await giveUp(picked))) return;
+        <CancelButton
+          busy={props.upload.action.busy()}
+          inputs={[picked]}
+          onCancel={() => {
             props.upload.clear();
             props.close();
           }}
-        >
-          {m.cancel()}
-        </Button>
+        />
       </div>
     </form>
   );

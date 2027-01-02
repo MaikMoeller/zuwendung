@@ -8,7 +8,7 @@ import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { Entry, entryActionsClass } from "./entry.tsx";
@@ -66,7 +66,7 @@ export const FieldEntry = (props: { work: Work; field: FieldState }) => {
     await action.send(`${path()}/freigabe`, "PUT", { released, version: props.field.version });
   };
   const cancel = async (close: () => void) => {
-    if (!(await giveUp(form))) return;
+    if (action.busy() || !(await giveUp(form))) return;
     action.setError("");
     close();
   };
@@ -103,7 +103,9 @@ export const FieldEntry = (props: { work: Work; field: FieldState }) => {
                   busyLabel={m.saving()}
                   busy={action.busy()}
                 />
-                <Button onClick={() => void cancel(close)}>{m.cancel()}</Button>
+                <Button aria-disabled={busyState(action)} onClick={() => void cancel(close)}>
+                  {m.cancel()}
+                </Button>
               </div>
             </form>
           )}

@@ -11,7 +11,7 @@ import { createTracked } from "../fit/tracked.ts";
 import type { Idea } from "../fit/types.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -178,17 +178,14 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
             <FormState focusId="idee-angaben" entries={form.states()} />
             <div class={actionsClass}>
               <SaveButton label={m.idea_save()} busyLabel={m.saving()} busy={action.busy()} />
-              <Button
-                aria-disabled={action.busy() ? "true" : "false"}
-                onClick={async () => {
-                  if (action.busy()) return;
-                  if (!(await giveUp(form))) return;
+              <CancelButton
+                busy={action.busy()}
+                inputs={[form]}
+                onCancel={() => {
                   clear();
                   close();
                 }}
-              >
-                {m.cancel()}
-              </Button>
+              />
             </div>
           </form>
         )}

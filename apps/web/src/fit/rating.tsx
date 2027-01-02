@@ -12,7 +12,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Select } from "./fields.tsx";
@@ -139,14 +139,7 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
         <Button type="submit" aria-disabled={busyState(action)}>
           {m.rating_save()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => close()} />
       </div>
       <Messages action={action} />
     </form>

@@ -3,7 +3,7 @@ import { Show } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type Close, Editable, noticeOf } from "./editing.tsx";
@@ -163,14 +163,7 @@ const KeyForm = (props: Props & { close: Close }) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {m.key_save()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

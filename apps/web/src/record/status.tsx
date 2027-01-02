@@ -5,7 +5,7 @@ import type { Work } from "../deadlines/work.ts";
 import { Area } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { type CaseStatus, type LeadStatus, type RecordSummary, writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
@@ -65,6 +65,8 @@ export const createStatusChange = (
       if (!result.ok) {
         setError(writeError(result.error));
         setConflict(result.status === 409);
+        // The page shows what is stored now, the typed reason stays.
+        if (result.status === 409) await work.reload();
         return;
       }
       const left = result.data.openObligations ?? [];
@@ -125,14 +127,11 @@ export const ReasonForm = (props: {
         >
           {props.label}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            props.change.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton
+          busy={props.change.busy()}
+          inputs={[form]}
+          onCancel={() => props.change.close()}
+        />
       </div>
     </form>
   );

@@ -12,7 +12,7 @@ import { createSignal, For, Show } from "solid-js";
 import { costKinds, costTotals } from "../../../../packages/foerderung/src/application.ts";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { focus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { eurosLabel, germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";

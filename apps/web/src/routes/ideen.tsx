@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import {
   actionsClass,
-  Button,
   formClass,
   hintClass,
   List,
@@ -17,7 +16,7 @@ import { api } from "../api.ts";
 import { get } from "../fit/load.ts";
 import type { Idea } from "../fit/types.ts";
 import { ErrorMessage } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { guardInputs } from "../frame/guard.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { writeError } from "../funding.ts";
@@ -58,6 +57,8 @@ const NewIdea = (props: { close: () => void }) => {
         name="title"
         required
         maxlength={200}
+        // The page changes after saving, what is typed now would be lost.
+        readonly={busy()}
         onInput={(event) => setDirty(event.currentTarget.value.trim() !== "")}
       />
       <ErrorMessage text={error()} />
@@ -68,16 +69,11 @@ const NewIdea = (props: { close: () => void }) => {
           busyLabel={m.saving()}
           busy={busy()}
         />
-        <Button
-          aria-disabled={busy() ? "true" : "false"}
-          onClick={async () => {
-            if (busy()) return;
-            if (!(await giveUp({ dirty, discard: () => setDirty(false) }))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton
+          busy={busy()}
+          inputs={[{ dirty, discard: () => setDirty(false) }]}
+          onCancel={() => props.close()}
+        />
       </div>
     </form>
   );

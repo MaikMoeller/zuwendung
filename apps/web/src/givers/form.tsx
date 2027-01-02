@@ -1,6 +1,5 @@
 import {
   actionsClass,
-  Button,
   factsClass,
   formClass,
   List,
@@ -14,7 +13,7 @@ import { Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { contactColumns, personColumns } from "./columns.ts";
@@ -157,16 +156,7 @@ export const GiverForm = (props: {
                 busyLabel={m.saving()}
                 busy={action.busy()}
               />
-              <Button
-                aria-disabled={action.busy() ? "true" : "false"}
-                onClick={async () => {
-                  if (action.busy()) return;
-                  if (!(await giveUp(form))) return;
-                  close();
-                }}
-              >
-                {m.cancel()}
-              </Button>
+              <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => close()} />
             </div>
           </form>
         )}

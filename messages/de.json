@@ -93,7 +93,7 @@
   "reject_hint": "Die Suche prüft dieses Programm danach nicht mehr. Du kannst die Ablehnung später zurücknehmen.",
   "restore_lead": "Ablehnung zurücknehmen",
   "discard": "Entwurf verwerfen",
-  "discard_hint": "Die Akte und ihre Fristen kannst du danach nur noch lesen. Erinnerungen dazu kommen nicht mehr. Du kannst den Entwurf später zurückholen.",
+  "discard_hint": "Eine Freigabe erlischt. Fristen und Aufgaben kannst du danach nur noch lesen und du bekommst dazu keine Erinnerungen mehr. Du kannst den Entwurf später zurückholen.",
   "restore_case": "Entwurf zurückholen",
   "approve_external": "Als bewilligt markieren",
   "reject_external": "Als abgelehnt markieren",

@@ -109,14 +109,28 @@ const CaseFields = (props: { record: Lead | Case | undefined }) => (
 const Cancel = (props: {
   group: "treffer" | "akten";
   creating: boolean;
+  /** A running save can no longer be stopped. */
+  busy: boolean;
   onCancel: (() => void) | undefined;
 }) => (
   <>
     <Show when={props.onCancel}>
-      <Button onClick={props.onCancel}>{m.cancel()}</Button>
+      <Button
+        aria-disabled={props.busy ? "true" : "false"}
+        onClick={() => props.busy || props.onCancel?.()}
+      >
+        {m.cancel()}
+      </Button>
     </Show>
     <Show when={props.creating}>
-      <Link class={buttonClass({ variant: "ghost" })} to={`/${props.group}`}>
+      <Link
+        class={buttonClass({ variant: "ghost" })}
+        to={`/${props.group}`}
+        aria-disabled={props.busy ? "true" : "false"}
+        onClick={(event) => {
+          if (props.busy) event.preventDefault();
+        }}
+      >
         {m.cancel()}
       </Link>
     </Show>
@@ -286,7 +300,7 @@ export const FundingForm = (props: {
             busy={busy()}
           />
         </Show>
-        <Cancel group={props.group} creating={!initial} onCancel={props.onCancel} />
+        <Cancel group={props.group} creating={!initial} busy={busy()} onCancel={props.onCancel} />
       </div>
     </form>
   );

@@ -23,7 +23,7 @@ import { api } from "../api.ts";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
@@ -166,17 +166,14 @@ const ReceiptForm = (props: {
           busyLabel={m.saving()}
           busy={props.action.busy()}
         />
-        <Button
-          aria-disabled={busyState(props.action)}
-          onClick={async () => {
-            if (props.action.busy()) return;
-            if (!(await giveUp(picked))) return;
+        <CancelButton
+          busy={props.action.busy()}
+          inputs={[picked]}
+          onCancel={() => {
             clear(props.action);
             props.close();
           }}
-        >
-          {m.cancel()}
-        </Button>
+        />
       </div>
     </form>
   );
@@ -258,17 +255,14 @@ const NoReceipt = (props: {
               busyLabel={m.saving()}
               busy={props.action.busy()}
             />
-            <Button
-              aria-disabled={props.action.busy() ? "true" : "false"}
-              onClick={async () => {
-                if (props.action.busy()) return;
-                if (!(await giveUp(reason))) return;
+            <CancelButton
+              busy={props.action.busy()}
+              inputs={[reason]}
+              onCancel={() => {
                 clear(props.action);
                 close();
               }}
-            >
-              {m.cancel()}
-            </Button>
+            />
           </div>
         </form>
       )}

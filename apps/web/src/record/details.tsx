@@ -3,7 +3,7 @@ import { Button } from "@zuwendung/ui";
 import { createSignal, flush, Show } from "solid-js";
 import type { Work } from "../deadlines/work.ts";
 import { focus, holdFocus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import type { Case, Lead } from "../funding.ts";
 import { FundingForm } from "../funding-form.tsx";
 import { m } from "../paraglide/messages.js";

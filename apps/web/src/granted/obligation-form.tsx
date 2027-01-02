@@ -14,7 +14,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { type Close, noticeOf } from "../fit/editing.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { kindLabels } from "./labels.ts";
@@ -172,14 +172,7 @@ export const ObligationForm = (props: Props) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {props.obligation ? m.obligation_save() : m.obligation_add()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

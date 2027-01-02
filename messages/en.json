@@ -93,7 +93,7 @@
   "reject_hint": "The search no longer checks this programme. You can undo the rejection later.",
   "restore_lead": "Undo rejection",
   "discard": "Discard draft",
-  "discard_hint": "After that you can only read the case and its deadlines. Reminders for it stop. You can bring the draft back later.",
+  "discard_hint": "An approval is revoked. After that you can only read deadlines and tasks and you get no more reminders for them. You can bring the draft back later.",
   "restore_case": "Restore draft",
   "approve_external": "Mark as approved",
   "reject_external": "Mark as rejected",

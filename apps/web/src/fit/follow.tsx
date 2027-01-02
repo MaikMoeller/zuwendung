@@ -16,7 +16,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
 import { ErrorMessage, focus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { statusLabel, writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Input, Select } from "./fields.tsx";
@@ -91,6 +91,7 @@ const createFollow = (props: Props) => {
     if (props.work.outdated()) return void setError(m.outdated_block());
     setBusy(true);
     setError("");
+    const before = document.activeElement as HTMLElement | null;
     const sent = form.values();
     const known = sent.deadlineState === "bekannt";
     const result = await api<{ akteId: string }, Refusal>(
@@ -112,6 +113,9 @@ const createFollow = (props: Props) => {
       await router.navigate({ to: "/akten/$id", params: { id: result.data.akteId } });
     } else await refuse(result);
     setBusy(false);
+    flush();
+    // The locked fields lost the focus.
+    if (document.activeElement === document.body) before?.focus();
   };
   const chooseIdea = (id: string) => {
     form.fields.ideaId.set(id);
@@ -205,42 +209,38 @@ export const FollowForm = (props: Props) => {
   return (
     <form class={formClass} onSubmit={follow.submit} aria-label={m.follow_title()}>
       <h3 class="font-semibold wrap-anywhere">{m.follow_title()}</h3>
-      <label class={labelClass}>
-        {m.follow_idea()}
-        <select
-          class={controlClass}
-          value={f.ideaId.value()}
-          onChange={(e) => follow.chooseIdea(e.currentTarget.value)}
-        >
-          <option value="">{m.case_without_idea()}</option>
-          <For each={follow.ideas()} keyed={(entry) => entry.id}>
-            {(entry) => <option value={entry().id}>{entry().title}</option>}
-          </For>
-        </select>
-      </label>
-      <Select
-        label={m.deadline()}
-        field={f.deadlineState}
-        options={deadlineStates.map((value) => [value, stateLabels[value]()] as const)}
-      />
-      <Show when={f.deadlineState.value() === "bekannt"}>
-        <Input label={m.deadline_date()} field={f.deadline} type="date" required />
-      </Show>
-      <Running follow={follow} />
-      <Exclusions follow={follow} />
+      {/* The page changes after saving, what is typed now would be lost. */}
+      <fieldset class="contents" disabled={follow.busy()}>
+        <label class={labelClass}>
+          {m.follow_idea()}
+          <select
+            class={controlClass}
+            value={f.ideaId.value()}
+            onChange={(e) => follow.chooseIdea(e.currentTarget.value)}
+          >
+            <option value="">{m.case_without_idea()}</option>
+            <For each={follow.ideas()} keyed={(entry) => entry.id}>
+              {(entry) => <option value={entry().id}>{entry().title}</option>}
+            </For>
+          </select>
+        </label>
+        <Select
+          label={m.deadline()}
+          field={f.deadlineState}
+          options={deadlineStates.map((value) => [value, stateLabels[value]()] as const)}
+        />
+        <Show when={f.deadlineState.value() === "bekannt"}>
+          <Input label={m.deadline_date()} field={f.deadline} type="date" required />
+        </Show>
+        <Running follow={follow} />
+        <Exclusions follow={follow} />
+      </fieldset>
       <FormState focusId={props.focusId} entries={follow.form.states()} />
       <div class={actionsClass}>
         <Button type="submit" variant="primary" aria-disabled={follow.busy() ? "true" : "false"}>
           {m.follow()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(follow.form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={follow.busy()} inputs={[follow.form]} onCancel={() => props.close()} />
       </div>
       <ErrorMessage text={follow.error()} />
     </form>

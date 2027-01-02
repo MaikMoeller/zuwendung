@@ -4,7 +4,7 @@ import { createField } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { type Close, Editable, noticeOf } from "../fit/editing.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { m } from "../paraglide/messages.js";
 import { PersonSelect, personLabel, personName } from "./people.tsx";
 import type { CaseData } from "./types.ts";
@@ -69,14 +69,7 @@ const AssigneeForm = (props: Props & { close: Close }) => {
         >
           {m.assignee_save()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(person))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[person]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

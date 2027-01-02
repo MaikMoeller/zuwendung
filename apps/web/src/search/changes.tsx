@@ -14,7 +14,7 @@ import { type Close, Editable } from "../fit/editing.tsx";
 import { Area, ExternalLink } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel, statusLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { ChangeValues } from "./change-values.tsx";
@@ -96,14 +96,7 @@ const Reject = (props: ReviewProps & { close: Close }) => {
         >
           {m.search_discard()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={props.action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
     </form>
   );

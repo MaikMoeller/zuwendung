@@ -4,7 +4,7 @@ import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { type Close, noticeOf } from "../fit/editing.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { PersonSelect, personLabel } from "./people.tsx";
@@ -173,14 +173,7 @@ export const EntryForm = (props: Props) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {props.entry ? m.entry_save() : m.entry_add()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form, kind))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form, kind]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

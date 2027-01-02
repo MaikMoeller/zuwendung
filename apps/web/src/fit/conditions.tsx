@@ -6,7 +6,7 @@ import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { m } from "../paraglide/messages.js";
 import { conditionRank } from "./counts.ts";
 import { type Close, Editable, noticeOf } from "./editing.tsx";
@@ -70,14 +70,7 @@ export const ConditionForm = (props: Props) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {props.condition ? m.condition_save() : m.condition_add()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>

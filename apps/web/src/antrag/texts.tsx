@@ -11,7 +11,7 @@ import {
 import { createSignal, For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, type Change, createChange } from "./action.ts";

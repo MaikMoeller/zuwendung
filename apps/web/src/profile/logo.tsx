@@ -6,7 +6,7 @@ import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import { logoAddress, logoVersion } from "../frame/logo.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
@@ -39,7 +39,7 @@ export const LogoEntry = (props: { work: Work }) => {
     if (!next || next === file) close();
   };
   const cancel = async (close: () => void) => {
-    if (!(await giveUp({ dirty, discard }))) return;
+    if (upload.busy() || !(await giveUp({ dirty, discard }))) return;
     upload.setError("");
     close();
   };
@@ -92,7 +92,9 @@ export const LogoEntry = (props: { work: Work }) => {
               />
               <div class={actionsClass}>
                 <SaveButton label={m.logo_add()} busyLabel={m.saving()} busy={upload.busy()} />
-                <Button onClick={() => void cancel(close)}>{m.cancel()}</Button>
+                <Button aria-disabled={busyState(upload)} onClick={() => void cancel(close)}>
+                  {m.cancel()}
+                </Button>
               </div>
             </form>
           )}

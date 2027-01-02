@@ -19,7 +19,7 @@ import { busyState, Messages, Section, sizeLabel } from "../antrag/parts.tsx";
 import { type Close, Editable, NewEntry, noticeOf } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel, eurosLabel, germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { noticeBody, sameAmount } from "./model.ts";
@@ -162,14 +162,7 @@ const NoticeForm = (props: { work: Work; notice: Notice; close: Close }) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {m.notice_save()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (!(await giveUp(form))) return;
-            props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton busy={action.busy()} inputs={[form]} onCancel={() => props.close()} />
       </div>
       <Messages action={action} />
     </form>
@@ -216,13 +209,11 @@ const UploadForm = (props: { work: Work; notice: Notice; close: Close }) => {
         <Button type="submit" aria-disabled={busyState(action)}>
           {m.file_upload()}
         </Button>
-        <Button
-          onClick={async () => {
-            if (await giveUp({ dirty, discard })) props.close();
-          }}
-        >
-          {m.cancel()}
-        </Button>
+        <CancelButton
+          busy={action.busy()}
+          inputs={[{ dirty, discard }]}
+          onCancel={() => props.close()}
+        />
       </div>
       <Messages action={action} />
     </form>

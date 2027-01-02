@@ -8,7 +8,7 @@ import {
   typedTextClass,
 } from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, type Change, createChange } from "./action.ts";

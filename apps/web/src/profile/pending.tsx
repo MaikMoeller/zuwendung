@@ -9,13 +9,13 @@ import {
 import { Check, Pencil, Plus } from "lucide";
 import { Show, untrack } from "solid-js";
 import { FormState } from "../antrag/form-state.tsx";
-import { Messages } from "../antrag/parts.tsx";
+import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { giveUp } from "../frame/give-up.ts";
+import { giveUp } from "../frame/give-up.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -63,7 +63,7 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
     if (done) focus("profil-satzungszwecke");
   };
   const cancel = async (input: Parameters<typeof giveUp>[0], close: () => void) => {
-    if (!(await giveUp(input))) return;
+    if (action.busy() || !(await giveUp(input))) return;
     action.setError("");
     close();
   };
@@ -92,7 +92,9 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
               <FormState focusId="satzung-beschlossen" entries={form.states()} />
               <div class={actionsClass}>
                 <SaveButton label={m.pending_save()} busyLabel={m.saving()} busy={action.busy()} />
-                <Button onClick={() => void cancel(form, close)}>{m.cancel()}</Button>
+                <Button aria-disabled={busyState(action)} onClick={() => void cancel(form, close)}>
+                  {m.cancel()}
+                </Button>
               </div>
             </form>
           )}
@@ -108,7 +110,9 @@ export const PendingPurposes = (props: { work: Work; profile: Profile }) => {
                     busyLabel={m.saving()}
                     busy={action.busy()}
                   />
-                  <Button onClick={() => void cancel(day, close)}>{m.cancel()}</Button>
+                  <Button aria-disabled={busyState(action)} onClick={() => void cancel(day, close)}>
+                    {m.cancel()}
+                  </Button>
                 </div>
               </form>
             )}
