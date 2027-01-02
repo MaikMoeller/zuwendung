@@ -53,7 +53,8 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
     <Section id="zeitraum" title={m.report_period()}>
       <p class={hintClass}>{m.report_period_hint()}</p>
       <form class={formClass} onSubmit={save}>
-        <div class={fieldGridClass}>
+        {/* Aligned at the top, because only one of the two can carry the error below it. */}
+        <div class={`${fieldGridClass} *:self-start`}>
           <label class={labelClass}>
             {m.period_from()}
             <input

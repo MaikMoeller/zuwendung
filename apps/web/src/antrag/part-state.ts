@@ -29,8 +29,9 @@ export const countOpen = (part: string, hrefs: readonly string[]) =>
 
 /**
  * The part that is open. Without one in the address, large screens show the release, because it reads
- * what is stored and opens no form. Phones show none, there the list of parts is a view of its own. `kept` was the only part before the others
- * came back, for example after an unclear delivery was settled, and stays in view with its message.
+ * what is stored and opens no form. Phones show none, there the list of parts is a view of its own.
+ * `kept` was the only part before the others came back, for example after an unclear delivery was
+ * settled, and stays in view with its message.
  */
 export const shownPart = (
   keys: readonly string[],

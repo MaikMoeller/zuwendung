@@ -180,10 +180,17 @@ const CreateAccess = (props: { state: State; close: () => void }) => {
         id="access-name"
         type="text"
         name="name"
+        // The form closes after saving, what is typed now would be lost.
+        readonly={props.state.action.busy()}
         required
         maxlength={120}
       />
-      <SelectField label={m.access_right()} name="right" aria-describedby="access-rights">
+      <SelectField
+        label={m.access_right()}
+        name="right"
+        aria-describedby="access-rights"
+        disabled={props.state.action.busy()}
+      >
         <option value="suche">{m.access_search()}</option>
         <option value="schreiben">{m.access_write()}</option>
       </SelectField>

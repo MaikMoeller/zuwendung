@@ -103,6 +103,18 @@ test("fields are locked when the page changes after saving", async ({ page }) =>
   await expectNoWayBack(page);
   idea.release();
   await expect(heading(page)).toHaveText("Sommerfreizeit");
+
+  await page.goto("/zugaenge");
+  await button(page, "Zugang anlegen").first().click();
+  const name = page.getByLabel("Name des Zugangs");
+  await name.fill("Werkstattrechner");
+  const access = await hold(page, "**/api/zugaenge");
+  await page.locator("form button[type=submit]").click();
+  await access.arrived;
+  await expect(name).not.toBeEditable();
+  await expectNoWayBack(page);
+  access.release();
+  await expect(page.getByText("Werkstattrechner").first()).toBeVisible();
 });
 
 test("a failed follow unlocks the fields and keeps the focus", async ({ page }) => {
