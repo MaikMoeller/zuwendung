@@ -13,6 +13,7 @@ import {
   respond,
 } from "../dispatch/routes.ts";
 import { version } from "../funding-input.ts";
+import { maxLogoBytes } from "../logo/svg.ts";
 import { documents, draftService, readDraft } from "./draft.ts";
 import { inspectFile } from "./file.ts";
 import * as input from "./input.ts";
@@ -39,6 +40,8 @@ export const applicationBodyLimit = (method: string, path: string) => {
   if (long && ["POST", "PUT"].includes(method)) return long.size;
   if (method === "POST" && /^\/api\/zahlungen\/import(?:\/vorschau)?\/?$/.test(path))
     return maxCsvBytes * 2 + 256 * 1024;
+  // Some room for the form around the file, whose own size is checked before it is read.
+  if (method === "PUT" && /^\/api\/profil\/logo\/?$/.test(path)) return maxLogoBytes + 4096;
   if (method === "POST" && /^\/api\/zahlungen\/belege\/?$/.test(path)) return maxReceiptUploadBody;
   if (method === "PUT" && /^\/api\/akten\/[^/]+\/kostenplan\/?$/.test(path)) return 256 * 1024;
   if (

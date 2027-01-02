@@ -1,3 +1,5 @@
+import { Button, List, PageHead, StateMessage, typedTextClass } from "@zuwendung/ui";
+import { Search } from "lucide";
 import { For, Show } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
@@ -36,9 +38,9 @@ const RunStatus = (props: { data: Data; work: Work }) => {
       <Show when={props.data.paused}>
         <p>{m.search_paused()}</p>
       </Show>
-      <button type="button" aria-disabled={busyState(action)} onClick={toggle}>
+      <Button aria-disabled={busyState(action)} onClick={toggle}>
         {props.data.paused ? m.search_resume() : m.search_pause()}
-      </button>
+      </Button>
       <Messages action={action} />
     </Section>
   );
@@ -69,7 +71,7 @@ const RunDetails = (props: { run: Run }) => {
         </ul>
       </Show>
       <Show when={props.run.remark}>
-        <p class="record-text">{props.run.remark}</p>
+        <p class={typedTextClass}>{props.run.remark}</p>
       </Show>
     </>
   );
@@ -79,30 +81,33 @@ export const SearchPage = (props: { loaded: Data }) => {
   const { work, data } = createPage(() => props.loaded, loadSearch);
   return (
     <>
-      <h1 id="search-heading" tabindex={-1}>
-        {m.search_title()}
-      </h1>
+      <PageHead title={m.search_title()} id="search-heading" />
       <OutdatedNotice app={work} focusId="search-heading" />
       <LeftInputs app={work} focusId="search-heading" />
       <RunStatus data={data()} work={work} />
       <Changes changes={data().changes} />
       <Sources work={work} sources={data().sources} givers={data().givers} />
       <Section id="search-runs" title={m.search_recent_runs()}>
-        <Show when={data().runs.length} fallback={<p>{m.search_no_runs()}</p>}>
-          <ol class="history-list">
+        <Show
+          when={data().runs.length}
+          fallback={
+            <StateMessage icon={Search} title={m.search_no_runs()} text={m.search_run_next()} />
+          }
+        >
+          <List>
             <For each={data().runs} keyed={(run) => run.id}>
               {(run) => (
-                <li>
+                <li class="grid gap-2 px-4 py-3 text-sm wrap-anywhere">
                   <RunDetails run={run()} />
                 </li>
               )}
             </For>
-          </ol>
+          </List>
         </Show>
       </Section>
       <Section id="search-attribution" title={m.search_attribution()}>
         <p>{m.search_credit()}</p>
-        <p>
+        <p class="[&_a]:inline-flex [&_a]:min-h-tap [&_a]:min-w-tap [&_a]:items-center">
           <ExternalLink url="https://www.foerderdatenbank.de/" />
         </p>
       </Section>

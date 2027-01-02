@@ -1,8 +1,19 @@
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
 import { For, Show, untrack } from "solid-js";
+import { giveUp } from "../frame/give-up.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
-import { type App, createChange } from "./action.ts";
+import { type App, type Change, createChange } from "./action.ts";
 import { createField, sameTrimmed } from "./field.ts";
-import { FormState } from "./form-state.tsx";
+import { FormActions, FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft } from "./types.ts";
 
@@ -31,15 +42,16 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
     if (await action.change(path, "PUT", body, form)) props.app.focus(headingId());
   };
   return (
-    <li class="entry">
-      <h3 id={headingId()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
+      <h3 id={headingId()} tabindex={-1} class={typedTextClass}>
         {props.question.question}
       </h3>
-      <p class="hint">{statusLabel[props.question.status]()}</p>
-      <form onSubmit={resolve} aria-labelledby={headingId()}>
-        <label>
+      <p class={hintClass}>{statusLabel[props.question.status]()}</p>
+      <form class={formClass} onSubmit={resolve} aria-labelledby={headingId()}>
+        <label class={labelClass}>
           {m.question_answer()}
           <textarea
+            class={controlClass}
             rows={2}
             required
             maxlength={1000}
@@ -53,13 +65,13 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
             { label: m.question_answer(), field: answer, stored: () => props.question.answer },
           ]}
         />
-        <div class="record-actions">
-          <button type="submit" value="beantwortet" aria-disabled={busyState(action)}>
+        <div class={actionsClass}>
+          <Button type="submit" value="beantwortet" aria-disabled={busyState(action)}>
             {m.question_answer_save()}
-          </button>
-          <button type="submit" value="nicht_noetig" aria-disabled={busyState(action)}>
+          </Button>
+          <Button type="submit" value="nicht_noetig" aria-disabled={busyState(action)}>
             {m.question_waive()}
-          </button>
+          </Button>
         </div>
         <Messages action={action} />
       </form>
@@ -67,51 +79,60 @@ const QuestionEntry = (props: { app: App; question: Question }) => {
   );
 };
 
-export const QuestionsSection = (props: { app: App; draft: Pick<Draft, "questions"> }) => {
-  const action = createChange(props.app);
+const NewQuestion = (props: { app: App; action: Change; close: () => void }) => {
   const question = props.app.inputs.track(
     m.question_new(),
     createField(() => "", sameTrimmed),
   );
-  const ask = async (event: SubmitEvent) => {
+  const add = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = question.value();
-    await action.change(
-      "/fragen",
-      "POST",
-      { question: sent },
-      { settle: () => question.settle(sent) },
-    );
+    const settle = () => question.settle(sent);
+    const added = await props.action.change("/fragen", "POST", { question: sent }, { settle });
+    // What was typed while saving stays in the form.
+    if (added && !question.dirty()) props.close();
   };
+  const cancel = async () => {
+    if (!(await giveUp(question))) return;
+    props.close();
+  };
+  return (
+    <form class={formClass} onSubmit={add}>
+      <label class={labelClass}>
+        {m.question_new()}
+        <textarea
+          class={controlClass}
+          rows={2}
+          required
+          maxlength={1000}
+          value={question.value()}
+          onInput={(event) => question.set(event.currentTarget.value)}
+        />
+      </label>
+      <FormState
+        focusId="fragen"
+        entries={[{ label: m.question_new(), field: question, stored: () => "" }]}
+      />
+      <FormActions label={m.question_add()} action={props.action} cancel={cancel} />
+    </form>
+  );
+};
+
+export const QuestionsSection = (props: { app: App; draft: Pick<Draft, "questions"> }) => {
+  const adding = createChange(props.app);
   return (
     <Section id="fragen" title={m.questions_title()}>
       <Show when={props.draft.questions.length} fallback={<p>{m.questions_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={props.draft.questions} keyed={(entry) => entry.id}>
             {(entry) => <QuestionEntry app={props.app} question={entry()} />}
           </For>
         </ul>
       </Show>
-      <form onSubmit={ask}>
-        <label>
-          {m.question_new()}
-          <textarea
-            rows={2}
-            required
-            maxlength={1000}
-            value={question.value()}
-            onInput={(event) => question.set(event.currentTarget.value)}
-          />
-        </label>
-        <FormState
-          focusId="fragen"
-          entries={[{ label: m.question_new(), field: question, stored: () => "" }]}
-        />
-        <button type="submit" aria-disabled={busyState(action)}>
-          {m.question_add()}
-        </button>
-        <Messages action={action} />
-      </form>
+      <OpenForm id="question-add" label={m.question_new()}>
+        {(close) => <NewQuestion app={props.app} action={adding} close={close} />}
+      </OpenForm>
+      <Messages action={adding} />
     </Section>
   );
 };

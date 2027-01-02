@@ -5,6 +5,9 @@
       "path": "packages/foerderung"
     },
     {
+      "path": "packages/ui"
+    },
+    {
       "path": "apps/server"
     },
     {

@@ -112,6 +112,25 @@ it("keeps only what is typed after saving started", () => {
   expect(field.typed()).toBeNull();
 });
 
+it("lets a release go ahead while the reference of the submission is typed", () => {
+  const { field, type } = setUp("");
+  const text = setUp("A");
+  const inputs = createRoot(() => createInputs());
+  createRoot(() => {
+    inputs.trackAside("Reference", field);
+    inputs.track("Text", text.field);
+  });
+  type("ABC-42");
+  flush();
+  expect([inputs.unsaved(), inputs.blocking(), inputs.blockingLabels()]).toEqual([true, false, []]);
+  text.type("B");
+  flush();
+  expect([inputs.blocking(), inputs.blockingLabels()]).toEqual([true, ["Text"]]);
+  inputs.discardBlocking();
+  flush();
+  expect([field.value(), text.field.value()]).toEqual(["ABC-42", "A"]);
+});
+
 it("rescues only input that was unsaved when its field went away", () => {
   const { field, type, store } = setUp("A");
   const other = setUp("A");

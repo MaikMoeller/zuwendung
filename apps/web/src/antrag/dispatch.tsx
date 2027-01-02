@@ -1,6 +1,8 @@
+import { actionsClass, Button, errorClass, hintClass, typedTextClass } from "@zuwendung/ui";
 import { createSignal, Show, untrack } from "solid-js";
 import { api } from "../api.ts";
 import { ErrorMessage } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, applicationError, blocked, blockedText, createAction } from "./action.ts";
@@ -18,19 +20,19 @@ const Sent = (props: { submission: Submission; recipient: string }) => (
         })}
       </strong>
     </p>
-    <p class="record-text">
+    <p class={typedTextClass}>
       {m.recipient()}: {props.recipient}
     </p>
     <Show when={props.submission.messageId}>
-      <p class="record-text hint">
+      <p class={`${hintClass} ${typedTextClass}`}>
         {m.message_id()}: {props.submission.messageId}
       </p>
     </Show>
     <Show when={props.submission.copyStatus === "failed"}>
-      <p class="error">{m.copy_failed()}</p>
+      <p class={errorClass}>{m.copy_failed()}</p>
     </Show>
     <Show when={props.submission.copyStatus === "pending"}>
-      <p class="hint">{m.copy_pending()}</p>
+      <p class={hintClass}>{m.copy_pending()}</p>
     </Show>
   </>
 );
@@ -107,15 +109,16 @@ export const DispatchSection = (props: {
   };
   const sendable = () =>
     props.open && props.draft.mailEnabled && (!status() || status() === "failed");
-  const send = () => {
+  const send = async () => {
     if (blocked(props.app)) return say(blockedText(props.app));
     const packet = props.packet;
     const mail = packet?.way?.kind === "email" ? packet.way : undefined;
     if (!packet || !mail) return say(m.approval_required_error());
     if (
-      !window.confirm(
+      !(await ask(
         props.app.words.sendConfirm({ recipient: mail.recipient, subject: mail.subject }),
-      )
+        m.send_action(),
+      ))
     )
       return;
     void post(
@@ -124,16 +127,21 @@ export const DispatchSection = (props: {
       { text: props.app.words.sending(), bad: false },
     );
   };
-  const resolve = (arrived: boolean) => {
+  const resolve = async (arrived: boolean) => {
     const attempt = submission();
     if (!attempt) return;
-    if (!window.confirm(arrived ? props.app.words.arrivedConfirm() : m.not_arrived_confirm()))
+    if (
+      !(await ask(
+        arrived ? props.app.words.arrivedConfirm() : m.not_arrived_confirm(),
+        m.confirm_action(),
+      ))
+    )
       return;
     void post("/versand/klaerung", { attemptId: attempt.id, arrived }, null);
   };
   return (
     <Section id="versand" title={m.dispatch_title()}>
-      <p role="status" class={known()?.bad ? "error" : undefined}>
+      <p role="status" class={known()?.bad ? errorClass : undefined}>
         {known()?.text ?? ""}
       </p>
       <Show when={!props.draft.mailEnabled && status() !== "sent"}>
@@ -143,37 +151,35 @@ export const DispatchSection = (props: {
         {(sent) => <Sent submission={sent()} recipient={way()?.recipient ?? ""} />}
       </Show>
       <Show when={status() === "sending"}>
-        <button type="button" onClick={() => void props.app.reload()}>
-          {m.reload_state()}
-        </button>
+        <Button onClick={() => void props.app.reload()}>{m.reload_state()}</Button>
       </Show>
       <Show when={status() === "uncertain"}>
-        <div class="record-actions">
-          <button type="button" aria-disabled={busyState(action)} onClick={() => resolve(true)}>
+        <div class={actionsClass}>
+          <Button aria-disabled={busyState(action)} onClick={() => resolve(true)}>
             {m.arrived()}
-          </button>
-          <button type="button" aria-disabled={busyState(action)} onClick={() => resolve(false)}>
+          </Button>
+          <Button aria-disabled={busyState(action)} onClick={() => resolve(false)}>
             {m.not_arrived()}
-          </button>
+          </Button>
         </div>
       </Show>
       <Show when={sendable()}>
         <Show when={!props.draft.approval}>
           <p>{props.app.words.sendNeedsApproval()}</p>
         </Show>
-        <Show when={props.draft.approval && props.app.inputs.unsaved()}>
+        <Show when={props.draft.approval && props.app.inputs.blocking()}>
           <p>{m.unsaved_block()}</p>
         </Show>
-        <button
+        <Button
           type="button"
-          class="primary"
+          variant={props.draft.approval ? "primary" : "outline"}
           aria-disabled={
             action.busy() || blocked(props.app) || !props.draft.approval ? "true" : "false"
           }
           onClick={send}
         >
           {props.app.words.send()}
-        </button>
+        </Button>
       </Show>
       <ErrorMessage text={error()} />
     </Section>

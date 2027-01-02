@@ -1,12 +1,24 @@
-import { For, Show } from "solid-js";
+import {
+  Button,
+  controlClass,
+  fieldGridClass,
+  formClass,
+  hintClass,
+  labelClass,
+  SaveButton,
+  TextField,
+} from "@zuwendung/ui";
+import { createSignal, For, Show } from "solid-js";
 import { costKinds, costTotals } from "../../../../packages/foerderung/src/application.ts";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { eurosLabel, germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { type App, createChange } from "./action.ts";
+import { type App, type Change, createChange } from "./action.ts";
 import { createField } from "./field.ts";
-import { FormState } from "./form-state.tsx";
+import { FormActions, FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Draft, Totals } from "./types.ts";
 
@@ -30,27 +42,31 @@ export const TotalsText = (props: { totals: Totals }) => (
   </p>
 );
 
-const CostRow = (props: {
+const amountId = (key: string) => `cost-amount-${key}`;
+
+const CostFields = (props: {
+  id: string;
   row: Row;
-  number: number;
+  /** The amount that was rejected. The error goes as soon as the field says something else. */
+  wrong: string | undefined;
   edit: (changes: Partial<Row>) => void;
-  remove: () => void;
 }) => (
-  <fieldset class="field-grid">
-    <legend>{m.cost_position({ number: props.number })}</legend>
-    <label>
+  <>
+    <label class={labelClass}>
       {m.cost_kind()}
       <select
-        id={`cost-${props.row.key}`}
+        class={controlClass}
+        id={`cost-${props.id}`}
         value={props.row.kind}
         onChange={(event) => props.edit({ kind: event.currentTarget.value as Kind })}
       >
         <For each={costKinds}>{(kind) => <option value={kind}>{costLabel[kind]()}</option>}</For>
       </select>
     </label>
-    <label>
+    <label class={labelClass}>
       {m.cost_label()}
       <input
+        class={controlClass}
         type="text"
         required
         maxlength={200}
@@ -58,19 +74,30 @@ const CostRow = (props: {
         onInput={(event) => props.edit({ label: event.currentTarget.value })}
       />
     </label>
-    <label>
-      {m.cost_amount()}
-      <input
-        type="text"
-        required
-        inputmode="decimal"
-        value={props.row.amount}
-        onInput={(event) => props.edit({ amount: event.currentTarget.value })}
-      />
-    </label>
-    <button type="button" onClick={props.remove}>
-      {m.cost_remove({ number: props.number })}
-    </button>
+    <TextField
+      label={m.cost_amount()}
+      id={amountId(props.id)}
+      error={props.wrong === props.row.amount ? m.cost_amount_error() : undefined}
+      type="text"
+      required
+      inputmode="decimal"
+      value={props.row.amount}
+      onInput={(event) => props.edit({ amount: event.currentTarget.value })}
+    />
+  </>
+);
+
+const CostRow = (props: {
+  row: Row;
+  number: number;
+  wrong: string | undefined;
+  edit: (changes: Partial<Row>) => void;
+  remove: () => void;
+}) => (
+  <fieldset class={fieldGridClass}>
+    <legend class="font-semibold text-sm">{m.cost_position({ number: props.number })}</legend>
+    <CostFields id={props.row.key} row={props.row} wrong={props.wrong} edit={props.edit} />
+    <Button onClick={props.remove}>{m.cost_remove({ number: props.number })}</Button>
   </fieldset>
 );
 
@@ -93,6 +120,51 @@ const rowsText = (rows: Row[]) => rows.map(rowText).join("\n");
 const sameRows = (first: Row[], second: Row[]) =>
   JSON.stringify(first.map(rowText)) === JSON.stringify(second.map(rowText));
 
+const emptyRow: Row = { key: "new", kind: "ausgabe", label: "", amount: "" };
+
+/** Adds one position and saves the plan with it. */
+const NewCost = (props: {
+  app: App;
+  action: Change;
+  wrong: string | undefined;
+  save: (added: Row, settle: () => void) => Promise<boolean>;
+  close: () => void;
+}) => {
+  const row = props.app.inputs.track(
+    m.cost_new(),
+    createField(
+      () => emptyRow,
+      (first, second) => sameRows([first], [second]),
+      rowText,
+    ),
+  );
+  const add = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const sent = row.value();
+    const added = await props.save(sent, () => row.settle(sent));
+    // What was typed while saving stays in the form.
+    if (added && !row.dirty()) props.close();
+  };
+  const cancel = async () => {
+    if (!(await giveUp(row))) return;
+    props.close();
+  };
+  return (
+    <form class={formClass} onSubmit={add}>
+      <fieldset class={fieldGridClass}>
+        <legend class="font-semibold text-sm">{m.cost_new()}</legend>
+        <CostFields
+          id="new"
+          row={row.value()}
+          wrong={props.wrong}
+          edit={(changes) => row.set({ ...row.value(), ...changes })}
+        />
+      </fieldset>
+      <FormActions label={m.cost_add()} action={props.action} cancel={cancel} />
+    </form>
+  );
+};
+
 export const CostSection = (props: { app: App; draft: Draft }) => {
   const action = createChange(props.app);
   const stored = (): Row[] =>
@@ -103,32 +175,44 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
       amount: germanEuros(item.cents),
     }));
   const rows = props.app.inputs.track(m.cost_title(), createField(stored, sameRows, rowsText));
-  const state = { added: 0 };
-  const add = () => {
-    const key = `new-${++state.added}`;
-    rows.set([...rows.value(), { key, kind: "ausgabe", label: "", amount: "" }]);
-    focus(`cost-${key}`);
-  };
+  const [wrong, setWrong] = createSignal<Record<string, string>>({});
   const edit = (key: string, changes: Partial<Row>) =>
     rows.set(rows.value().map((row) => (row.key === key ? { ...row, ...changes } : row)));
   const remove = (key: string) => {
     rows.set(rows.value().filter((row) => row.key !== key));
-    focus("cost-add");
+    focus(document.getElementById("cost-add") ? "cost-add" : "kostenplan");
   };
-  const save = async (event: SubmitEvent) => {
-    event.preventDefault();
+  const save = async (added: Row[] = [], settle?: () => void) => {
     const sent = rows.value();
-    const items = parse(sent);
+    const all = [...sent, ...added];
+    const rejected = all.filter(({ amount }) => euroToCents(amount) === null);
+    setWrong(Object.fromEntries(rejected.map(({ key, amount }) => [key, amount])));
+    if (rejected[0]) {
+      action.setNotice("");
+      action.setError("");
+      focus(amountId(rejected[0].key));
+      return false;
+    }
+    const items = parse(all);
     if (!items) {
       action.setNotice("");
-      return void action.setError(m.cost_error());
+      action.setError(m.cost_error());
+      return false;
     }
-    await action.change(
+    const settleAll = () => {
+      rows.settle(sent);
+      settle?.();
+    };
+    return action.change(
       "/kostenplan",
       "PUT",
       { items },
-      { conflict: rows.conflict, settle: () => rows.settle(sent) },
+      { conflict: rows.conflict, settle: settleAll },
     );
+  };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    void save();
   };
   const totals = () => {
     const items = parse(rows.value());
@@ -136,13 +220,14 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
   };
   return (
     <Section id="kostenplan" title={m.cost_title()}>
-      <p class="hint">{m.cost_hint()}</p>
-      <form onSubmit={save}>
+      <p class={hintClass}>{m.cost_hint()}</p>
+      <form class={formClass} onSubmit={submit}>
         <For each={rows.value()} keyed={(row) => row.key}>
           {(row, index) => (
             <CostRow
               row={row()}
               number={index() + 1}
+              wrong={wrong()[row().key]}
               edit={(changes) => edit(row().key, changes)}
               remove={() => remove(row().key)}
             />
@@ -161,21 +246,31 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
             },
           ]}
         />
-        <div class="record-actions">
-          <button type="button" id="cost-add" onClick={add}>
-            {m.cost_add()}
-          </button>
-          <button type="submit" aria-disabled={busyState(action)}>
-            {m.cost_save()}
-          </button>
-        </div>
+        <Show when={rows.value().length || rows.dirty()}>
+          <SaveButton
+            variant="outline"
+            label={m.cost_save()}
+            busyLabel={m.saving()}
+            busy={action.busy()}
+          />
+        </Show>
       </form>
+      <OpenForm id="cost-add" label={m.cost_add()}>
+        {(close) => (
+          <NewCost
+            app={props.app}
+            action={action}
+            wrong={wrong()[emptyRow.key]}
+            save={(added, settle) => save([added], settle)}
+            close={close}
+          />
+        )}
+      </OpenForm>
       <Show when={props.draft.cost.waived || !props.draft.cost.items.length}>
         <Show when={props.draft.cost.waived}>
           <p>{m.cost_waived()}</p>
         </Show>
-        <button
-          type="button"
+        <Button
           aria-disabled={busyState(action)}
           onClick={() =>
             void action.change("/kostenplan/bestaetigung", "PUT", {
@@ -184,7 +279,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
           }
         >
           {props.draft.cost.waived ? m.cost_waive_undo() : m.cost_waive()}
-        </button>
+        </Button>
       </Show>
       <Messages action={action} />
     </Section>

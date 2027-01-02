@@ -1,3 +1,4 @@
+import { factsClass, hintClass, linkClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { portalAddress } from "../../../../packages/foerderung/src/application.ts";
 import { dateLabel, eurosLabel } from "../funding.ts";
@@ -8,7 +9,12 @@ import type { Preview } from "./types.ts";
 
 export const PortalLink = (props: { url: string }) => (
   <Show when={portalAddress(props.url)} fallback={props.url}>
-    <a href={props.url} target="_blank" rel="noopener noreferrer">
+    <a
+      class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
+      href={props.url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {props.url}
     </a>
   </Show>
@@ -69,8 +75,8 @@ export const CoverText = (props: { view: Sending }) => (
   <Show when={emailOf(props.view)}>
     {(mail) => (
       <>
-        <h3>{m.cover_title()}</h3>
-        <p class="record-text">{mail().body}</p>
+        <h3 class="font-semibold wrap-anywhere">{m.cover_title()}</h3>
+        <p class={typedTextClass}>{mail().body || m.unknown()}</p>
       </>
     )}
   </Show>
@@ -79,13 +85,13 @@ export const CoverText = (props: { view: Sending }) => (
 export const TextList = (props: { texts: Preview["texts"] }) => (
   <For each={props.texts} keyed={(text) => text.id}>
     {(text) => (
-      <div class="entry">
-        <h4>{text().heading}</h4>
+      <div class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
+        <h4 class="font-semibold wrap-anywhere">{text().heading}</h4>
         <Show when={text().instruction}>
-          <p class="hint record-text">{text().instruction}</p>
+          <p class={`${hintClass} ${typedTextClass}`}>{text().instruction}</p>
         </Show>
-        <p class="record-text">{text().text}</p>
-        <p class="hint">{m.characters({ count: text().characters })}</p>
+        <p class={typedTextClass}>{text().text}</p>
+        <p class={hintClass}>{m.characters({ count: text().characters })}</p>
       </div>
     )}
   </For>
@@ -98,25 +104,33 @@ export const FileList = (props: {
   fileHref: (id: string) => string;
 }) => (
   <>
-    <h3>{m.files_title()}</h3>
-    <ul class="entries">
+    <h3 class="font-semibold wrap-anywhere">{m.files_title()}</h3>
+    <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
       <Show when={props.pdf}>
         {(pdf) => (
           <li>
-            <a href={props.pdfHref} download>
+            <a
+              class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
+              href={props.pdfHref}
+              download
+            >
               {pdf().name}
             </a>
-            <span class="hint">{sizeLabel(pdf().size)}</span>
+            <span class={hintClass}>{sizeLabel(pdf().size)}</span>
           </li>
         )}
       </Show>
       <For each={props.files} keyed={(file) => file.id}>
         {(file) => (
           <li>
-            <a href={props.fileHref(file().id)} download>
+            <a
+              class={`inline-flex min-h-tap max-w-full items-center ${linkClass}`}
+              href={props.fileHref(file().id)}
+              download
+            >
               {file().name}
             </a>
-            <span class="hint">{sizeLabel(file().size)}</span>
+            <span class={hintClass}>{sizeLabel(file().size)}</span>
           </li>
         )}
       </For>
@@ -129,7 +143,7 @@ export const FileList = (props: {
 
 const Head = (props: { view: Preview }) => (
   <>
-    <dl class="facts">
+    <dl class={factsClass}>
       <WayFacts view={props.view} />
       <div>
         <dt>{m.club_name()}</dt>
@@ -160,9 +174,9 @@ export const Contents = (props: {
 }) => (
   <>
     <Head view={props.view} />
-    <h3>{m.texts_title()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.texts_title()}</h3>
     <TextList texts={props.view.texts} />
-    <h3>{m.cost_title()}</h3>
+    <h3 class="font-semibold wrap-anywhere">{m.cost_title()}</h3>
     <Show
       when={props.view.cost.items.length}
       fallback={<p>{props.view.cost.waived ? m.cost_waived() : m.unknown()}</p>}
@@ -170,7 +184,7 @@ export const Contents = (props: {
       <ul>
         <For each={props.view.cost.items}>
           {(item) => (
-            <li class="record-text">
+            <li class={typedTextClass}>
               {costLabel[item.kind]()}: {item.label}, {eurosLabel(item.cents)}
             </li>
           )}

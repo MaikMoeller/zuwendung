@@ -1,6 +1,8 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { headers, section, setUp } from "./application-steps.ts";
 import { axe } from "./axe.ts";
+import { webOrigin } from "./ports.ts";
+import { openTab } from "./record-steps.ts";
 
 /** An assistant with the right to write, it can only ever propose. */
 const assistant = async (page: Page, request: APIRequestContext) => {
@@ -11,7 +13,7 @@ const assistant = async (page: Page, request: APIRequestContext) => {
   expect(response.status()).toBe(201);
   const { token } = await response.json();
   return async (name: string, args: object) => {
-    const answer = await request.post("http://localhost:5188/mcp", {
+    const answer = await request.post(`${webOrigin}/mcp`, {
       headers: {
         authorization: `Bearer ${token}`,
         accept: "application/json, text/event-stream",
@@ -128,6 +130,7 @@ const priority = async (page: Page, call: Awaited<ReturnType<typeof assistant>>,
 };
 
 const duties = async (page: Page) => {
+  await openTab(page, "Unterlagen");
   const area = section(page, "Erwartete Pflichten");
   await area.getByRole("button", { name: "Pflicht „Zwischenstand“ bestätigen" }).click();
   await expect(

@@ -116,8 +116,12 @@ export const packageNotice = (dir: string, { embedded = true } = {}): string => 
   ].join("\n\n");
 };
 
-// Build tools that write code of their own into the web bundle
-const generators = ["apps/web/node_modules/vite", "node_modules/@inlang/paraglide-js"];
+// Build tools that write code of their own into the web bundle, Tailwind its reset styles
+const generators = [
+  "apps/web/node_modules/vite",
+  "apps/web/node_modules/tailwindcss",
+  "node_modules/@inlang/paraglide-js",
+];
 
 const runtimeNotice = (version: string) =>
   `Bun ${version} (MIT, with parts under LGPL-2.0, LGPL-2.1 and other licenses)

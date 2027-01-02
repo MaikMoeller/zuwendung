@@ -1,10 +1,32 @@
-import { createFileRoute, useRouter } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { createFileRoute } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  formClass,
+  hintClass,
+  List,
+  PageHead,
+  SaveButton,
+  SelectField,
+  StateMessage,
+  sectionClass,
+  TextField,
+} from "@zuwendung/ui";
+import { KeyRound } from "lucide";
+import { createSignal, For, Show, untrack } from "solid-js";
+import { createAction } from "../antrag/action.ts";
+import { OutdatedNotice } from "../antrag/form-state.tsx";
+import { busyState } from "../antrag/parts.tsx";
+import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
-import { ErrorMessage, focus } from "../forms.tsx";
+import { ErrorMessage, focus, holdFocus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
+import { guardInputs } from "../frame/guard.ts";
+import { OpenForm } from "../frame/opened.tsx";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
-import { NewToken } from "../zugaenge/new-token.tsx";
+import { NewToken, tokenId } from "../zugaenge/new-token.tsx";
 
 const rights = {
   suche: { label: m.access_search, hint: m.access_search_hint },
@@ -21,17 +43,95 @@ type Access = {
   expired: boolean;
 };
 type Created = { id: string; token: string };
+const errorId = "access-error";
+const listId = "access-list";
 
-const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access) => void }) => (
-  <section class="panel" aria-labelledby="access-list">
-    <h2 id="access-list" tabindex={-1}>
+const loadAccess = async () => {
+  const result = await api<{ rows: Access[] }>("/zugaenge");
+  if (!result.ok) throw new Error("Access list unavailable");
+  return result.data.rows;
+};
+
+const createAccess = (loaded: () => Access[]) => {
+  const { data, outdated, reload } = createState(loaded, loadAccess);
+  const action = createAction();
+  const [fresh, setFresh] = createSignal<Created>();
+  /** Where the error stands: in the form, at the credential with this id or at the top */
+  const [place, setPlace] = createSignal<string>("top");
+  const errorAt = (where: string) => (place() === where ? action.error() : "");
+  const clear = () => {
+    action.setError("");
+    action.setNotice("");
+  };
+  const fail = (where: string, text: string) => {
+    setPlace(where);
+    action.setError(text);
+    return false;
+  };
+  const create = (input: object) => {
+    const move = holdFocus();
+    return action.run(async () => {
+      const result = await api<Created>("/zugaenge", "POST", input);
+      if (!result.ok) return fail("form", m.error_generic());
+      // Nobody can show the token again, so it comes first, whatever happens to the list.
+      setFresh(result.data);
+      move(tokenId);
+      return (await reload()) || fail("top", m.saved_not_loaded());
+    });
+  };
+  const revoke = async (row: Access) => {
+    if (action.busy()) return;
+    if (!(await ask(m.access_revoke_confirm({ name: row.name }), m.revoke_action()))) return;
+    const move = holdFocus();
+    const done = await action.run(async () => {
+      const result = await api(`/zugaenge/${encodeURIComponent(row.id)}`, "DELETE");
+      if (!result.ok) return fail(row.id, m.error_generic());
+      if (untrack(fresh)?.id === row.id) setFresh(undefined);
+      if (!(await reload())) return fail("top", m.saved_not_loaded());
+      action.setNotice(m.access_revoked({ name: row.name }));
+      return true;
+    });
+    move(done ? listId : errorId);
+  };
+  const hide = () => {
+    setFresh(undefined);
+    focus("create-access");
+  };
+  const refresh = async () => {
+    const loaded = await reload();
+    if (loaded) clear();
+    return loaded;
+  };
+  return {
+    rows: data,
+    outdated,
+    reload: refresh,
+    action,
+    fresh,
+    errorAt,
+    clear,
+    create,
+    revoke,
+    hide,
+  };
+};
+type State = ReturnType<typeof createAccess>;
+
+const AccessList = (props: { state: State }) => (
+  <section class={sectionClass} aria-labelledby={listId}>
+    <h2 class="font-semibold text-base wrap-anywhere" id={listId} tabindex={-1}>
       {m.access_existing()}
     </h2>
-    <Show when={props.rows.length} fallback={<p>{m.access_empty()}</p>}>
-      <ul class="entries">
-        <For each={props.rows}>
+    <Show
+      when={props.state.rows().length}
+      fallback={
+        <StateMessage icon={KeyRound} title={m.access_empty()} text={m.access_empty_hint()} />
+      }
+    >
+      <List>
+        <For each={props.state.rows()}>
           {(row) => (
-            <li>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 wrap-anywhere">
               <div>
                 <strong>{row.name}</strong> <code>{row.display}…</code>
                 <br />
@@ -44,124 +144,127 @@ const AccessList = (props: { rows: Access[]; busy: boolean; revoke: (row: Access
                   ? m.access_unused()
                   : m.access_last_used({ date: timestampLabel(row.lastUsedAt) })}
               </div>
-              <button
-                type="button"
-                aria-disabled={props.busy ? "true" : "false"}
-                onClick={() => props.revoke(row)}
+              <ErrorMessage text={props.state.errorAt(row.id)} id={errorId} />
+              <Button
+                aria-disabled={busyState(props.state.action)}
+                aria-label={m.access_revoke_name({ name: row.name })}
+                onClick={() => void props.state.revoke(row)}
               >
-                {m.access_revoke({ name: row.name })}
-              </button>
+                {m.access_revoke_short()}
+              </Button>
             </li>
           )}
         </For>
-      </ul>
+      </List>
     </Show>
   </section>
 );
 
-const CreateAccess = (props: { busy: boolean; create: (event: SubmitEvent) => void }) => (
-  <form onSubmit={props.create}>
-    <label>
-      {m.access_name()}
-      <input id="access-name" type="text" name="name" required maxlength={120} />
-    </label>
-    <label>
-      {m.access_right()}
-      <select name="right" aria-describedby="access-rights">
+const CreateAccess = (props: { state: State; close: () => void }) => {
+  const [dirty, setDirty] = createSignal(false);
+  guardInputs(dirty);
+  const changed = (event: Event) => {
+    if (!(event.currentTarget instanceof HTMLFormElement)) return;
+    const input = new FormData(event.currentTarget);
+    setDirty(String(input.get("name")).trim() !== "" || input.get("right") !== "suche");
+  };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    if (!(event.currentTarget instanceof HTMLFormElement)) return;
+    void props.state.create(Object.fromEntries(new FormData(event.currentTarget)));
+  };
+  return (
+    <form class={formClass} onInput={changed} onChange={changed} onSubmit={submit}>
+      <TextField
+        label={m.access_name()}
+        id="access-name"
+        type="text"
+        name="name"
+        // The form closes after saving, what is typed now would be lost.
+        readonly={props.state.action.busy()}
+        required
+        maxlength={120}
+      />
+      <SelectField
+        label={m.access_right()}
+        name="right"
+        aria-describedby="access-rights"
+        disabled={props.state.action.busy()}
+      >
         <option value="suche">{m.access_search()}</option>
         <option value="schreiben">{m.access_write()}</option>
-      </select>
-    </label>
-    <div id="access-rights">
-      <For each={Object.values(rights)}>
-        {(right) => (
-          <p class="hint">
-            <strong>{right.label()}</strong> {right.hint()}
-          </p>
-        )}
-      </For>
-    </div>
-    <button class="primary" type="submit" aria-disabled={props.busy ? "true" : "false"}>
-      {m.access_create()}
-    </button>
-  </form>
-);
+      </SelectField>
+      <div id="access-rights">
+        <For each={Object.values(rights)}>
+          {(right) => (
+            <p class={hintClass}>
+              <strong>{right.label()}</strong> {right.hint()}
+            </p>
+          )}
+        </For>
+      </div>
+      <ErrorMessage text={props.state.errorAt("form")} />
+      <div class={actionsClass}>
+        <SaveButton
+          variant="primary"
+          label={m.access_create()}
+          busyLabel={m.saving()}
+          busy={props.state.action.busy()}
+        />
+        <CancelButton
+          busy={props.state.action.busy()}
+          inputs={[{ dirty, discard: () => setDirty(false) }]}
+          onCancel={() => {
+            props.state.clear();
+            props.close();
+          }}
+        />
+      </div>
+    </form>
+  );
+};
 
 const AccessPage = () => {
-  const rows = Route.useLoaderData();
-  const router = useRouter();
-  const [fresh, setFresh] = createSignal<Created>();
-  const [notice, setNotice] = createSignal("");
-  const [error, setError] = createSignal("");
-  const [busy, setBusy] = createSignal(false);
-  const run = async (operation: () => Promise<void>) => {
-    if (busy()) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await operation();
-      await router.invalidate();
-    } catch {
-      setError(m.error_generic());
-    } finally {
-      setBusy(false);
-    }
-  };
-  const create = (event: SubmitEvent) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!(form instanceof HTMLFormElement)) return;
-    const input = Object.fromEntries(new FormData(form));
-    void run(async () => {
-      const result = await api<Created>("/zugaenge", "POST", input);
-      if (!result.ok) throw new Error("Access creation failed");
-      setFresh(result.data);
-      form.reset();
-    });
-  };
-  const revoke = (row: Access) => {
-    if (!window.confirm(m.access_revoke_confirm({ name: row.name }))) return;
-    void run(async () => {
-      const result = await api(`/zugaenge/${encodeURIComponent(row.id)}`, "DELETE");
-      if (!result.ok) throw new Error("Access revocation failed");
-      if (fresh()?.id === row.id) setFresh(undefined);
-      setNotice(m.access_revoked({ name: row.name }));
-      focus("access-list");
-    });
-  };
-  const hide = () => {
-    setFresh(undefined);
-    focus("access-name");
-  };
-
+  const state = createAccess(Route.useLoaderData());
   return (
     <>
-      <h1>{m.access_title()}</h1>
-      <section class="panel" aria-labelledby="access-create">
-        <h2 id="access-create">{m.access_create()}</h2>
+      <PageHead title={m.access_title()}>
+        <Show when={!state.fresh()}>
+          <OpenForm
+            id="create-access"
+            label={m.access_create()}
+            variant="primary"
+            head
+            onOpen={state.clear}
+          >
+            {(close) => <CreateAccess state={state} close={close} />}
+          </OpenForm>
+        </Show>
+      </PageHead>
+      <section class="mb-6 grid min-w-0 gap-4" aria-label={m.access_create()}>
+        <ErrorMessage text={state.errorAt("top")} id={errorId} />
+        <OutdatedNotice app={state} focusId={listId} />
         <p>{m.access_duration()}</p>
-        <label>
-          {m.access_endpoint()}
-          <input type="url" readonly value={new URL("/mcp", location.origin).href} />
-        </label>
-        <CreateAccess create={create} busy={busy()} />
-        <ErrorMessage text={error()} />
-        <Show when={fresh()} keyed>
-          {(entry) => <NewToken token={entry.token} onClose={hide} />}
+        <TextField
+          label={m.access_endpoint()}
+          type="url"
+          readonly
+          value={new URL("/mcp", location.origin).href}
+        />
+        <Show when={state.fresh()} keyed>
+          {(entry) => <NewToken token={entry.token} onClose={state.hide} />}
         </Show>
       </section>
-      <p role="status">{notice()}</p>
-      <AccessList rows={rows()} revoke={revoke} busy={busy()} />
+      <p role="status">{state.action.notice()}</p>
+      <AccessList state={state} />
     </>
   );
 };
 
 export const Route = createFileRoute("/zugaenge")({
   component: AccessPage,
-  loader: async () => {
-    const result = await api<{ rows: Access[] }>("/zugaenge");
-    if (!result.ok) throw new Error("Access list unavailable");
-    return result.data.rows;
-  },
+  loader: loadAccess,
+  // The page reloads itself. The router only loads when someone opens it.
+  staleTime: Number.POSITIVE_INFINITY,
+  gcTime: 0,
 });

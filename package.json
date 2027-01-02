@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "scripts": {
-    "generate": "paraglide-js compile --silent --project ./project.inlang --outdir ./apps/web/src/paraglide --strategy preferredLanguage baseLocale && bun apps/web/generate-routes.ts",
+    "generate": "paraglide-js compile --silent --project ./project.inlang --outdir ./apps/web/src/paraglide --strategy preferredLanguage baseLocale --message-module-size 50 && bun apps/web/generate-routes.ts",
     "typecheck": "tsc -b",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",

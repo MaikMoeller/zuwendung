@@ -148,7 +148,7 @@ const dateien = (ordner: string): string[] =>
   });
 
 /** The client code: the web app and the UI package */
-export const ORDNER = ["apps/web/src"];
+export const ORDNER = ["apps/web/src", "packages/ui/src"];
 
 if (import.meta.main) {
   const wurzel = process.cwd();

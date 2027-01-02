@@ -1,3 +1,4 @@
+import { PageHead } from "@zuwendung/ui";
 import { Show, untrack } from "solid-js";
 import { LeftInputs, OutdatedNotice } from "../antrag/form-state.tsx";
 import { createPage } from "../fit/page.ts";
@@ -18,16 +19,16 @@ export const GiverPage = (props: { loaded: GiverData }) => {
   const unsaved = { dirty: () => false };
   return (
     <>
-      <h1 id="giver-heading" tabindex={-1}>
-        {data().giver.name}
-      </h1>
-      <Show when={data().overdue}>
-        <p>
-          <strong>{m.giver_overdue()}</strong>
-        </p>
-      </Show>
-      <OutdatedNotice app={work} focusId="giver-heading" />
-      <LeftInputs app={work} focusId="giver-heading" />
+      <PageHead title={data().giver.name} id="giver-heading" />
+      <div class="grid grid-cols-1 gap-3 *:last:mb-6">
+        <Show when={data().overdue}>
+          <p>
+            <strong>{m.giver_overdue()}</strong>
+          </p>
+        </Show>
+        <OutdatedNotice app={work} focusId="giver-heading" />
+        <LeftInputs app={work} focusId="giver-heading" />
+      </div>
       <GiverForm
         work={work}
         data={data()}

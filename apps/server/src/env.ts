@@ -25,6 +25,7 @@ const schema = z.object({
   ZUWENDUNG_DATA_DIR: z.string().min(1).default("data"),
   ZUWENDUNG_WEB_DIR: z.string().min(1).default("apps/web/dist"),
   ZUWENDUNG_TRUSTED_PROXIES: z.string().optional(),
+  ZUWENDUNG_SKIN_DIR: z.preprocess((value) => value || undefined, z.string().optional()),
   ZUWENDUNG_SMTP_URL: z.preprocess((value) => value || undefined, z.string().optional()),
   ZUWENDUNG_CALDAV_URL: z.preprocess((value) => value || undefined, z.string().optional()),
   ZUWENDUNG_MAIL_FROM: z.preprocess(
@@ -55,6 +56,7 @@ export const readEnv = (source: Record<string, string | undefined>) => {
     host: settings.ZUWENDUNG_HOST,
     dataDir: settings.ZUWENDUNG_DATA_DIR,
     webDir: settings.ZUWENDUNG_WEB_DIR,
+    skinDir: settings.ZUWENDUNG_SKIN_DIR,
     proxies: settings.ZUWENDUNG_TRUSTED_PROXIES,
     calendar,
     mail: smtp && from ? { url: smtp, from } : undefined,

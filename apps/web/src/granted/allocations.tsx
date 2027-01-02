@@ -1,7 +1,10 @@
-import { createSignal, For, Show } from "solid-js";
+import { Button, hintClass, typedTextClass } from "@zuwendung/ui";
+import { For, Show } from "solid-js";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { Editable, NewEntry } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { eurosLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -12,7 +15,6 @@ import type { Allocation, Granted } from "./types.ts";
 type Props = { work: Work; granted: Granted; allocation: Allocation; action: WorkAction };
 
 const Item = (props: Props) => {
-  const [editing, setEditing] = createSignal(false);
   const heading = () => `allocation-${props.allocation.id}`;
   const path = () => `/zuordnungen/${encodeURIComponent(props.allocation.id)}`;
   const expense = () =>
@@ -31,13 +33,16 @@ const Item = (props: Props) => {
   };
   const remove = async () => {
     const question = proposal() ? m.allocation_reject_confirm : m.allocation_remove_confirm;
-    if (!window.confirm(question({ name: name() }))) return;
+    if (
+      !(await ask(question({ name: name() }), proposal() ? m.reject_action() : m.remove_action()))
+    )
+      return;
     const body = { version: props.allocation.version };
     if (await props.action.send(path(), "DELETE", body)) focus("zuordnungen");
   };
   return (
-    <li class="entry">
-      <h3 id={heading()} tabindex={-1} class="record-text">
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
+      <h3 id={heading()} tabindex={-1} class={typedTextClass}>
         {name()} · {item()}
       </h3>
       <p>
@@ -56,55 +61,57 @@ const Item = (props: Props) => {
       </p>
       <Show when={expense()}>
         {(found) => (
-          <p class="hint">
+          <p class={hintClass}>
             {m.expense_available()} {moneyLabel(found().availableCents)}
           </p>
         )}
       </Show>
       <Show when={props.allocation.note}>
-        <p class="record-text">{props.allocation.note}</p>
+        <p class={typedTextClass}>{props.allocation.note}</p>
       </Show>
-      <Show
-        when={editing()}
-        fallback={
-          <div class="record-actions">
-            <Show when={proposal()}>
-              <button
-                type="button"
-                aria-disabled={busyState(props.action)}
-                onClick={() => void confirm()}
-              >
-                {m.allocation_confirm({ name: name() })}
-              </button>
-            </Show>
-            <button
-              type="button"
-              id={`allocation-edit-${props.allocation.id}`}
-              onClick={() => setEditing(true)}
-            >
-              {proposal()
-                ? m.allocation_correct({ name: name() })
-                : m.entry_edit_name({ name: name() })}
-            </button>
-            <button
-              type="button"
+      <Editable
+        headingId={heading()}
+        action={props.action}
+        before={
+          <Show when={proposal()}>
+            <Button
+              aria-label={m.allocation_confirm({ name: name() })}
               aria-disabled={busyState(props.action)}
-              onClick={() => void remove()}
+              onClick={() => void confirm()}
             >
-              {proposal()
-                ? m.allocation_reject({ name: name() })
-                : m.entry_remove({ name: name() })}
-            </button>
-          </div>
+              {m.confirm_action()}
+            </Button>
+          </Show>
         }
-      >
-        <AllocationForm
-          work={props.work}
-          granted={props.granted}
-          allocation={props.allocation}
-          close={() => setEditing(false)}
-        />
-      </Show>
+        forms={[
+          {
+            label: proposal() ? m.correct_action() : m.edit_action(),
+            name: proposal()
+              ? m.allocation_correct({ name: name() })
+              : m.entry_edit_name({ name: name() }),
+            children: (close) => (
+              <AllocationForm
+                work={props.work}
+                granted={props.granted}
+                allocation={props.allocation}
+                close={close}
+              />
+            ),
+          },
+        ]}
+        after={
+          <Button
+            variant="ghost"
+            aria-label={
+              proposal() ? m.allocation_reject({ name: name() }) : m.entry_remove({ name: name() })
+            }
+            aria-disabled={busyState(props.action)}
+            onClick={() => void remove()}
+          >
+            {proposal() ? m.reject_action() : m.delete_action()}
+          </Button>
+        }
+      />
     </li>
   );
 };
@@ -119,7 +126,7 @@ export const AllocationsSection = (props: { work: Work; granted: Granted }) => {
   return (
     <Section id="zuordnungen" title={m.allocations_title()}>
       <Show when={sorted().length} fallback={<p>{m.allocations_empty()}</p>}>
-        <ul class="entry-list">
+        <ul class="grid grid-cols-1">
           <For each={sorted()} keyed={(allocation) => allocation.id}>
             {(allocation) => (
               <Item
@@ -133,12 +140,13 @@ export const AllocationsSection = (props: { work: Work; granted: Granted }) => {
         </ul>
       </Show>
       <Messages action={action} />
-      <h3>{m.allocation_new()}</h3>
       <Show
         when={props.granted.plan.items.length && props.granted.expenses.length}
         fallback={<p>{m.allocation_needs()}</p>}
       >
-        <AllocationForm work={props.work} granted={props.granted} />
+        <NewEntry id="zuordnung-neu" label={m.allocation_new()}>
+          {(close) => <AllocationForm work={props.work} granted={props.granted} close={close} />}
+        </NewEntry>
       </Show>
     </Section>
   );

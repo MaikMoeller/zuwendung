@@ -1,3 +1,5 @@
+import { actionsClass, Button, formClass, List, SaveButton, typedTextClass } from "@zuwendung/ui";
+import { Pencil } from "lucide";
 import { createSignal, For, Show } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { type IdeaField, ideaFields } from "../../../../packages/foerderung/src/fit.ts";
@@ -7,6 +9,10 @@ import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import type { Idea } from "../fit/types.ts";
+import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
@@ -38,16 +44,12 @@ const isMoney = (field: IdeaField): field is (typeof money)[number] =>
 const stored = (idea: Idea, field: IdeaField) =>
   isMoney(field) ? germanEuros(idea[field]) : idea[field];
 
-/** Cents of each amount, undefined if one is not a German amount. */
-const amounts = (sent: Record<IdeaField, string>) => {
-  const [total, need] = money.map((field) => {
-    const value = sent[field].trim();
-    return value ? (euroToCents(value) ?? undefined) : null;
-  });
-  return total === undefined || need === undefined
-    ? undefined
-    : { totalCostCents: total, fundingNeedCents: need };
-};
+type Sent = Record<IdeaField, string>;
+const cents = (value: string) => (value.trim() ? euroToCents(value.trim()) : null);
+/** The fields that hold something, but not a German amount */
+const wrongAmounts = (sent: Sent) =>
+  money.filter((field) => sent[field].trim() && cents(sent[field]) === null);
+const fieldId = (field: IdeaField) => `idea-field-${field}`;
 
 const createIdeaForm = (work: Work, idea: () => Idea) =>
   createTracked(
@@ -73,22 +75,18 @@ const Release = (props: {
   const filled = () => stored(props.idea, props.field) !== "";
   const name = () => labels[props.field]();
   return (
-    <div class="record-actions">
+    <div class={actionsClass}>
       <span>{released() ? m.release_state_on() : m.release_state_off()}</span>
       <Show when={released() || filled()}>
-        <button
-          type="button"
-          aria-disabled={props.busy}
-          onClick={() => props.toggle(props.field, !released())}
-        >
+        <Button aria-disabled={props.busy} onClick={() => props.toggle(props.field, !released())}>
           {released() ? m.release_off({ name: name() }) : m.release_on({ name: name() })}
-        </button>
+        </Button>
       </Show>
     </div>
   );
 };
 
-const FieldInput = (props: { field: IdeaField; form: Form }) => {
+const FieldInput = (props: { field: IdeaField; form: Form; wrong: Partial<Sent> }) => {
   const value = () => props.form.fields[props.field];
   const label = () => labels[props.field]();
   if (props.field === "title")
@@ -97,6 +95,8 @@ const FieldInput = (props: { field: IdeaField; form: Form }) => {
     return (
       <Input
         label={label()}
+        id={fieldId(props.field)}
+        error={props.wrong[props.field] === value().value() ? m.idea_amount_error() : undefined}
         field={value()}
         inputmode="decimal"
         maxlength={24}
@@ -109,26 +109,40 @@ const FieldInput = (props: { field: IdeaField; form: Form }) => {
 export const IdeaForm = (props: { work: Work; idea: Idea }) => {
   const action = createWorkAction(props.work);
   const [lapsed, setLapsed] = createSignal("");
+  /** Amounts that were rejected. The error goes as soon as the field says something else. */
+  const [wrong, setWrong] = createSignal<Partial<Sent>>({});
   const form = createIdeaForm(props.work, () => props.idea);
+  const clear = () => {
+    setWrong({});
+    action.setError("");
+    action.setNotice("");
+  };
   const path = () => `/ideen/${encodeURIComponent(props.idea.id)}`;
-  const save = async (event: SubmitEvent) => {
+  const save = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
     const sent = form.values();
-    const cents = amounts(sent);
+    const rejected = wrongAmounts(sent);
     setLapsed("");
-    if (!cents) {
+    setWrong(Object.fromEntries(rejected.map((field) => [field, sent[field]])));
+    if (rejected[0]) {
+      action.setError("");
       action.setNotice("");
-      return void action.setError(m.idea_amount_error());
+      return focus(fieldId(rejected[0]));
     }
+    const amounts = {
+      totalCostCents: cents(sent.totalCostCents),
+      fundingNeedCents: cents(sent.fundingNeedCents),
+    };
     const released = ideaFields.filter((field) => props.idea.released[field]);
     const saved = await action.send(
       path(),
       "PUT",
-      { ...sent, ...cents, version: props.idea.version },
+      { ...sent, ...amounts, version: props.idea.version },
       { conflict: form.conflict, settle: () => form.settle(sent) },
     );
     if (!saved) return;
     const lost = released.filter((field) => !props.idea.released[field]);
+    if (!form.dirty()) close();
     if (lost.length)
       setLapsed(
         m.release_lapsed_fields({ names: lost.map((field) => labels[field]()).join(", ") }),
@@ -140,6 +154,8 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
       action.setNotice("");
       return void action.setError(m.save_text_first());
     }
+    const name = labels[field]();
+    if (!released && !(await ask(m.release_off_confirm({ name }), m.release_off_action()))) return;
     await action.send(`${path()}/freigabe`, "PUT", {
       field,
       released,
@@ -149,27 +165,49 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
   return (
     <Section id="idee-angaben" title={m.idea_fields()}>
       <p>{m.release_meaning()}</p>
-      <form onSubmit={save} aria-label={m.idea_fields()}>
+      <OpenForm id="edit-idea" label={m.idea_edit()} icon={Pencil} variant="primary" onOpen={clear}>
+        {(close) => (
+          <form
+            class={formClass}
+            onSubmit={(event) => void save(event, close)}
+            aria-label={m.idea_fields()}
+          >
+            <For each={ideaFields}>
+              {(field) => <FieldInput field={field} form={form} wrong={wrong()} />}
+            </For>
+            <FormState focusId="idee-angaben" entries={form.states()} />
+            <div class={actionsClass}>
+              <SaveButton label={m.idea_save()} busyLabel={m.saving()} busy={action.busy()} />
+              <CancelButton
+                busy={action.busy()}
+                inputs={[form]}
+                onCancel={() => {
+                  clear();
+                  close();
+                }}
+              />
+            </div>
+          </form>
+        )}
+      </OpenForm>
+      <p role="status">{lapsed()}</p>
+      <Messages action={action} />
+      <List>
         <For each={ideaFields}>
           {(field) => (
-            <div class="entry">
-              <FieldInput field={field} form={form} />
+            <li class="grid min-w-0 gap-2 px-4 py-3 wrap-anywhere">
+              <h3 class="font-semibold">{labels[field]()}</h3>
+              <p class={typedTextClass}>{stored(props.idea, field) || m.unknown()}</p>
               <Release
                 field={field}
                 idea={props.idea}
                 busy={busyState(action)}
                 toggle={(name, released) => void toggle(name, released)}
               />
-            </div>
+            </li>
           )}
         </For>
-        <FormState focusId="idee-angaben" entries={form.states()} />
-        <button type="submit" class="primary" aria-disabled={busyState(action)}>
-          {m.idea_save()}
-        </button>
-        <p role="status">{lapsed()}</p>
-        <Messages action={action} />
-      </form>
+      </List>
     </Section>
   );
 };

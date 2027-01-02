@@ -1,16 +1,34 @@
 import { Link } from "@tanstack/solid-router";
+import {
+  actionsClass,
+  Button,
+  formClass,
+  hintClass,
+  List,
+  linkTargetClass,
+  SaveButton,
+  StateMessage,
+  TextAreaField,
+  TextField,
+  typedTextClass,
+} from "@zuwendung/ui";
+import { FileText, Pencil } from "lucide";
 import { createEffect, For, Show, untrack } from "solid-js";
-import { uploadError } from "../antrag/action.ts";
 import { createField, sameTrimmed } from "../antrag/field.ts";
+import { createPick } from "../antrag/files.tsx";
 import { FormState, OutdatedNotice } from "../antrag/form-state.tsx";
 import { busyState, Messages, sizeLabel } from "../antrag/parts.tsx";
 import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
+import { holdFocus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
-import { receiptAccept, uploadReceipts, usableReceipt } from "./files.ts";
+import { receiptAccept, receiptError, uploadReceipts, usableReceipt } from "./files.ts";
 import type { CaseChoice, Expense, ExpenseDetail, Receipt } from "./types.ts";
 
 export const loadDetail = async (id: string) => {
@@ -63,47 +81,66 @@ const ReceiptItem = (props: {
       .filter(Boolean)
       .join(", ");
   const unlink = async () => {
-    if (!window.confirm(m.receipt_unlink_confirm({ name: name() }))) return;
-    await props.action.send(
+    if (!(await ask(m.receipt_unlink_confirm({ name: name() }), m.unlink_action()))) return;
+    const move = holdFocus();
+    const removed = await props.action.send(
       `/zahlungen/buchungen/${encodeURIComponent(props.payment.id)}/belege/${encodeURIComponent(props.receipt.id)}`,
       "DELETE",
       { version: props.payment.version },
     );
+    // The button to add a receipt is gone while its form is open.
+    if (removed) move(`add-receipt-${props.payment.id}`, `ausgabe-${props.payment.id}`);
   };
   return (
-    <li class="record-text">
+    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 whitespace-pre-wrap wrap-anywhere">
       <div>
         <Show when={props.receipt.size !== null} fallback={<span>{name()}</span>}>
-          <a href={`/api/zahlungen/belege/${encodeURIComponent(props.receipt.id)}/datei`} download>
+          <a
+            class={linkTargetClass}
+            href={`/api/zahlungen/belege/${encodeURIComponent(props.receipt.id)}/datei`}
+            download
+          >
             {name()}
           </a>
         </Show>
-        <p class="hint">{facts()}</p>
+        <p class={hintClass}>{facts()}</p>
         <Show when={props.receipt.size === null}>
-          <p class="hint">{m.receipt_file_missing()}</p>
+          <p class={hintClass}>{m.receipt_file_missing()}</p>
         </Show>
       </div>
-      <button type="button" aria-disabled={busyState(props.action)} onClick={() => void unlink()}>
+      <Button aria-disabled={busyState(props.action)} onClick={() => void unlink()}>
         {m.receipt_unlink({ name: name() })}
-      </button>
+      </Button>
     </li>
   );
 };
 
-const AddReceipt = (props: { work: Work; paymentId: string; action: WorkAction }) => {
+const clear = (action: WorkAction) => {
+  action.setError("");
+  action.setNotice("");
+};
+
+const ReceiptForm = (props: {
+  work: Work;
+  paymentId: string;
+  action: WorkAction;
+  close: () => void;
+}) => {
+  const { paymentId } = untrack(() => ({ paymentId: props.paymentId }));
+  const picked = createPick(props.work, m.receipt_add(), paymentId);
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const file = form.querySelector<HTMLInputElement>('input[type="file"]')?.files?.[0];
     if (!file || !usableReceipt(file)) return void props.action.setError(m.receipt_rejected());
-    await props.action.run(async () => {
-      const result = await uploadReceipts([{ file, paymentId: props.paymentId }]);
+    const done = await props.action.run(async () => {
+      const result = await uploadReceipts([{ file, paymentId }]);
       if (result.error) {
         await props.work.reload();
-        props.action.setError(uploadError(result.error));
+        props.action.setError(receiptError(result.error));
         return false;
       }
-      form.reset();
+      picked.uploaded(form, file);
       if (!(await props.work.reload())) {
         props.action.setError(m.saved_not_loaded());
         return false;
@@ -111,19 +148,54 @@ const AddReceipt = (props: { work: Work; paymentId: string; action: WorkAction }
       props.action.setNotice(m.saved());
       return true;
     });
+    if (done && !picked.dirty()) props.close();
   };
   return (
-    <form onSubmit={submit}>
-      <label>
-        {m.receipt_add()}
-        <input type="file" required accept={receiptAccept} />
-      </label>
-      <button type="submit" aria-disabled={busyState(props.action)}>
-        {m.receipt_add_save()}
-      </button>
+    <form class={formClass} onSubmit={(event) => void submit(event)}>
+      <TextField
+        label={m.receipt_add()}
+        type="file"
+        required
+        accept={receiptAccept}
+        onChange={(event) => picked.pick(event.currentTarget)}
+      />
+      <div class={actionsClass}>
+        <SaveButton
+          variant="outline"
+          label={m.receipt_add_save()}
+          busyLabel={m.saving()}
+          busy={props.action.busy()}
+        />
+        <CancelButton
+          busy={props.action.busy()}
+          inputs={[picked]}
+          onCancel={() => {
+            clear(props.action);
+            props.close();
+          }}
+        />
+      </div>
     </form>
   );
 };
+
+const AddReceipt = (props: { work: Work; paymentId: string; action: WorkAction }) => (
+  <OpenForm
+    id={`add-receipt-${props.paymentId}`}
+    label={m.receipt_add_open()}
+    variant="outline"
+    onOpen={() => clear(props.action)}
+  >
+    {(close) => (
+      <ReceiptForm
+        work={props.work}
+        paymentId={props.paymentId}
+        action={props.action}
+        close={close}
+      />
+    )}
+  </OpenForm>
+);
 
 const NoReceipt = (props: {
   work: Work;
@@ -134,6 +206,7 @@ const NoReceipt = (props: {
   const reason = props.work.inputs.track(
     label,
     createField(() => props.payment.noReceiptReason ?? "", sameTrimmed),
+    untrack(() => props.payment.id),
   );
   const send = (value: string | null) => {
     const sent = reason.value();
@@ -144,38 +217,56 @@ const NoReceipt = (props: {
       { conflict: reason.conflict, settle: () => reason.settle(sent) },
     );
   };
-  const submit = (event: SubmitEvent) => {
+  const submit = async (event: SubmitEvent, close: () => void) => {
     event.preventDefault();
-    void send(reason.value().trim() || null);
+    if ((await send(reason.value().trim() || null)) && !reason.dirty()) close();
   };
   return (
-    <form onSubmit={submit}>
-      <label>
-        {m.no_receipt_reason()}
-        <textarea
-          rows={2}
-          maxlength={2000}
-          value={reason.value()}
-          onInput={(event) => reason.set(event.currentTarget.value)}
-        />
-      </label>
-      <Show when={props.payment.noReceiptBy}>
-        {(by) => <p class="hint">{m.no_receipt_by({ name: by() })}</p>}
-      </Show>
-      <FormState
-        focusId={`ausgabe-${props.payment.id}`}
-        entries={[
-          {
-            label: m.no_receipt_reason(),
-            field: reason,
-            stored: () => props.payment.noReceiptReason ?? "",
-          },
-        ]}
-      />
-      <button type="submit" aria-disabled={busyState(props.action)}>
-        {m.no_receipt_save()}
-      </button>
-    </form>
+    <OpenForm
+      id={`edit-receipt-reason-${props.payment.id}`}
+      label={m.no_receipt_edit()}
+      icon={Pencil}
+      variant="outline"
+      onOpen={() => clear(props.action)}
+    >
+      {(close) => (
+        <form class={formClass} onSubmit={(event) => void submit(event, close)}>
+          <TextAreaField
+            label={m.no_receipt_reason()}
+            rows={2}
+            maxlength={2000}
+            value={reason.value()}
+            onInput={(event) => reason.set(event.currentTarget.value)}
+          />
+          <FormState
+            focusId={`ausgabe-${props.payment.id}`}
+            entries={[
+              {
+                label: m.no_receipt_reason(),
+                field: reason,
+                stored: () => props.payment.noReceiptReason ?? "",
+              },
+            ]}
+          />
+          <div class={actionsClass}>
+            <SaveButton
+              variant="outline"
+              label={m.no_receipt_save()}
+              busyLabel={m.saving()}
+              busy={props.action.busy()}
+            />
+            <CancelButton
+              busy={props.action.busy()}
+              inputs={[reason]}
+              onCancel={() => {
+                clear(props.action);
+                close();
+              }}
+            />
+          </div>
+        </form>
+      )}
+    </OpenForm>
   );
 };
 
@@ -222,8 +313,8 @@ export const Detail = (props: {
         <ul>
           <For each={data().allocations} keyed={(allocation) => allocation.id}>
             {(allocation) => (
-              <li class="record-text">
-                <Link to="/akten/$id" params={{ id: allocation().akteId }}>
+              <li class={typedTextClass}>
+                <Link class={linkTargetClass} to="/akten/$id" params={{ id: allocation().akteId }}>
                   {caseName(allocation().akteId)}
                 </Link>
                 {": "}
@@ -240,9 +331,12 @@ export const Detail = (props: {
           </For>
         </ul>
       </Show>
-      <h4>{m.receipts_title()}</h4>
-      <Show when={data().receipts.length} fallback={<p>{m.receipts_none()}</p>}>
-        <ul class="entries">
+      <h4 class="font-semibold wrap-anywhere">{m.receipts_title()}</h4>
+      <Show
+        when={data().receipts.length}
+        fallback={<StateMessage icon={FileText} title={m.receipts_none()} />}
+      >
+        <List>
           <For each={data().receipts} keyed={(receipt) => receipt.id}>
             {(receipt) => (
               <ReceiptItem
@@ -253,9 +347,15 @@ export const Detail = (props: {
               />
             )}
           </For>
-        </ul>
+        </List>
       </Show>
       <AddReceipt work={own} paymentId={data().payment.id} action={action} />
+      <Show when={data().payment.noReceiptReason}>
+        {(reason) => <p class={typedTextClass}>{reason()}</p>}
+      </Show>
+      <Show when={data().payment.noReceiptBy}>
+        {(by) => <p class={hintClass}>{m.no_receipt_by({ name: by() })}</p>}
+      </Show>
       <NoReceipt work={own} payment={data().payment} action={action} />
       <Messages action={action} />
     </>

@@ -1,9 +1,22 @@
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  errorClass,
+  formClass,
+  hintClass,
+  labelClass,
+  SaveButton,
+} from "@zuwendung/ui";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
+import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.tsx";
+import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
-import { type App, createChange } from "./action.ts";
+import { type App, type Change, createChange } from "./action.ts";
 import { createField, createForm, sameTrimmed } from "./field.ts";
-import { FormState } from "./form-state.tsx";
+import { FormActions, FormState } from "./form-state.tsx";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { ApplicationText, Draft } from "./types.ts";
 
@@ -38,9 +51,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
   const limit = () => Number(props.form.fields.limit.value()) || 0;
   return (
     <>
-      <label>
+      <label class={labelClass}>
         {m.text_heading()}
         <input
+          class={controlClass}
           type="text"
           required
           readonly={props.locked}
@@ -49,9 +63,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.heading.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.text_instruction()}
         <textarea
+          class={controlClass}
           rows={2}
           readonly={props.locked}
           maxlength={5000}
@@ -59,9 +74,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.instruction.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.text_limit()}
         <input
+          class={controlClass}
           type="number"
           readonly={props.locked}
           min="1"
@@ -71,9 +87,10 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.limit.set(event.currentTarget.value)}
         />
       </label>
-      <label>
+      <label class={labelClass}>
         {m.text_body()}
         <textarea
+          class={controlClass}
           rows={6}
           readonly={props.locked}
           maxlength={40000}
@@ -83,7 +100,7 @@ const TextFields = (props: { id: string; form: TextForm; locked?: boolean }) => 
           onInput={(event) => props.form.fields.text.set(event.currentTarget.value)}
         />
       </label>
-      <p class={limit() && count() > limit() ? "error" : "hint"} id={`${props.id}-count`}>
+      <p class={limit() && count() > limit() ? errorClass : hintClass} id={`${props.id}-count`}>
         {limit()
           ? m.characters_of({ count: count(), limit: limit() })
           : m.characters({ count: count() })}
@@ -136,7 +153,8 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
     if (moved) props.app.focus(`${headingId()}-${direction}`);
   };
   const remove = async () => {
-    if (!window.confirm(m.text_remove_confirm({ name: props.text.heading }))) return;
+    if (!(await ask(m.text_remove_confirm({ name: props.text.heading }), m.remove_action())))
+      return;
     const path = `/texte/${encodeURIComponent(props.text.id)}`;
     // What was typed goes with the text, so nothing may be added until the answer is there.
     setRemoving(true);
@@ -145,35 +163,36 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
     if (removed) props.app.focus("texte");
   };
   return (
-    <li class="entry">
-      <h3 id={headingId()} tabindex={-1}>
+    <li class="grid grid-cols-1 gap-3 border-border border-t py-3 wrap-anywhere">
+      <h3 class="font-semibold wrap-anywhere" id={headingId()} tabindex={-1}>
         {props.text.heading}
       </h3>
-      <form onSubmit={save} aria-labelledby={headingId()}>
+      <form class={formClass} onSubmit={save} aria-labelledby={headingId()}>
         <TextFields id={headingId()} form={form} locked={removing()} />
-        <div class="record-actions">
-          <button type="submit" aria-disabled={busyState(action)}>
-            {m.text_save()}
-          </button>
-          <button
-            type="button"
+        <div class={actionsClass}>
+          <SaveButton
+            variant="outline"
+            label={m.text_save()}
+            busyLabel={m.saving()}
+            busy={action.busy()}
+          />
+          <Button
             id={`${headingId()}-up`}
             aria-disabled={action.busy() || props.index === 0 ? "true" : "false"}
             onClick={() => void move("up")}
           >
             {m.text_up()}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             id={`${headingId()}-down`}
             aria-disabled={action.busy() || props.index === props.total - 1 ? "true" : "false"}
             onClick={() => void move("down")}
           >
             {m.text_down()}
-          </button>
-          <button type="button" aria-disabled={busyState(action)} onClick={() => void remove()}>
+          </Button>
+          <Button aria-disabled={busyState(action)} onClick={() => void remove()}>
             {m.text_remove()}
-          </button>
+          </Button>
         </div>
         <Messages action={action} />
       </form>
@@ -181,46 +200,55 @@ const TextEntry = (props: { app: App; text: ApplicationText; index: number; tota
   );
 };
 
-const NewText = (props: { app: App }) => {
-  const action = createChange(props.app);
+const NewText = (props: { app: App; action: Change; close: () => void }) => {
   const form = createTextForm(props.app, () => undefined);
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
     const values = form.values();
-    await action.change("/texte", "PUT", body(values), { settle: () => form.settle(values) });
+    const settle = () => form.settle(values);
+    const added = await props.action.change("/texte", "PUT", body(values), { settle });
+    // What was typed while saving stays in the form.
+    if (added && !form.dirty()) props.close();
+  };
+  const cancel = async () => {
+    if (!(await giveUp(form))) return;
+    props.close();
   };
   return (
     <>
-      <h3 id="text-new" tabindex={-1}>
+      <h3 class="font-semibold wrap-anywhere" id="text-new" tabindex={-1}>
         {m.text_new()}
       </h3>
-      <form onSubmit={add} aria-labelledby="text-new">
+      <form class={formClass} onSubmit={add} aria-labelledby="text-new">
         <TextFields id="text-new" form={form} />
-        <button type="submit" aria-disabled={busyState(action)}>
-          {m.text_add()}
-        </button>
-        <Messages action={action} />
+        <FormActions label={m.text_add()} action={props.action} cancel={cancel} />
       </form>
     </>
   );
 };
 
-export const TextsSection = (props: { app: App; draft: Pick<Draft, "texts"> }) => (
-  <Section id="texte" title={props.app.words.texts()}>
-    <Show when={props.draft.texts.length}>
-      <ol class="entry-list">
-        <For each={props.draft.texts} keyed={(text) => text.id}>
-          {(text, index) => (
-            <TextEntry
-              app={props.app}
-              text={text()}
-              index={index()}
-              total={props.draft.texts.length}
-            />
-          )}
-        </For>
-      </ol>
-    </Show>
-    <NewText app={props.app} />
-  </Section>
-);
+export const TextsSection = (props: { app: App; draft: Pick<Draft, "texts"> }) => {
+  const adding = createChange(props.app);
+  return (
+    <Section id="texte" title={props.app.words.texts()}>
+      <Show when={props.draft.texts.length}>
+        <ol class="grid grid-cols-1">
+          <For each={props.draft.texts} keyed={(text) => text.id}>
+            {(text, index) => (
+              <TextEntry
+                app={props.app}
+                text={text()}
+                index={index()}
+                total={props.draft.texts.length}
+              />
+            )}
+          </For>
+        </ol>
+      </Show>
+      <OpenForm id="text-add" label={m.text_add()}>
+        {(close) => <NewText app={props.app} action={adding} close={close} />}
+      </OpenForm>
+      <Messages action={adding} />
+    </Section>
+  );
+};

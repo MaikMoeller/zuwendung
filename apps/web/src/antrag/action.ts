@@ -69,7 +69,7 @@ export type App = {
 };
 
 /** Approving or sending now would leave out what is typed, on its way or stored by others. */
-export const blocked = (app: App) => app.outdated() || app.changing() || app.inputs.unsaved();
+export const blocked = (app: App) => app.outdated() || app.changing() || app.inputs.blocking();
 export const blockedText = (app: App) => (app.outdated() ? m.outdated_block() : m.unsaved_block());
 
 /** Shows the current state after a rejected request and explains the rejection. */
@@ -138,3 +138,4 @@ export const createChange = (app: App) => {
     });
   return { ...action, change };
 };
+export type Change = ReturnType<typeof createChange>;

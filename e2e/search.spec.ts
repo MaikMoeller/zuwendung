@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { section, setUp } from "./application-steps.ts";
+import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
+import { openTab } from "./record-steps.ts";
 import { funder, lead, passage, post, program, searchAssistant, source } from "./search-steps.ts";
 
 const earlierSource = "https://example.invalid/wurzel";
@@ -101,6 +103,7 @@ test("Suchlauf prüfen und Änderungen entscheiden", async ({ page }) => {
     "href",
     `/akten/${caseId}`,
   );
+  await openTab(page, "Verlauf");
   const experience = section(page, "Frühere Erfahrungen mit dem Fördergeber");
   await expect(experience.getByRole("link", { name: "Früherer Wurzelfonds" })).toBeVisible();
   await expect(experience.getByText("Grund: Das Vorhaben passte damals nicht.")).toBeVisible();
@@ -118,15 +121,17 @@ test("Suchlauf prüfen und Änderungen entscheiden", async ({ page }) => {
   await expect(changes.getByRole("alert")).toContainText("Der Vorschlag ist veraltet");
   await expect(outdated.getByRole("button", { name: "Annehmen" })).toBeDisabled();
   await outdated.getByRole("button", { name: "Verwerfen" }).click();
+  await outdated.getByRole("form").getByRole("button", { name: "Verwerfen" }).click();
   await expect(outdated).toHaveCount(0);
+  await changes.getByRole("button", { name: "Verwerfen" }).click();
   await changes
     .getByRole("textbox", { name: "Grund für das Verwerfen (freiwillig)" })
     .fill("Die Richtlinie gilt für einen anderen Fonds.");
   await newProof();
-  await changes.getByRole("button", { name: "Verwerfen" }).click();
+  await changes.getByRole("form").getByRole("button", { name: "Verwerfen" }).click();
   await expect(changes.getByRole("alert")).toContainText("inzwischen geändert");
   await expect(changes.getByText("Merkblatt, Seite 2", { exact: true })).toBeVisible();
-  await changes.getByRole("button", { name: "Verwerfen" }).click();
+  await changes.getByRole("form").getByRole("button", { name: "Verwerfen" }).click();
   await expect(changes.getByText("Es gibt keine offenen Änderungen.")).toBeVisible();
   const history = section(page, "Verlauf");
   await expect(history.getByText("Änderung verworfen", { exact: true })).toHaveCount(2);
@@ -141,13 +146,13 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
   await lead(page, program, source);
   await page.goto("/suche");
   const sources = section(page, "Quellen");
-  await sources.getByRole("button", { name: `${source} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${source}` }).click();
   await sources.getByLabel("Prüfrhythmus").selectOption("woechentlich");
   await axe(page);
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
-  await sources.getByRole("button", { name: `${source} löschen` }).click();
+  await sources.getByRole("button", { name: `Löschen: ${source}` }).click();
+  await answer(page, true);
   await expect(sources.getByRole("alert")).toContainText("Ein Programm nutzt diese Quelle.");
   await sources.getByRole("button", { name: "Quelle hinzufügen" }).click();
   const first = "https://example.invalid/erste-quelle";
@@ -157,7 +162,7 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
     .getByRole("combobox", { name: "Fördergeber", exact: true })
     .selectOption({ label: funder });
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
-  await sources.getByRole("button", { name: `${first} ändern` }).click();
+  await sources.getByRole("button", { name: `Ändern: ${first}` }).click();
   await sources.getByLabel("Adresse der Quelle").fill(other);
   await sources.getByRole("button", { name: "Quelle speichern" }).click();
   await expect(sources.getByRole("link", { name: first })).toHaveCount(0);
@@ -168,8 +173,8 @@ test("Suchquellen ändern, anlegen und löschen", async ({ page }) => {
     .getByRole("link", { name: funder });
   await giver.click();
   await expect(sources.getByText("Wöchentlich", { exact: true })).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
-  await sources.getByRole("button", { name: `${other} löschen` }).click();
+  await sources.getByRole("button", { name: `Löschen: ${other}` }).click();
+  await answer(page, true);
   await expect(sources.getByRole("link", { name: other })).toHaveCount(0);
   await expect(sources.getByText("Eintrag gelöscht.")).toBeVisible();
 });

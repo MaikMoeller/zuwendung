@@ -1,4 +1,14 @@
-import { For, Show } from "solid-js";
+import {
+  actionsClass,
+  Button,
+  controlClass,
+  fieldGridClass,
+  formClass,
+  hintClass,
+  labelClass,
+  typedTextClass,
+} from "@zuwendung/ui";
+import { createSignal, For, Show } from "solid-js";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { createField } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
@@ -6,6 +16,8 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { api } from "../api.ts";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
+import { CancelButton } from "../frame/give-up.tsx";
 import { dateLabel, eurosLabel, germanEuros } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -31,10 +43,10 @@ const parse = (rows: Row[]) => {
 
 const Positions = (props: { items: PlanItem[] }) => (
   <Show when={props.items.length} fallback={<p>{m.plan_empty()}</p>}>
-    <ul class="entries">
+    <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
       <For each={props.items} keyed={(item) => item.id}>
         {(item) => (
-          <li class="record-text">
+          <li class={typedTextClass}>
             <strong>{item().label}</strong>
             <span>
               {m.plan_actual({
@@ -56,11 +68,12 @@ const PlanRow = (props: {
   edit: (changes: Partial<Row>) => void;
   remove: () => void;
 }) => (
-  <fieldset class="field-grid">
+  <fieldset class={fieldGridClass}>
     <legend>{m.cost_position({ number: props.number })}</legend>
-    <label>
+    <label class={labelClass}>
       {m.cost_label()}
       <input
+        class={controlClass}
         id={`plan-${props.row.key}`}
         required
         maxlength={500}
@@ -68,18 +81,17 @@ const PlanRow = (props: {
         onInput={(event) => props.edit({ label: event.currentTarget.value })}
       />
     </label>
-    <label>
+    <label class={labelClass}>
       {m.cost_amount()}
       <input
+        class={controlClass}
         required
         inputmode="decimal"
         value={props.row.amount}
         onInput={(event) => props.edit({ amount: event.currentTarget.value })}
       />
     </label>
-    <button type="button" onClick={props.remove}>
-      {m.cost_remove({ number: props.number })}
-    </button>
+    <Button onClick={props.remove}>{m.cost_remove({ number: props.number })}</Button>
   </fieldset>
 );
 
@@ -93,6 +105,17 @@ const createPlanForm = (work: Work, plan: () => Plan) => {
       amount: germanEuros(item.plannedCents),
     }));
   const rows = work.inputs.track(m.plan_title(), createField(stored, sameRows, rowsText));
+  const [editing, setEditing] = createSignal(false);
+  const open = () => {
+    action.setNotice("");
+    setEditing(true);
+    const [first] = rows.value();
+    focus(first ? `plan-${first.key}` : "plan-add");
+  };
+  const close = () => {
+    setEditing(false);
+    focus("plan-edit");
+  };
   const state = { added: 0 };
   const add = () => {
     const key = `new-${++state.added}`;
@@ -113,19 +136,20 @@ const createPlanForm = (work: Work, plan: () => Plan) => {
       action.setNotice("");
       return void action.setError(m.cost_error());
     }
-    await action.send(
+    const saved = await action.send(
       "/kostenplan",
       "PUT",
       { version: plan().version, items },
       { conflict: rows.conflict, settle: () => rows.settle(sent) },
     );
+    if (saved && !rows.dirty()) close();
   };
   const copy = async () => {
     if (rows.dirty()) {
       action.setNotice("");
       return void action.setError(m.unsaved_block());
     }
-    if (plan().items.length && !window.confirm(m.plan_copy_confirm())) return;
+    if (plan().items.length && !(await ask(m.plan_copy_confirm(), m.replace_action()))) return;
     const draft = await api<{ version: number }>(`${work.base}/antrag`);
     if (!draft.ok) return void action.setError(m.error_generic());
     await action.send("/kostenplan/aus-antrag", "POST", {
@@ -133,20 +157,81 @@ const createPlanForm = (work: Work, plan: () => Plan) => {
       applicationVersion: draft.data.version,
     });
   };
-  return { action, rows, stored, add, edit, remove, save, copy };
+  return { action, rows, stored, editing, open, close, add, edit, remove, save, copy };
 };
+
+const PlanForm = (props: { form: ReturnType<typeof createPlanForm> }) => (
+  <>
+    <p class={hintClass}>{m.cost_hint()}</p>
+    <form class={formClass} onSubmit={props.form.save} aria-label={m.plan_edit()}>
+      <For each={props.form.rows.value()} keyed={(row) => row.key}>
+        {(row, index) => (
+          <PlanRow
+            row={row()}
+            number={index() + 1}
+            edit={(changes) => props.form.edit(row().key, changes)}
+            remove={() => props.form.remove(row().key)}
+          />
+        )}
+      </For>
+      <FormState
+        focusId="kostenplan"
+        entries={[
+          {
+            label: m.plan_title(),
+            field: props.form.rows,
+            stored: () => rowsText(props.form.stored()),
+          },
+        ]}
+      />
+      <div class={actionsClass}>
+        <Button id="plan-add" onClick={props.form.add}>
+          {m.cost_add()}
+        </Button>
+        <Button type="submit" aria-disabled={busyState(props.form.action)}>
+          {m.cost_save()}
+        </Button>
+        <CancelButton
+          busy={props.form.action.busy()}
+          inputs={[props.form.rows]}
+          onCancel={() => props.form.close()}
+        />
+      </div>
+    </form>
+  </>
+);
 
 export const PlanSection = (props: { work: Work; plan: Plan }) => {
   const form = createPlanForm(props.work, () => props.plan);
   return (
     <Section id="kostenplan" title={m.plan_title()}>
       <Positions items={props.plan.items} />
-      <h3>{m.funding_received()}</h3>
+      <Show
+        when={form.editing()}
+        fallback={
+          <div class={actionsClass}>
+            <Button id="plan-edit" onClick={form.open}>
+              {m.plan_edit()}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-disabled={busyState(form.action)}
+              onClick={() => void form.copy()}
+            >
+              {m.plan_copy()}
+            </Button>
+          </div>
+        }
+      >
+        <PlanForm form={form} />
+      </Show>
+      <Messages action={form.action} />
+      <h3 class="font-semibold wrap-anywhere">{m.funding_received()}</h3>
       <Show when={props.plan.funding.length} fallback={<p>{m.funding_none()}</p>}>
-        <ul class="entries">
+        <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
           <For each={props.plan.funding} keyed={(payment) => payment.id}>
             {(payment) => (
-              <li class="record-text">
+              <li class={typedTextClass}>
                 <span>{dateLabel(payment().date)}</span>
                 <span>{moneyLabel(payment().amountCents)}</span>
               </li>
@@ -154,42 +239,6 @@ export const PlanSection = (props: { work: Work; plan: Plan }) => {
           </For>
         </ul>
       </Show>
-      <h3>{m.plan_edit()}</h3>
-      <p class="hint">{m.cost_hint()}</p>
-      <form onSubmit={form.save} aria-label={m.plan_edit()}>
-        <For each={form.rows.value()} keyed={(row) => row.key}>
-          {(row, index) => (
-            <PlanRow
-              row={row()}
-              number={index() + 1}
-              edit={(changes) => form.edit(row().key, changes)}
-              remove={() => form.remove(row().key)}
-            />
-          )}
-        </For>
-        <FormState
-          focusId="kostenplan"
-          entries={[
-            { label: m.plan_title(), field: form.rows, stored: () => rowsText(form.stored()) },
-          ]}
-        />
-        <div class="record-actions">
-          <button type="button" id="plan-add" onClick={form.add}>
-            {m.cost_add()}
-          </button>
-          <button type="submit" aria-disabled={busyState(form.action)}>
-            {m.cost_save()}
-          </button>
-          <button
-            type="button"
-            aria-disabled={busyState(form.action)}
-            onClick={() => void form.copy()}
-          >
-            {m.plan_copy()}
-          </button>
-        </div>
-      </form>
-      <Messages action={form.action} />
     </Section>
   );
 };

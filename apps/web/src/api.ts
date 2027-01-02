@@ -1,7 +1,8 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient } from "better-auth/client";
 
-export type Session = { id: string; club: string };
+/** `logo` is the version of the club's logo, it changes with the content. */
+export type Session = { id: string; club: string; logo: string | null };
 export type Member = { id: string; name: string; email: string };
 export type AccessKey = { id: string; name?: string | null };
 

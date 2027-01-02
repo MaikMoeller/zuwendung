@@ -1,3 +1,4 @@
+import { factsClass, hintClass, typedTextClass } from "@zuwendung/ui";
 import { For, Show } from "solid-js";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
@@ -15,10 +16,10 @@ export const paymentName = (payment: { number: string; year: number; date: strin
 export const FiguresList = (props: { figures: Figures }) => (
   <>
     <Show when={props.figures.positions.length} fallback={<p>{m.plan_empty()}</p>}>
-      <ul class="entries">
+      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
         <For each={props.figures.positions} keyed={(item) => item.id}>
           {(item) => (
-            <li class="record-text">
+            <li class={typedTextClass}>
               <strong>{item().label}</strong>
               <span>
                 {m.figure_position({
@@ -33,7 +34,7 @@ export const FiguresList = (props: { figures: Figures }) => (
         </For>
       </ul>
     </Show>
-    <dl class="facts">
+    <dl class={factsClass}>
       <div>
         <dt>{m.figure_planned()}</dt>
         <dd>{eurosLabel(props.figures.plannedCents)}</dd>
@@ -91,13 +92,13 @@ export const ReceiptList = (props: { entries: ReceiptRow[]; payments: ReportPaym
   };
   return (
     <Show when={props.entries.length} fallback={<p>{m.receipts_none()}</p>}>
-      <ul class="entries">
+      <ul class="divide-y divide-border rounded-lg border border-border *:flex *:flex-wrap *:items-center *:justify-between *:gap-3 *:px-4 *:py-3 *:wrap-anywhere">
         <For each={props.entries} keyed={(entry) => entry.position}>
           {(entry) => (
-            <li class="record-text">
+            <li class={typedTextClass}>
               <strong>{m.receipt_position({ number: entry().position })}</strong>
               <span>{described(entry()) || m.unknown()}</span>
-              <span class="hint">{booked(entry().paymentIds)}</span>
+              <span class={hintClass}>{booked(entry().paymentIds)}</span>
             </li>
           )}
         </For>
