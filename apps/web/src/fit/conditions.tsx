@@ -6,6 +6,7 @@ import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { m } from "../paraglide/messages.js";
 import { conditionRank } from "./counts.ts";
 import { type Close, Editable, noticeOf } from "./editing.tsx";
@@ -70,8 +71,8 @@ export const ConditionForm = (props: Props) => {
           {props.condition ? m.condition_save() : m.condition_add()}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

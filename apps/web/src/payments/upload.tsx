@@ -15,6 +15,7 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import type { Work } from "../deadlines/work.ts";
 import { holdFocus, rescueFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import {
@@ -180,9 +181,9 @@ const UploadForm = (props: {
         />
         <Button
           aria-disabled={busyState(props.upload.action)}
-          onClick={() => {
+          onClick={async () => {
             if (props.upload.action.busy()) return;
-            picked.discard();
+            if (!(await giveUp(picked))) return;
             props.upload.clear();
             props.close();
           }}

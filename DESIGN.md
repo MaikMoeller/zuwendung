@@ -90,10 +90,13 @@ steht mit Herkunft in `NOTICE`.
   bestehen. Jedes Feld hat eine sichtbare Beschriftung, der Fehler steht am Feld und ist damit verknüpft. Beträge gibt
   man in Euro ein.
 - **Eingaben gehen nicht verloren:** Bei einem Konflikt lädt die Seite den neuen Stand, Getipptes bleibt stehen. Die
-  Meldung verlinkt auf den aktuellen Eintrag in einem neuen Tab. Wer mit ungespeicherten Eingaben wegwill, wird gefragt.
+  Meldung verlinkt auf den aktuellen Eintrag in einem neuen Tab. Wer mit ungespeicherten Eingaben
+  wegwill oder abbricht, wird gefragt.
 - **Reiter** sind Links mit eigener Adresse.
 - **Menü „…“** enthält nur seltene Aktionen. Freigabe, Warnungen und der nächste Schritt stehen nie darin.
-- **Löschen, Verwerfen, Entknüpfen und Zurücknehmen** fragen nach und nennen die Folge.
+- **Löschen, Verwerfen, Entknüpfen und Zurücknehmen** fragen nach und nennen die Folge. Braucht es einen Grund,
+  steht die Folge über dem Feld.
+- **Antrag und Bericht** zeigen am PC ohne Auswahl den Abschnitt „Prüfen und freigeben“, am Handy die Liste der Abschnitte.
 - **Bestätigungen** stehen am Ort der Handlung und verschwinden nicht von selbst.
 - **Gesperrte Schaltflächen** bleiben fokussierbar und nennen den Grund.
 

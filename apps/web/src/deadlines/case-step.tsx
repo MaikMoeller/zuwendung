@@ -207,6 +207,7 @@ export const CaseNextStep = (props: Props) => {
               change={props.change}
               status="verworfen"
               label={m.discard()}
+              hint={m.discard_hint()}
             />
           </div>
         </Show>

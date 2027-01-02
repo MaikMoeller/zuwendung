@@ -31,7 +31,7 @@ export const busyState = (action: Action) => (action.busy() ? "true" : "false");
 export const sizeLabel = (bytes: number) => {
   const [unit, value] =
     bytes >= 1_000_000 ? ["MB", bytes / 1_000_000] : ["kB", Math.max(1, bytes / 1000)];
-  return `${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+  return `${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value)}\u00a0${unit}`;
 };
 
 export const validLabel = (validUntil: string | null) =>

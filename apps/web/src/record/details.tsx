@@ -3,6 +3,7 @@ import { Button } from "@zuwendung/ui";
 import { createSignal, flush, Show } from "solid-js";
 import type { Work } from "../deadlines/work.ts";
 import { focus, holdFocus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import type { Case, Lead } from "../funding.ts";
 import { FundingForm } from "../funding-form.tsx";
 import { m } from "../paraglide/messages.js";
@@ -14,7 +15,7 @@ export const createDetails = (work: Work) => {
   const [editing, setEditing] = createSignal(false);
   const [notice, setNotice] = createSignal("");
   const [dirty, setDirty] = createSignal(false);
-  work.inputs.track(m.edit_details(), {
+  const input = work.inputs.track(m.edit_details(), {
     dirty,
     typed: () => null,
     discard: () => {
@@ -25,8 +26,8 @@ export const createDetails = (work: Work) => {
     setNotice("");
     setEditing(true);
   };
-  const close = () => {
-    setDirty(false);
+  const close = async () => {
+    if (!(await giveUp(input))) return;
     setEditing(false);
     focus("details-edit");
   };
@@ -86,7 +87,7 @@ export const DetailsSection = (props: {
           group={props.group}
           record={props.row}
           onSaved={props.details.saved}
-          onCancel={props.details.close}
+          onCancel={() => void props.details.close()}
           onDirtyChange={props.details.setDirty}
           onConflict={props.details.reload}
         />

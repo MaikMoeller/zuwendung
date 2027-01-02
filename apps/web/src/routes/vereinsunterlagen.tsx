@@ -24,6 +24,7 @@ import type { Work } from "../deadlines/work.ts";
 import { createPage } from "../fit/page.ts";
 import { holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 
@@ -121,10 +122,9 @@ const UploadForm = (props: { work: Work; action: LibraryAction; close: () => voi
         />
         <Button
           aria-disabled={busyState(props.action)}
-          onClick={() => {
+          onClick={async () => {
             if (props.action.busy()) return;
-            picked.discard();
-            validUntil.discard();
+            if (!(await giveUp(picked, validUntil))) return;
             props.action.clear();
             props.close();
           }}
@@ -216,9 +216,9 @@ const LibraryEntry = (props: { work: Work; file: FileInfo; onRemoved: (name: str
               />
               <Button
                 aria-disabled={action.busy() ? "true" : "false"}
-                onClick={() => {
+                onClick={async () => {
                   if (action.busy()) return;
-                  day.discard();
+                  if (!(await giveUp(day))) return;
                   action.clear();
                   close();
                 }}

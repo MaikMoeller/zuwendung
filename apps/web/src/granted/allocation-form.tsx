@@ -7,6 +7,7 @@ import { busyState, Messages } from "../antrag/parts.tsx";
 import { sameAmount } from "../deadlines/model.ts";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { type Close, noticeOf } from "../fit/editing.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { germanEuros } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
 import { m } from "../paraglide/messages.js";
@@ -214,8 +215,8 @@ export const AllocationForm = (props: Props) => {
           </Button>
         </Show>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

@@ -14,6 +14,7 @@ import { type Close, Editable } from "../fit/editing.tsx";
 import { Area, ExternalLink } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { dateLabel, statusLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { ChangeValues } from "./change-values.tsx";
@@ -83,6 +84,7 @@ const Reject = (props: ReviewProps & { close: Close }) => {
       <Area
         field={form.fields.reason}
         label={m.search_optional_reason()}
+        hint={m.search_discard_hint()}
         maxlength={1000}
         rows={2}
       />
@@ -95,8 +97,8 @@ const Reject = (props: ReviewProps & { close: Close }) => {
           {m.search_discard()}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

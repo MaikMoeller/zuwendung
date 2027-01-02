@@ -17,6 +17,7 @@ import { api } from "../api.ts";
 import { get } from "../fit/load.ts";
 import type { Idea } from "../fit/types.ts";
 import { ErrorMessage } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { guardInputs } from "../frame/guard.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { writeError } from "../funding.ts";
@@ -69,8 +70,9 @@ const NewIdea = (props: { close: () => void }) => {
         />
         <Button
           aria-disabled={busy() ? "true" : "false"}
-          onClick={() => {
+          onClick={async () => {
             if (busy()) return;
+            if (!(await giveUp({ dirty, discard: () => setDirty(false) }))) return;
             props.close();
           }}
         >

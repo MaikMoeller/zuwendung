@@ -4,6 +4,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Select } from "./fields.tsx";
@@ -119,8 +120,8 @@ export const PrioritySection = (props: { work: Work; data: ProgramData }) => {
               {m.priority_set()}
             </Button>
             <Button
-              onClick={() => {
-                form.discard();
+              onClick={async () => {
+                if (!(await giveUp(form))) return;
                 close();
               }}
             >

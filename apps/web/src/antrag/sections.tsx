@@ -172,6 +172,11 @@ export const Sections = (props: {
       <div class={cn(named() && "max-md:sr-only")}>
         <PageHead title={props.title} note={<span class="wrap-anywhere">{props.note}</span>} />
       </div>
+      <Show when={named()}>
+        <p class="mb-3 text-muted-foreground text-sm wrap-anywhere md:hidden">
+          {props.title} · {props.name}
+        </p>
+      </Show>
       <div class={overview()}>{props.intro}</div>
       <OutdatedNotice app={props.app} focusId="content" />
       <LeftInputs app={props.app} focusId="content" />

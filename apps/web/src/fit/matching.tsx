@@ -15,6 +15,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { timestampLabel } from "../funding.ts";
 import { kindLabels } from "../granted/labels.ts";
 import type { ObligationKind } from "../granted/types.ts";
@@ -122,8 +123,8 @@ const Adopt = (props: FormProps) => {
           {m.matching_change({ name: props.duty.title })}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >
@@ -158,6 +159,7 @@ const Discard = (props: FormProps) => {
     >
       <Area
         label={m.matching_reason()}
+        hint={m.matching_discard_hint()}
         field={form.fields.reason}
         required
         maxlength={1000}
@@ -169,8 +171,8 @@ const Discard = (props: FormProps) => {
           {m.matching_discard({ name: props.duty.title })}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

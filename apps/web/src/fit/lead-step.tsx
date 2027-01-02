@@ -171,6 +171,7 @@ export const LeadNextStep = (props: Props) => {
                   change={props.change}
                   status="abgelehnt"
                   label={m.reject()}
+                  hint={m.reject_hint()}
                 />
               }
             >

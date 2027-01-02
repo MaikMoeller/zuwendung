@@ -14,6 +14,7 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { kindLabels } from "../granted/labels.ts";
 import type { ObligationKind } from "../granted/types.ts";
 import { m } from "../paraglide/messages.js";
@@ -99,8 +100,8 @@ const DutyForm = (props: FormProps) => {
           {props.duty ? m.duty_save() : m.duty_add()}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

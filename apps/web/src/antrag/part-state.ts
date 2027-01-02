@@ -28,8 +28,8 @@ export const countOpen = (part: string, hrefs: readonly string[]) =>
   hrefs.filter((href) => partOf(href) === part).length;
 
 /**
- * The part that is open. Without one in the address, large screens show the first and phones none,
- * because there the list of parts is a view of its own. `kept` was the only part before the others
+ * The part that is open. Without one in the address, large screens show the release, because it reads
+ * what is stored and opens no form. Phones show none, there the list of parts is a view of its own. `kept` was the only part before the others
  * came back, for example after an unclear delivery was settled, and stays in view with its message.
  */
 export const shownPart = (
@@ -40,7 +40,10 @@ export const shownPart = (
   const first = activeTab(keys, search);
   const named = "bereich" in search && search.bereich === first;
   if (named || keys.length === 1) return first;
-  return keys.find((key) => key === kept) ?? (wide ? first : undefined);
+  return (
+    keys.find((key) => key === kept) ??
+    (wide ? (keys.find((key) => key === "freigabe") ?? first) : undefined)
+  );
 };
 
 /** Open points count first: an approval is only valid without them. */

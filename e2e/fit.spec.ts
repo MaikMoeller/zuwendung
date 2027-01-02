@@ -98,6 +98,7 @@ const fillProfile = async (page: Page) => {
   await expect(text).toBeFocused();
   await text.fill("Nur ein Versuch");
   await button(page, "Abbrechen").click();
+  await answer(page, true, "nicht gespeichert");
   await expect(edit).toBeFocused();
   await edit.click();
   await expect(text).toHaveValue("");

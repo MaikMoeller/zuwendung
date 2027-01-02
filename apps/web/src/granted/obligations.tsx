@@ -18,6 +18,7 @@ import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.
 import { type Close, Editable, NewEntry, noticeOf } from "../fit/editing.tsx";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { kindLabels } from "./labels.ts";
@@ -112,8 +113,8 @@ const Otherwise = (props: { work: Work; obligation: Obligation; close: Close }) 
           {m.obligation_fulfil_name({ name: props.obligation.title })}
         </Button>
         <Button
-          onClick={() => {
-            note.discard();
+          onClick={async () => {
+            if (!(await giveUp(note))) return;
             props.close();
           }}
         >

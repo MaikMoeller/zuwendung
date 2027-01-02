@@ -5,6 +5,7 @@ import type { Work } from "../deadlines/work.ts";
 import { Area } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { type CaseStatus, type LeadStatus, type RecordSummary, writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 
@@ -92,6 +93,8 @@ export const ReasonForm = (props: {
   change: StatusChange;
   status: Status;
   label: string;
+  /** What follows from it, readable before anything happens */
+  hint: string;
 }) => {
   const form = createTracked(props.work, props.label, {
     reason: { label: m.reason(), stored: () => "" },
@@ -106,7 +109,14 @@ export const ReasonForm = (props: {
         void props.change.update(props.status, sent.reason, () => form.settle(sent));
       }}
     >
-      <Area label={m.reason()} field={form.fields.reason} required maxlength={1000} rows={2} />
+      <Area
+        label={m.reason()}
+        hint={props.hint}
+        field={form.fields.reason}
+        required
+        maxlength={1000}
+        rows={2}
+      />
       <div class={actionsClass}>
         <Button
           type="submit"
@@ -116,8 +126,8 @@ export const ReasonForm = (props: {
           {props.label}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.change.close();
           }}
         >

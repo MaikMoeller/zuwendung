@@ -61,10 +61,12 @@ test("Filtern behält getippte Begründungen und gewählte Belege", async ({ pag
 
   // Once nothing is open any more, the entries follow the filter again.
   await entry("Ahornladen").getByRole("button", { name: "Abbrechen" }).click();
+  await answer(page, true);
   await expect(
     entry("Ahornladen").getByRole("button", { name: "Begründung ändern" }),
   ).toBeFocused();
   await entry("Birkenladen").getByRole("button", { name: "Abbrechen" }).click();
+  await answer(page, true);
   await search.fill("Buchen");
   await expect(details).toHaveCount(1);
 });
@@ -85,8 +87,14 @@ for (const [path, open, label, text] of [
     await answer(page, false, "noch nicht gespeichert");
     await expect(field).toHaveValue(text);
 
-    // What was given up on purpose needs no question.
+    // Cancelling asks as well, and staying keeps what was typed.
     await page.getByRole("button", { name: "Abbrechen" }).click();
+    await answer(page, false, "nicht gespeichert");
+    await expect(field).toHaveValue(text);
+
+    // What was given up on purpose needs no second question.
+    await page.getByRole("button", { name: "Abbrechen" }).click();
+    await answer(page, true);
     await leave.click();
     await expect(page.getByRole("heading", { level: 1, name: "Akten" })).toBeVisible();
   });

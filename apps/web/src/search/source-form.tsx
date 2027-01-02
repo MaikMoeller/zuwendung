@@ -15,6 +15,7 @@ import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { Input, Select } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import { ErrorMessage, holdFocus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { m } from "../paraglide/messages.js";
 import type { Source } from "./types.ts";
 import { rhythmLabels, sourceErrors } from "./words.ts";
@@ -177,9 +178,9 @@ export const SourceForm = (props: SourceProps) => {
         />
         <Button
           aria-disabled={busyState(action)}
-          onClick={() => {
+          onClick={async () => {
             if (action.busy()) return;
-            form.discard();
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

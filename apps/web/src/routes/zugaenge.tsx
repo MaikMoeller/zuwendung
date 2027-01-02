@@ -21,6 +21,7 @@ import { createState } from "../antrag/state.ts";
 import { api } from "../api.ts";
 import { ErrorMessage, focus, holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { guardInputs } from "../frame/guard.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { timestampLabel } from "../funding.ts";
@@ -205,8 +206,9 @@ const CreateAccess = (props: { state: State; close: () => void }) => {
         />
         <Button
           aria-disabled={busyState(props.state.action)}
-          onClick={() => {
+          onClick={async () => {
             if (props.state.action.busy()) return;
+            if (!(await giveUp({ dirty, discard: () => setDirty(false) }))) return;
             props.state.clear();
             props.close();
           }}

@@ -16,6 +16,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { api } from "../api.ts";
 import type { Work } from "../deadlines/work.ts";
 import { ErrorMessage, focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { statusLabel, writeError } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Input, Select } from "./fields.tsx";
@@ -233,8 +234,8 @@ export const FollowForm = (props: Props) => {
           {m.follow()}
         </Button>
         <Button
-          onClick={() => {
-            follow.form.discard();
+          onClick={async () => {
+            if (!(await giveUp(follow.form))) return;
             props.close();
           }}
         >

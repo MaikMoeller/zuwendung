@@ -48,6 +48,7 @@ test("Eingaben überstehen den Wechsel des Abschnitts", async ({ page }) => {
   ).toHaveText("Unklar");
   await openPart(page, "Fragen");
   await questions.getByRole("button", { name: "Abbrechen" }).click();
+  await answer(page, true, "nicht gespeichert");
   await expect(questions.getByRole("button", { name: "Neue Frage" })).toBeFocused();
   await questions.getByRole("button", { name: "Neue Frage" }).click();
   await expect(questions.getByLabel("Neue Frage")).toHaveValue("");

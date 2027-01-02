@@ -5,6 +5,7 @@ import { busyState, Messages, Section } from "../antrag/parts.tsx";
 import { type Close, Editable, noticeOf } from "../fit/editing.tsx";
 import { Area } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
+import { giveUp } from "../frame/give-up.ts";
 import type { Case } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { createWorkAction, type Work } from "./work.ts";
@@ -64,8 +65,8 @@ const NoteForm = (props: Props & { close: Close }) => {
           {m.note_save()}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

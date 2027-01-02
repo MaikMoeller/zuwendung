@@ -19,8 +19,8 @@ alten Gestaltungsregeln mehr.
 - T-01, O-01, O-03: Auch diese Seiten nutzen Tailwind, die Bausteine aus `packages/ui` und Symbole aus `lucide`.
 - O-04: Ändert sich beim Bauen eine Gestaltungsregel, ändert sich `DESIGN.md` mit.
 - O-05: Der Pull Request zeigt Bilder bei 390 und 1280 px, hell und dunkel, mit erfundenen Daten.
-- V-03, V-04, V-05, V-28, V-30, V-39: Alle Vorgaben zu Freigabe und Versand aus Paket 4 und 6 gelten unverändert. Warnungen und Bestätigungen werden weder
-  versteckt noch abgekürzt.
+- V-03, V-04, V-05, V-28, V-30, V-39: Alle Vorgaben zu Freigabe und Versand aus Paket 4 und 6 gelten unverändert.
+  Warnungen und Bestätigungen werden weder versteckt noch abgekürzt.
 - V-58: Das Logo des Vereins ersetzt das neutrale Zeichen. Nur geprüftes SVG, nur mit Sitzung, nur als Bild.
 
 ## Umfang

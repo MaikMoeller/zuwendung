@@ -11,6 +11,7 @@ import {
 import { createSignal, For, Show, untrack } from "solid-js";
 import { characterCount } from "../../../../packages/foerderung/src/application.ts";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, type Change, createChange } from "./action.ts";
@@ -209,8 +210,8 @@ const NewText = (props: { app: App; action: Change; close: () => void }) => {
     // What was typed while saving stays in the form.
     if (added && !form.dirty()) props.close();
   };
-  const cancel = () => {
-    form.discard();
+  const cancel = async () => {
+    if (!(await giveUp(form))) return;
     props.close();
   };
   return (

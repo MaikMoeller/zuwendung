@@ -11,6 +11,7 @@ import { createTracked } from "../fit/tracked.ts";
 import type { Idea } from "../fit/types.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -179,9 +180,9 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
               <SaveButton label={m.idea_save()} busyLabel={m.saving()} busy={action.busy()} />
               <Button
                 aria-disabled={action.busy() ? "true" : "false"}
-                onClick={() => {
+                onClick={async () => {
                   if (action.busy()) return;
-                  form.discard();
+                  if (!(await giveUp(form))) return;
                   clear();
                   close();
                 }}

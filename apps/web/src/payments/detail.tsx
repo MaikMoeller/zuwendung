@@ -23,6 +23,7 @@ import { api } from "../api.ts";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { holdFocus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { dateLabel, eurosLabel } from "../funding.ts";
 import { moneyLabel } from "../money.ts";
@@ -167,9 +168,9 @@ const ReceiptForm = (props: {
         />
         <Button
           aria-disabled={busyState(props.action)}
-          onClick={() => {
+          onClick={async () => {
             if (props.action.busy()) return;
-            picked.discard();
+            if (!(await giveUp(picked))) return;
             clear(props.action);
             props.close();
           }}
@@ -259,9 +260,9 @@ const NoReceipt = (props: {
             />
             <Button
               aria-disabled={props.action.busy() ? "true" : "false"}
-              onClick={() => {
+              onClick={async () => {
                 if (props.action.busy()) return;
-                reason.discard();
+                if (!(await giveUp(reason))) return;
                 clear(props.action);
                 close();
               }}

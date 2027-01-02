@@ -5,13 +5,15 @@ import {
   hintClass,
   labelClass,
   SaveButton,
+  TextField,
   typedTextClass,
 } from "@zuwendung/ui";
-import { For, Show, untrack } from "solid-js";
+import { createSignal, For, flush, Show, untrack } from "solid-js";
 import { type App, createChange } from "../antrag/action.ts";
 import { createField, createForm, sameTrimmed } from "../antrag/field.ts";
 import { FormState } from "../antrag/form-state.tsx";
 import { Messages, Section } from "../antrag/parts.tsx";
+import { focus } from "../forms.tsx";
 import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { deviationName } from "./describe.ts";
@@ -28,13 +30,17 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
   const from = track(m.period_from(), createField(stored.from));
   const to = track(m.period_to(), createField(stored.to));
   const form = createForm({ from, to });
+  const [wrong, setWrong] = createSignal(false);
   const label = (value: string) => (value ? dateLabel(value) : "");
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const sent = form.values();
     if (sent.from && sent.to && sent.from > sent.to) {
       action.setNotice("");
-      return void action.setError(m.notice_period_error());
+      action.setError("");
+      setWrong(true);
+      flush();
+      return focus("period-to");
     }
     await action.change(
       "/zeitraum",
@@ -54,18 +60,23 @@ export const PeriodSection = (props: { app: App; report: ReportData }) => {
               class={controlClass}
               type="date"
               value={from.value()}
-              onInput={(event) => from.set(event.currentTarget.value)}
+              onInput={(event) => {
+                setWrong(false);
+                from.set(event.currentTarget.value);
+              }}
             />
           </label>
-          <label class={labelClass}>
-            {m.period_to()}
-            <input
-              class={controlClass}
-              type="date"
-              value={to.value()}
-              onInput={(event) => to.set(event.currentTarget.value)}
-            />
-          </label>
+          <TextField
+            id="period-to"
+            label={m.period_to()}
+            error={wrong() ? m.report_period_error() : undefined}
+            type="date"
+            value={to.value()}
+            onInput={(event) => {
+              setWrong(false);
+              to.set(event.currentTarget.value);
+            }}
+          />
         </div>
         <FormState
           focusId="zeitraum"

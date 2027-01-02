@@ -4,6 +4,7 @@ import {
   approve,
   chooseWay,
   headers,
+  openPart,
   openPoints,
   pdf,
   section,
@@ -144,6 +145,23 @@ const allocate = async (page: Page) => {
   await expect(plan.getByText("Ist 120,00", { exact: false })).toBeVisible();
 };
 
+/** The field that has to change says so, and nothing is stored. */
+const wrongPeriod = async (page: Page) => {
+  await openPart(page, "Berichtszeitraum");
+  const period = section(page, "Berichtszeitraum");
+  const end = period.getByLabel("Projekt bis");
+  await period.getByLabel("Projekt von").fill("2026-03-02");
+  await end.fill("2026-03-01");
+  await button(page, "Zeitraum speichern").click();
+  await expect(end).toBeFocused();
+  await expect(end).toHaveAttribute("aria-invalid", "true");
+  await expect(end).toHaveAccessibleDescription(/endet vor seinem Beginn/);
+  await axe(page);
+  await end.fill("");
+  await expect(end).not.toHaveAttribute("aria-invalid", "true");
+  await period.getByLabel("Projekt von").fill("");
+};
+
 const approveReport = async (page: Page) => {
   await openTab(page, "Pflichten");
   await page.getByRole("link", { name: `Bericht zu ${duty}` }).click();
@@ -154,6 +172,7 @@ const approveReport = async (page: Page) => {
       .getByRole("navigation", { name: "Abschnitte" })
       .getByRole("link", { name: /^Berichtszeitraum/ }),
   ).toContainText("Unklar");
+  await wrongPeriod(page);
   await chooseWay(page, "post");
   await addText(page, "Verlauf", "Alles hat stattgefunden.", "Texte des Berichts");
   await expect(openPoints(page)).toContainText("Es gibt keine offenen Punkte.");

@@ -12,6 +12,7 @@ import { FormState } from "../antrag/form-state.tsx";
 import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { timestampLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { Area, Select } from "./fields.tsx";
@@ -139,8 +140,8 @@ const RatingForm = (props: Props & { start: Start | undefined; close: () => void
           {m.rating_save()}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             close();
           }}
         >

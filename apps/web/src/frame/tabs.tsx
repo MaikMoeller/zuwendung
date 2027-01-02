@@ -78,7 +78,7 @@ export const Tabs = (props: { tabs: readonly Tab[] }) => {
                   activeOptions={{ exact: true, explicitUndefined: false }}
                   aria-current={active() === tab().key ? "page" : undefined}
                   class={cn(
-                    "-mb-px flex min-h-tap items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm focus-visible:-outline-offset-2",
+                    "-mb-px flex min-h-tap min-w-tap items-center justify-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm focus-visible:-outline-offset-2",
                     active() === tab().key
                       ? "border-primary font-semibold text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground",

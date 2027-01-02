@@ -12,7 +12,12 @@ export const axe = async (page: Page) => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       expect(
-        (await new AxeBuilder({ page }).analyze()).violations,
+        (
+          await new AxeBuilder({ page })
+            // Not on by default: who speaks to the screen says what a button shows.
+            .options({ rules: { "label-content-name-mismatch": { enabled: true } } })
+            .analyze()
+        ).violations,
         `${page.url()} ${width} ${colorScheme}`,
       ).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

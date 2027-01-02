@@ -6,6 +6,7 @@ import type { FileInfo } from "../antrag/types.ts";
 import { createWorkAction, type Work, type WorkAction } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { m } from "../paraglide/messages.js";
 import { type Close, Editable, NewEntry, noticeOf } from "./editing.tsx";
 import { Input, Select } from "./fields.tsx";
@@ -70,8 +71,8 @@ const DocumentForm = (props: FormProps) => {
           {current() ? m.document_save() : m.document_add()}
         </Button>
         <Button
-          onClick={() => {
-            form.discard();
+          onClick={async () => {
+            if (!(await giveUp(form))) return;
             props.close();
           }}
         >

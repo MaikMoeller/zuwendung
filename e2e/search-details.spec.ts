@@ -94,6 +94,7 @@ test("Abgelehntes Speichern und Löschen einer Quelle behält den Fokus", async 
   // The address is what has to change.
   await expect.soft(sources.getByLabel("Adresse der Quelle")).toBeFocused();
   await sources.getByRole("button", { name: "Abbrechen" }).click();
+  await answer(page, true, "nicht gespeichert");
   const remove = sources.getByRole("button", { name: `Löschen: ${source}` });
   await remove.focus();
   await page.keyboard.press("Enter");

@@ -21,7 +21,7 @@ export const Progress = (props: { status: CaseStatus }) => {
           <li
             aria-current={index() === current() ? "step" : undefined}
             class={cn(
-              "min-w-0 flex-1 border-t-4 pt-1 text-xs wrap-anywhere",
+              "min-w-0 flex-auto border-t-4 pt-1 text-xs wrap-anywhere",
               index() <= current() ? "border-primary" : "border-border text-muted-foreground",
               index() === current() && "font-semibold",
             )}

@@ -32,9 +32,9 @@ it("shows the part that the address names", () => {
   expect(shownPart(keys, { bereich: "texte" }, { wide: true })).toBe("texte");
 });
 
-it("shows the first part without a name, and on phones the overview", () => {
+it("shows what is stored without a name, and on phones the overview", () => {
   for (const search of [{}, { bereich: "gibt-es-nicht" }]) {
-    expect(shownPart(keys, search, { wide: true })).toBe("weg");
+    expect(shownPart(keys, search, { wide: true })).toBe("freigabe");
     expect(shownPart(keys, search, { wide: false })).toBeUndefined();
   }
 });

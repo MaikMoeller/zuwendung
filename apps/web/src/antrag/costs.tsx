@@ -12,6 +12,7 @@ import { createSignal, For, Show } from "solid-js";
 import { costKinds, costTotals } from "../../../../packages/foerderung/src/application.ts";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { focus } from "../forms.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { eurosLabel, germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -144,8 +145,8 @@ const NewCost = (props: {
     // What was typed while saving stays in the form.
     if (added && !row.dirty()) props.close();
   };
-  const cancel = () => {
-    row.discard();
+  const cancel = async () => {
+    if (!(await giveUp(row))) return;
     props.close();
   };
   return (

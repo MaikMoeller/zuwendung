@@ -3,6 +3,7 @@ import { Button, controlClass, formClass, hintClass, labelClass, linkClass } fro
 import { createSignal, For, Show, untrack } from "solid-js";
 import { maxFileBytes } from "../../../../packages/foerderung/src/application.ts";
 import { ask } from "../frame/ask.tsx";
+import { giveUp } from "../frame/give-up.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { type App, type Change, createChange } from "./action.ts";
@@ -87,9 +88,8 @@ const AddFile = (props: { app: App; action: Change; library: FileInfo[]; close: 
   const finish = (saved: boolean) => {
     if (saved && !picked.dirty() && !chosen.dirty()) props.close();
   };
-  const cancel = () => {
-    picked.discard();
-    chosen.discard();
+  const cancel = async () => {
+    if (!(await giveUp(picked, chosen))) return;
     props.close();
   };
   const upload = async (event: SubmitEvent) => {
