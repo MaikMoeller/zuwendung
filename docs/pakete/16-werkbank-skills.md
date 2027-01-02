@@ -1,4 +1,4 @@
-# Paket 16: Arbeits-Skills der Werkbank
+# Paket 16: Arbeits-Skills
 
 ## Ziel
 
@@ -6,23 +6,36 @@ Prüfen, Testen und Eingrenzen von Fehlern laufen bei jedem Agenten gleich ab.
 
 ## Vorgaben
 
-- V-19: Passende Skills der Werkbank sind übernommen oder durch eigene ersetzt, mit Herkunft.
+- V-19: Eigene Skills ersetzen die der Werkbank. `AGENTS.md` verweist auf einen festen Stand, jeder Skill nennt sein Vorbild.
 - V-21: Die CI prüft Titel und Issue-Bezug eines Pull Requests, oder der Maintainer verzichtet darauf.
+
+## Entscheidungen des Maintainers (01.01.2027)
+
+- Aus der Werkbank wird nichts kopiert, weil sie keine Lizenz hat. Nach einer Lizenz wird nicht gefragt. Die Skills sind
+  selbst geschrieben und nennen die Werkbank als Vorbild.
+- Es gibt zwei Skills, `paket-pruefen` und `fehler-eingrenzen`. Sie liegen in `grundlagen`, weil sie für jedes Projekt
+  gelten.
+- Auf die Prüfung von Titel und Issue-Bezug in der CI wird verzichtet.
 
 ## Was es schon gibt
 
-Die [Werkbank](https://github.com/Speicherstadt/werkbank) hat passende Skills, aber keine Lizenz. Ohne Lizenz wird nichts
-kopiert. Das Paket beginnt, wenn die Lizenz geklärt ist. Bleibt sie aus, entscheidet der Maintainer über eigene Skills.
+| Skill der [Werkbank](https://github.com/Speicherstadt/werkbank) | Entscheidung |
+|---|---|
+| `beitrag-pruefen`, `tdd-review`, `sicherheit-pruefen` | zusammen als eigener Skill `paket-pruefen` |
+| `fehler-eingrenzen` | eigener Skill mit demselben Namen |
+| `design-pruefen` | kein eigener Skill, `DESIGN.md`, axe und ein Abschnitt in `paket-pruefen` reichen |
+| `vorhaben-klaeren` | nicht nötig, offene Entscheidungen klärt der Hauptchat vor jedem Paket mit dem Maintainer |
 
 ## Umfang
 
-In Frage kommen `beitrag-pruefen`, `tdd-review`, `design-pruefen`, `sicherheit-pruefen`, `fehler-eingrenzen` und
-`vorhaben-klaeren`. Vorher klären, ob sie hierher oder nach `grundlagen` gehören.
+- Beide Skills kommen mit einem eigenen Pull Request nach `grundlagen`. Danach gibt es dort die Version `v1.1.0`.
+- `AGENTS.md` verweist auf die Skills in dieser Version.
 
 ## Nicht in diesem Paket
 
-Board, `/übernehmen` und das Schließen von Issues. Sie sind für ein Team gebaut.
+- Board, `/übernehmen` und das Schließen von Issues. Sie sind für ein Team gebaut.
+- Die Prüfung aus `grundlagen` auf `v1.1.0` anheben. Sie ändert sich nicht, den neuen Stand schlägt Renovate vor.
 
 ## Prüfung
 
-Jeder Skill wird an einem echten Paket einmal benutzt.
+Jeder Skill wird an einem echten Paket einmal benutzt. Die Prüfung aus `grundlagen` und `bun run check` sind grün.

@@ -29,12 +29,17 @@ Vorgaben und ihr Stand: `docs/uebernahme.md`. Ablauf: `docs/mitwirken.md`. Es ge
   Oberfläche auf Deutsch, Texte über Paraglide in `messages/de.json` und `messages/en.json`.
 - Texte duzen und haben keine Gedankenstriche.
 - Funktional, keine Klassen, Fehler als Werte. Dateien bis etwa 400, Funktionen bis etwa 80 Zeilen.
-- Ein Bugfix beginnt mit einem fehlschlagenden Test. Tests laufen auf eigenen Ports und Wegwerf-Datenbanken.
+- Ein Bugfix beginnt mit einem fehlschlagenden Test. Ist die Ursache unklar, gilt der Skill
+  [fehler-eingrenzen](https://github.com/MaikMoeller/grundlagen/blob/v1.1.0/skills/fehler-eingrenzen/SKILL.md).
+- Tests laufen auf eigenen Ports und Wegwerf-Datenbanken.
 - Aus Soll übernommener Code wird auf das Nötige gekürzt. Die Herkunft steht in `NOTICE`.
 - Eine neue Abhängigkeit nur, wenn eigener Code nicht reicht, mit Grund im Pull Request.
 
 ## Prüfung vor dem Pull Request
 
+- Jede Prüfung läuft nach dem Skill
+  [paket-pruefen](https://github.com/MaikMoeller/grundlagen/blob/v1.1.0/skills/paket-pruefen/SKILL.md).
+  Hier steht, wer prüft.
 - Jedes Paket prüft ein frischer Agent eines anderen Anbieters als der, der den Code geschrieben hat. Er bekommt
   Projektnotiz, Auftrag aus `docs/pakete/`, `docs/uebernahme.md` und Diff. Zuerst prüft er, ob der Auftrag alle Vorgaben
   enthält, dann Code und Abnahmekriterien.
