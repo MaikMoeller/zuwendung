@@ -13,6 +13,8 @@ alten Gestaltungsregeln mehr.
 - Das Logo ist ein eigenes Feld in den Vereinsdaten, nur als SVG, damit es wenig Platz braucht. Eine Umwandlung aus
   anderen Formaten gibt es nicht.
 - Datenmodell, API und Rechte bleiben gleich. Einzige Ausnahme ist das Logo.
+- Nachtrag vom 02.01.2027: Die Auslieferung des Logos erlaubt eingebettete Stile, weil manche Browser sonst Farben
+  weglassen könnten. Der Link „Antrag öffnen“ bleibt auch bei Akten, deren Antrag außerhalb der App läuft.
 
 ## Vorgaben
 
