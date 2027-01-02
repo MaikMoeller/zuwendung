@@ -177,7 +177,7 @@ const NoticeForm = (props: { work: Work; notice: Notice; close: Close }) => {
 
 const UploadForm = (props: { work: Work; notice: Notice; close: Close }) => {
   const action = createWorkAction(props.work);
-  const { pick, uploaded } = createPick(props.work);
+  const { pick, uploaded, dirty } = createPick(props.work);
   const upload = async (event: SubmitEvent) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
@@ -190,8 +190,9 @@ const UploadForm = (props: { work: Work; notice: Notice; close: Close }) => {
     data.set("file", file);
     data.set("version", String(props.notice.version));
     const settle = () => uploaded(form, file);
-    if (await action.send("/bescheid/datei", "POST", data, { settle }))
-      props.close(noticeOf(action));
+    const saved = await action.send("/bescheid/datei", "POST", data, { settle });
+    // A file picked meanwhile is not uploaded yet and stays in view.
+    if (saved && !dirty()) props.close(noticeOf(action));
   };
   return (
     <form class={formClass} onSubmit={upload}>

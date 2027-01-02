@@ -14,7 +14,7 @@ import { dateLabel } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
 import { type App, blocked, blockedText, createAction, rejected } from "./action.ts";
 import { PortalLink } from "./contents.tsx";
-import { createField } from "./field.ts";
+import { createField, sameTrimmed } from "./field.ts";
 import { busyState, Messages, Section } from "./parts.tsx";
 import type { Approval, ContentsProps, CopyText, Delivery, Submission } from "./types.ts";
 
@@ -82,8 +82,14 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
   const [today, setToday] = createSignal(berlinDay(Date.now()));
   // The suggested day stays, even if the page is open past midnight.
   const suggested = untrack(today);
-  const day = createField(() => suggested);
-  const reference = createField(() => "");
+  const day = props.app.inputs.trackAside(
+    m.submitted_date(),
+    createField(() => suggested),
+  );
+  const reference = props.app.inputs.trackAside(
+    m.reference_optional(),
+    createField(() => "", sameTrimmed),
+  );
   // Any way to reach or use the date field, which may keep the focus past midnight.
   const refresh = () => setToday(berlinDay(Date.now()));
   const submit = (event: SubmitEvent) => {
@@ -92,18 +98,23 @@ const SubmitForm = (props: { app: App; checksum: string; done: () => void }) => 
       action.setNotice("");
       return void action.setError(blockedText(props.app));
     }
-    const submittedAt = dayTimestamp(day.value(), Date.now());
+    const sent = { day: day.value(), reference: reference.value() };
+    const submittedAt = dayTimestamp(sent.day, Date.now());
+    const settle = () => {
+      day.settle(sent.day);
+      reference.settle(sent.reference);
+    };
     void action.run(async () => {
       const result = await api(`${props.app.base}/einreichen`, "POST", {
         checksum: props.checksum,
         submittedAt,
-        ...(reference.value().trim() && { reference: reference.value().trim() }),
+        ...(sent.reference.trim() && { reference: sent.reference.trim() }),
       });
       if (!result.ok) {
         action.setError(await rejected(props.app, result));
         return false;
       }
-      if (!(await props.app.reload())) {
+      if (!(await props.app.reload(settle))) {
         action.setError(m.saved_not_loaded());
         return false;
       }

@@ -144,7 +144,15 @@ const createIdea = async (page: Page) => {
   await expect(button(page, "Angaben ändern")).toBeFocused();
   await expect(details.getByText("Gespeichert.")).toBeVisible();
   await button(page, "Freigeben: Ziel").click();
-  await expect(button(page, "Freigabe zurückziehen: Ziel")).toBeVisible();
+  // Taking it back asks first, as it does for the club details.
+  const withdraw = button(page, "Freigabe zurückziehen: Ziel");
+  await withdraw.click();
+  await answer(page, false, "Ziel");
+  await expect(withdraw).toBeFocused();
+  await withdraw.click();
+  await answer(page, true);
+  await button(page, "Freigeben: Ziel").click();
+  await expect(withdraw).toBeVisible();
   await check(page);
 };
 

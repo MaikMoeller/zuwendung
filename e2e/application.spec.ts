@@ -207,6 +207,7 @@ test("Der Wechsel weg von E-Mail löscht das Anschreiben erst nach Rückfrage", 
   await save.click();
   await answer(page, true);
   await expect(section(page, "Anschreiben")).toBeHidden();
+  await expect(save).toBeFocused();
 });
 
 test("Unklarer Versand lässt sich klären", async ({ page }) => {

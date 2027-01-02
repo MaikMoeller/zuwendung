@@ -69,15 +69,15 @@ export const FormActions = (props: { label: string; action: Action; cancel: () =
 export const UnsavedNotice = (props: { app: App; focusId: string }) => {
   const discard = async () => {
     if (!(await ask(m.unsaved_discard_confirm(), m.discard_action()))) return;
-    props.app.inputs.discard();
+    props.app.inputs.discardBlocking();
     focus(props.focusId);
   };
   return (
-    <Show when={props.app.inputs.unsaved()}>
+    <Show when={props.app.inputs.blocking()}>
       <p>{m.unsaved_block()}</p>
-      <Show when={props.app.inputs.unsavedLabels().length}>
+      <Show when={props.app.inputs.blockingLabels().length}>
         <p class={`${hintClass} wrap-anywhere`}>
-          {m.unsaved_where({ names: props.app.inputs.unsavedLabels().join(", ") })}
+          {m.unsaved_where({ names: props.app.inputs.blockingLabels().join(", ") })}
         </p>
       </Show>
       <Button onClick={discard}>{m.unsaved_discard()}</Button>

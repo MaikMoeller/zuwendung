@@ -10,6 +10,7 @@ import { Area, Input } from "../fit/fields.tsx";
 import { createTracked } from "../fit/tracked.ts";
 import type { Idea } from "../fit/types.ts";
 import { focus } from "../forms.tsx";
+import { ask } from "../frame/ask.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 import { germanEuros } from "../funding.ts";
 import { m } from "../paraglide/messages.js";
@@ -152,6 +153,8 @@ export const IdeaForm = (props: { work: Work; idea: Idea }) => {
       action.setNotice("");
       return void action.setError(m.save_text_first());
     }
+    const name = labels[field]();
+    if (!released && !(await ask(m.release_off_confirm({ name }), m.release_off_action()))) return;
     await action.send(`${path()}/freigabe`, "PUT", {
       field,
       released,

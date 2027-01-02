@@ -246,3 +246,34 @@ test("Gespeicherten Text löscht erst eine Rückfrage", async ({ page }) => {
     await expect(entry.getByText(empty)).toBeVisible();
   }
 });
+
+test("Ein Logo, das jemand anderes inzwischen hochgeladen hat, bleibt beim Entfernen stehen", async ({
+  page,
+}) => {
+  await setUp(page);
+  const url = "/api/profil/logo";
+  const put = async (side: number) => {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="' +
+      side +
+      '" height="4"/></svg>';
+    const r = await page.request.put(url, {
+      headers,
+      multipart: {
+        file: { name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) },
+      },
+    });
+    expect(r.status()).toBe(200);
+    return svg;
+  };
+  await put(1);
+  await page.goto("/verein");
+  await button(page, "Logo entfernen").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const newer = await put(3);
+  await answer(page, true);
+  await expect(section(page, "Logo").getByRole("alert")).toBeVisible();
+  const r = await page.request.get(url);
+  expect(r.status()).toBe(200);
+  expect(await r.text()).toEqual(newer);
+});

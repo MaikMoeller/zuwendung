@@ -13,9 +13,10 @@ import {
 } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { axe } from "./axe.ts";
-import { fillWithLongNames, tooSmall } from "./design-steps.ts";
+import { addRecord, fillWithLongNames, tooSmall } from "./design-steps.ts";
 
 const phone = { width: 390, height: 844 };
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const parts = (page: Page) => page.getByRole("navigation", { name: "Abschnitte" });
 const wayBack = (page: Page) =>
   page.getByRole("banner").getByRole("link", { name: "Antrag", exact: true });
@@ -147,4 +148,24 @@ test("Mit langen Namen passen alle Abschnitte auf 360 px", async ({ page }) => {
       await expect(links.first()).toBeVisible();
     }
   }
+});
+
+test("Die abgelaufene Frist steht am Handy auch neben der Freigabe", async ({ page }) => {
+  await setUp(page);
+  const id = await addRecord(page, "akten", "Werkstatt", {
+    deadlineState: "bekannt",
+    deadline: "2020-03-01",
+  });
+  await openApplication(page, id);
+  await chooseWay(page, "post");
+  await waiveCosts(page);
+  await addText(page, "Ziel", "Imkern lernen");
+  await openPart(page, "Prüfen und freigeben");
+  const hint = page.getByText("Die Frist ist abgelaufen.", { exact: true });
+  await expect(hint).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const release = button(page, "Diesen Stand freigeben");
+  await expect(release).toBeVisible();
+  await expect(release).toHaveAttribute("aria-disabled", "false");
+  await expect(hint).toBeVisible({ timeout: 1000 });
 });

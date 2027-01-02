@@ -7,6 +7,8 @@ export const showLogo = (next: string | null) => {
   setVersion(next);
 };
 
+export const logoVersion = version;
+
 /** The version in the address lets the browser keep the picture until it changes. */
 export const logoAddress = () => {
   const current = version();

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { createCase, section, setUp } from "./application-steps.ts";
+import { createCase, openApplication, openPart, section, setUp } from "./application-steps.ts";
 import { answer } from "./ask.ts";
 import { importExpenses, receipt } from "./payment-steps.ts";
 import { lead, post } from "./search-steps.ts";
@@ -202,4 +202,21 @@ test("Eine gespeicherte Quelle meldet das in der Liste und nimmt niemandem den F
   await expect(sources.getByRole("status")).toHaveText("Gespeichert.");
   await expect(sources.getByRole("form")).toHaveCount(0);
   await expect(elsewhere).toBeFocused();
+});
+
+test("Ein falscher Betrag im Kostenplan meldet sich am Feld", async ({ page }) => {
+  await setUp(page);
+  await openApplication(page, await createCase(page, "Sommerwerkstatt"));
+  await openPart(page, "Kosten und Finanzierung");
+  const add = page.getByRole("button", { name: "Position hinzufügen", exact: true });
+  await add.click();
+  await page.getByLabel("Bezeichnung").fill("Material");
+  const amount = page.getByLabel("Betrag (Euro)");
+  await amount.fill("1,2,3");
+  await add.click();
+  await expect(section(page, "Kosten und Finanzierung").getByRole("alert")).toBeVisible();
+  await expect(amount).toHaveAccessibleDescription(/Prüfe den Betrag/);
+  await expect(amount).toBeFocused();
+  await amount.fill("12,30");
+  await expect(amount).toHaveAccessibleDescription("");
 });

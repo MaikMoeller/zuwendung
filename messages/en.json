@@ -246,6 +246,7 @@
   "cost_remove": "Remove item {number}",
   "cost_add": "Add item",
   "cost_save": "Save cost plan",
+  "cost_amount_error": "Check the amount. Use the German format, for example 1.234,56.",
   "cost_error": "Enter a description and an amount for every item.",
   "cost_expense": "Expense",
   "cost_grant": "Requested grant",

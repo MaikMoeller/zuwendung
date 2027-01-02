@@ -129,9 +129,10 @@ bestätigt.
 
 Auf der Seite **Vereinsdaten** liegt auch das Logo. `GET`, `PUT` und `DELETE /api/profil/logo` brauchen eine
 Sitzung, API-Token und MCP erreichen sie nicht. `apps/server/src/logo/svg.ts` prüft die Datei gegen eine feste
-Liste und ändert sie nie. Ausgeliefert werden die gespeicherten Bytes mit `default-src 'none'; style-src 'unsafe-inline'; sandbox`. Die
-Sitzung nennt die Version des Logos, die App hängt sie an die Adresse. Anträge, Berichte und E-Mails nutzen
-das Logo nicht.
+Liste und ändert sie nie. Ausgeliefert werden die gespeicherten Bytes mit
+`default-src 'none'; style-src 'unsafe-inline'; sandbox`. Die Sitzung nennt die Version des Logos, die App hängt sie an
+die Adresse. `DELETE` braucht diese Version und löscht kein Logo, das inzwischen jemand anderes hochgeladen hat.
+Anträge, Berichte und E-Mails nutzen das Logo nicht.
 
 Die Oberfläche liegt in `apps/web/src/fit`, `profile`, `ideas` und `givers`. Die Abläufe sind in
 `e2e/fit.spec.ts`, `e2e/logo.spec.ts`, `e2e/pursue.spec.ts` und `e2e/proposals.spec.ts` abgedeckt.

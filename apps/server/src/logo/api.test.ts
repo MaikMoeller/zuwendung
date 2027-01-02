@@ -64,12 +64,27 @@ it("stores the exact bytes and names the version in the session", async () => {
 it("removes the logo and logs it once", async () => {
   const f = await ready();
   try {
-    await f.put(logo());
+    const { version } = await (await f.put(logo())).json();
     for (const _ of [1, 2])
-      expect((await f.api(path, "DELETE", undefined, f.cookie)).status).toBe(200);
+      expect((await f.api(path, "DELETE", { version }, f.cookie)).status).toBe(200);
     expect((await f.session()).logo).toBeNull();
     expect((await f.api(path, "GET", undefined, f.cookie)).status).toBe(404);
     expect(f.actions().at(-1)).toEqual({ action: "logo_removed", subject: "profil" });
+    expect(f.actions()).toHaveLength(2);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+it("keeps a logo that somebody else uploaded in the meantime", async () => {
+  const f = await ready();
+  try {
+    const seen = await (await f.put(logo())).json();
+    const { version } = await (await f.put(logo("#654321"))).json();
+    const stale = await f.api(path, "DELETE", seen, f.cookie);
+    expect([stale.status, await stale.json()]).toEqual([409, { error: "stale_version" }]);
+    expect((await f.api(path, "DELETE", undefined, f.cookie)).status).toBe(400);
+    expect((await f.session()).logo).toBe(version);
     expect(f.actions()).toHaveLength(2);
   } finally {
     f.sqlite.close();

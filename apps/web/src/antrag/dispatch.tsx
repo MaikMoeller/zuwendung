@@ -167,7 +167,7 @@ export const DispatchSection = (props: {
         <Show when={!props.draft.approval}>
           <p>{props.app.words.sendNeedsApproval()}</p>
         </Show>
-        <Show when={props.draft.approval && props.app.inputs.unsaved()}>
+        <Show when={props.draft.approval && props.app.inputs.blocking()}>
           <p>{m.unsaved_block()}</p>
         </Show>
         <Button

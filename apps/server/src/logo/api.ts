@@ -1,12 +1,14 @@
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { z } from "zod";
 import type { ApiEnv } from "../api-input.ts";
 import { uploadForm } from "../application/api.ts";
 import type { Db } from "../db/open.ts";
-import { actor, respond } from "../dispatch/routes.ts";
+import { actor, handle, respond } from "../dispatch/routes.ts";
 import { logoService } from "./service.ts";
 import { checkSvg, maxLogoBytes, type Problem } from "./svg.ts";
 
 const path = "/profil/logo";
+const removal = z.object({ version: z.string() });
 export const logoAddress = `/api${path}`;
 
 /**
@@ -43,6 +45,9 @@ export const logoApi = (db: Db, now: () => number) => {
     const problem = checkSvg(content);
     return problem ? refuse(c, problem) : respond(c, service.store(actor(c), content));
   });
-  api.delete(path, (c) => respond(c, service.remove(actor(c))));
+  api.delete(
+    path,
+    handle(removal, (c, { version }) => service.remove(actor(c), version)),
+  );
   return api;
 };

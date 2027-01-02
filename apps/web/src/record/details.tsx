@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/solid-router";
 import { Button } from "@zuwendung/ui";
-import { createSignal, Show } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import type { Work } from "../deadlines/work.ts";
 import { focus, holdFocus } from "../forms.tsx";
 import type { Case, Lead } from "../funding.ts";
@@ -13,11 +13,20 @@ export const createDetails = (work: Work) => {
   const navigate = useNavigate();
   const [editing, setEditing] = createSignal(false);
   const [notice, setNotice] = createSignal("");
+  const [dirty, setDirty] = createSignal(false);
+  work.inputs.track(m.edit_details(), {
+    dirty,
+    typed: () => null,
+    discard: () => {
+      setDirty(false);
+    },
+  });
   const open = () => {
     setNotice("");
     setEditing(true);
   };
   const close = () => {
+    setDirty(false);
     setEditing(false);
     focus("details-edit");
   };
@@ -26,6 +35,8 @@ export const createDetails = (work: Work) => {
     notice,
     open,
     close,
+    setDirty,
+    reload: () => work.reload(),
     /** From the menu: the form takes the focus, so its part of the page must be visible first. */
     openFromMenu: async () => {
       await navigate({
@@ -41,6 +52,9 @@ export const createDetails = (work: Work) => {
       // A failed reload is explained by the page itself.
       await work.reload();
       setNotice(approvalRevoked ? `${m.saved()} ${m.approval_revoked_notice()}` : m.saved());
+      flush();
+      // What was typed while saving is not stored yet and keeps its form.
+      if (dirty()) return;
       setEditing(false);
       giveFocus("funding-heading");
     },
@@ -58,7 +72,8 @@ export const DetailsSection = (props: {
 }) => (
   <>
     <RecordFacts row={props.row} today={props.today} />
-    <Show when={props.editable}>
+    {/* An open form stays, even if somebody else decides about the programme meanwhile. */}
+    <Show when={props.editable || props.details.editing()}>
       <Show
         when={props.details.editing()}
         fallback={
@@ -72,6 +87,8 @@ export const DetailsSection = (props: {
           record={props.row}
           onSaved={props.details.saved}
           onCancel={props.details.close}
+          onDirtyChange={props.details.setDirty}
+          onConflict={props.details.reload}
         />
       </Show>
     </Show>

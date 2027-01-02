@@ -6,8 +6,9 @@ import {
   hintClass,
   labelClass,
   SaveButton,
+  TextField,
 } from "@zuwendung/ui";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { costKinds, costTotals } from "../../../../packages/foerderung/src/application.ts";
 import { euroToCents } from "../../../../packages/foerderung/src/fields.ts";
 import { focus } from "../forms.tsx";
@@ -40,7 +41,15 @@ export const TotalsText = (props: { totals: Totals }) => (
   </p>
 );
 
-const CostFields = (props: { id: string; row: Row; edit: (changes: Partial<Row>) => void }) => (
+const amountId = (key: string) => `cost-amount-${key}`;
+
+const CostFields = (props: {
+  id: string;
+  row: Row;
+  /** The amount that was rejected. The error goes as soon as the field says something else. */
+  wrong: string | undefined;
+  edit: (changes: Partial<Row>) => void;
+}) => (
   <>
     <label class={labelClass}>
       {m.cost_kind()}
@@ -64,29 +73,29 @@ const CostFields = (props: { id: string; row: Row; edit: (changes: Partial<Row>)
         onInput={(event) => props.edit({ label: event.currentTarget.value })}
       />
     </label>
-    <label class={labelClass}>
-      {m.cost_amount()}
-      <input
-        class={controlClass}
-        type="text"
-        required
-        inputmode="decimal"
-        value={props.row.amount}
-        onInput={(event) => props.edit({ amount: event.currentTarget.value })}
-      />
-    </label>
+    <TextField
+      label={m.cost_amount()}
+      id={amountId(props.id)}
+      error={props.wrong === props.row.amount ? m.cost_amount_error() : undefined}
+      type="text"
+      required
+      inputmode="decimal"
+      value={props.row.amount}
+      onInput={(event) => props.edit({ amount: event.currentTarget.value })}
+    />
   </>
 );
 
 const CostRow = (props: {
   row: Row;
   number: number;
+  wrong: string | undefined;
   edit: (changes: Partial<Row>) => void;
   remove: () => void;
 }) => (
   <fieldset class={fieldGridClass}>
     <legend class="font-semibold text-sm">{m.cost_position({ number: props.number })}</legend>
-    <CostFields id={props.row.key} row={props.row} edit={props.edit} />
+    <CostFields id={props.row.key} row={props.row} wrong={props.wrong} edit={props.edit} />
     <Button onClick={props.remove}>{m.cost_remove({ number: props.number })}</Button>
   </fieldset>
 );
@@ -116,6 +125,7 @@ const emptyRow: Row = { key: "new", kind: "ausgabe", label: "", amount: "" };
 const NewCost = (props: {
   app: App;
   action: Change;
+  wrong: string | undefined;
   save: (added: Row, settle: () => void) => Promise<boolean>;
   close: () => void;
 }) => {
@@ -145,6 +155,7 @@ const NewCost = (props: {
         <CostFields
           id="new"
           row={row.value()}
+          wrong={props.wrong}
           edit={(changes) => row.set({ ...row.value(), ...changes })}
         />
       </fieldset>
@@ -163,6 +174,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
       amount: germanEuros(item.cents),
     }));
   const rows = props.app.inputs.track(m.cost_title(), createField(stored, sameRows, rowsText));
+  const [wrong, setWrong] = createSignal<Record<string, string>>({});
   const edit = (key: string, changes: Partial<Row>) =>
     rows.set(rows.value().map((row) => (row.key === key ? { ...row, ...changes } : row)));
   const remove = (key: string) => {
@@ -171,7 +183,16 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
   };
   const save = async (added: Row[] = [], settle?: () => void) => {
     const sent = rows.value();
-    const items = parse([...sent, ...added]);
+    const all = [...sent, ...added];
+    const rejected = all.filter(({ amount }) => euroToCents(amount) === null);
+    setWrong(Object.fromEntries(rejected.map(({ key, amount }) => [key, amount])));
+    if (rejected[0]) {
+      action.setNotice("");
+      action.setError("");
+      focus(amountId(rejected[0].key));
+      return false;
+    }
+    const items = parse(all);
     if (!items) {
       action.setNotice("");
       action.setError(m.cost_error());
@@ -205,6 +226,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
             <CostRow
               row={row()}
               number={index() + 1}
+              wrong={wrong()[row().key]}
               edit={(changes) => edit(row().key, changes)}
               remove={() => remove(row().key)}
             />
@@ -237,6 +259,7 @@ export const CostSection = (props: { app: App; draft: Draft }) => {
           <NewCost
             app={props.app}
             action={action}
+            wrong={wrong()[emptyRow.key]}
             save={(added, settle) => save([added], settle)}
             close={close}
           />

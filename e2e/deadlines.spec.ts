@@ -58,6 +58,7 @@ const assignCase = async (page: Page) => {
   await button(page, "Zuständige Person speichern").click();
   await expect(assignee.getByRole("combobox")).toHaveCount(0);
   await expect(assignee.getByRole("status")).toHaveText("Gespeichert.");
+  await expect(assignee.getByRole("button", { name: "Zuständigkeit ändern" })).toBeFocused();
 };
 
 const move = async (page: Page, title: string, due: string) => {
@@ -211,6 +212,7 @@ test("Bescheid mit Datei eintragen", async ({ page }) => {
   });
   await notice.getByRole("button", { name: "Hochladen" }).click();
   await expect(notice.getByRole("link", { name: "bescheid.pdf" })).toBeVisible();
+  await expect(notice.getByRole("button", { name: "Datei zum Bescheid hochladen" })).toBeFocused();
   await axe(page);
   await button(page, "bescheid.pdf entfernen").click();
   await answer(page, true);

@@ -175,7 +175,8 @@ export const Sections = (props: {
       <div class={overview()}>{props.intro}</div>
       <OutdatedNotice app={props.app} focusId="content" />
       <LeftInputs app={props.app} focusId="content" />
-      <div class={overview()}>{props.points}</div>
+      {/* Nothing stops a release after the deadline, so its warning has to be seen there too. */}
+      <div class={cn(shown() !== "freigabe" && overview())}>{props.points}</div>
       <div
         class={cn(
           "mt-6 grid grid-cols-1 gap-x-10 gap-y-6",

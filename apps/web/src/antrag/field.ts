@@ -79,7 +79,13 @@ export const createForm = <K extends string>(fields: Record<K, Field<string>>) =
   };
 };
 
-type Entry = { label: string; input: Input; part: string | undefined };
+type Entry = {
+  label: string;
+  input: Input;
+  part: string | undefined;
+  /** False for input that no release contains, such as the date of a submission */
+  blocks: boolean;
+};
 
 /** Knows every input of the page that is not saved yet. */
 export const createInputs = () => {
@@ -93,16 +99,23 @@ export const createInputs = () => {
     for (const { input } of untrack(gone)) input.discard();
     setGone([]);
   };
+  const add = (entry: Entry) => {
+    setShown((current) => [...current, entry]);
+    onCleanup(() => {
+      setShown((current) => current.filter((other) => other !== entry));
+      if (state.unsaved.has(entry.input) && untrack(entry.input.typed) !== null)
+        setGone((current) => [...current, entry]);
+    });
+  };
   return {
     /** The part says which entry of a list the input belongs to. */
     track: <T extends Input>(label: string, input: T, part?: string) => {
-      const entry = { label, input, part };
-      setShown((current) => [...current, entry]);
-      onCleanup(() => {
-        setShown((current) => current.filter((other) => other !== entry));
-        if (state.unsaved.has(input) && untrack(input.typed) !== null)
-          setGone((current) => [...current, entry]);
-      });
+      add({ label, input, part, blocks: true });
+      return input;
+    },
+    /** For input that goes along with the submission: nobody loses it, and nothing waits for it. */
+    trackAside: <T extends Input>(label: string, input: T) => {
+      add({ label, input, part: undefined, blocks: false });
       return input;
     },
     /** Call right before fields may go away. Afterwards they no longer know what was stored. */
@@ -112,14 +125,19 @@ export const createInputs = () => {
     },
     left,
     /** The names of what is typed but not saved yet, so it can be found in another part */
-    unsavedLabels: () => shown().flatMap(({ label, input }) => (input.dirty() ? [label] : [])),
+    blockingLabels: () =>
+      shown().flatMap(({ label, input, blocks }) => (blocks && input.dirty() ? [label] : [])),
     /** The entries of a list that must stay on screen, because something in them is not saved */
     unsavedParts: () =>
       shown().flatMap(({ part, input }) => (part !== undefined && input.dirty() ? [part] : [])),
     unsaved: () => shown().some(({ input }) => input.dirty()) || left().length > 0,
+    /** Releasing or sending now would leave this out. */
+    blocking: () =>
+      shown().some(({ input, blocks }) => blocks && input.dirty()) ||
+      left().some(({ blocks }) => blocks),
     discardLeft,
-    discard: () => {
-      for (const { input } of untrack(shown)) input.discard();
+    discardBlocking: () => {
+      for (const { input, blocks } of untrack(shown)) if (blocks) input.discard();
       discardLeft();
     },
   };

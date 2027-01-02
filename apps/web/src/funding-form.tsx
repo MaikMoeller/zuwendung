@@ -30,7 +30,7 @@ type Candidate = Pick<Lead, "id" | "name" | "giver"> & {
   group: "treffer" | "akten";
   status: LeadStatus | CaseStatus;
 };
-type Saved = { row: { id: string }; approvalRevoked?: boolean };
+type Saved = { row: { id: string; version: number }; approvalRevoked?: boolean };
 
 const values = (form: FormData) => {
   const read = (key: string) => String(form.get(key) ?? "").trim();
@@ -134,15 +134,41 @@ const snapshot = (form: HTMLFormElement) =>
     ),
   );
 
+/** Compares the form with what is stored, for a page that wants to know about unsaved input. */
+const createBaseline = (report: () => ((dirty: boolean) => void) | undefined) => {
+  let form: HTMLFormElement | undefined;
+  let stored = "";
+  const values = () => (form ? snapshot(form) : "");
+  const check = () => report()?.(values() !== stored);
+  return {
+    ref: (element: HTMLFormElement) => {
+      form = element;
+      queueMicrotask(() => {
+        stored = values();
+      });
+    },
+    values,
+    check,
+    /** What was typed while saving is not stored yet. */
+    settle: (sent: string) => {
+      stored = sent;
+      check();
+    },
+  };
+};
+
 export const FundingForm = (props: {
   group: "treffer" | "akten";
   record?: Lead | Case;
   onSaved: (id: string, approvalRevoked?: boolean) => Promise<void>;
   onCancel?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Somebody else saved in the meantime. What is typed stays in the form. */
+  onConflict?: () => Promise<unknown>;
 }) => {
   // The write version belongs to the displayed form, even if another loader refreshes in the background.
   const initial = untrack(() => props.record);
+  let version = initial?.version;
   const isLead = props.group === "treffer";
   const isCase = !isLead;
   const requireSource = isLead || Boolean(initial && "trefferId" in initial && initial.trefferId);
@@ -150,11 +176,10 @@ export const FundingForm = (props: {
   const errorId = `${formId}-error`;
   const amountId = (field: AmountField) => `${formId}-${field}`;
   const [invalidAmount, setInvalidAmount] = createSignal<AmountField>();
-  let initialValues = "";
-  const changed = (event: Event) => {
+  const baseline = createBaseline(() => props.onDirtyChange);
+  const changed = () => {
     setInvalidAmount(undefined);
-    if (props.onDirtyChange && event.currentTarget instanceof HTMLFormElement)
-      props.onDirtyChange(snapshot(event.currentTarget) !== initialValues);
+    baseline.check();
   };
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
@@ -186,6 +211,7 @@ export const FundingForm = (props: {
       setError(text);
       rescueFocus(errorId);
     };
+    const sent = baseline.values();
     setBusy(true);
     try {
       const result = await api<Saved, { matches?: Candidate[] }>(
@@ -193,23 +219,26 @@ export const FundingForm = (props: {
         initial ? "PUT" : "POST",
         {
           ...fields,
-          ...(initial && { version: initial.version }),
+          ...(initial && { version }),
           ...(isCase && { notes: String(form.get("notes") ?? "") }),
           ...(isCase && !initial && { status: form.get("status") }),
           ...(!initial && confirmDuplicate && { confirmDuplicate }),
         },
       );
       if (result.ok) {
-        props.onDirtyChange?.(false);
+        version = result.data.row.version;
+        baseline.settle(sent);
         return await props.onSaved(result.data.row.id, result.data.approvalRevoked);
       }
       if (result.error === "duplicate") {
         setChecked(fingerprint);
         setMatches(result.details?.matches ?? []);
-        return void setError(m.duplicates());
+        setError(m.duplicates());
+        return rescueFocus(errorId);
       }
       fail(writeError(result.error));
       setConflict(result.error === "stale_version" || result.error === "invalid_transition");
+      if (result.error === "stale_version") await props.onConflict?.();
     } catch {
       fail(m.error_generic());
     } finally {
@@ -220,27 +249,25 @@ export const FundingForm = (props: {
   return (
     <form
       class={formClass}
-      ref={(form) => {
-        if (props.onDirtyChange)
-          queueMicrotask(() => {
-            initialValues = snapshot(form);
-          });
-      }}
+      ref={baseline.ref}
       onInput={changed}
       onChange={changed}
       onSubmit={submit}
     >
-      <FundingFields
-        amountId={amountId}
-        invalidAmount={invalidAmount()}
-        focusName={Boolean(initial)}
-        record={initial}
-        requireCore={isLead || !initial}
-        requireSource={requireSource}
-      />
-      <Show when={isCase}>
-        <CaseFields record={initial} />
-      </Show>
+      {/* A new record leaves this page once it is stored, and later input would be lost with it. */}
+      <fieldset class="contents" disabled={!initial && busy()}>
+        <FundingFields
+          amountId={amountId}
+          invalidAmount={invalidAmount()}
+          focusName={Boolean(initial)}
+          record={initial}
+          requireCore={isLead || !initial}
+          requireSource={requireSource}
+        />
+        <Show when={isCase}>
+          <CaseFields record={initial} />
+        </Show>
+      </fieldset>
       <ErrorMessage text={error()} id={errorId} />
       <Show when={conflict() && initial}>
         <a class={linkTargetClass} href={endpoint} target="_blank" rel="noopener">

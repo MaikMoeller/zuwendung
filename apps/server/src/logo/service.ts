@@ -33,12 +33,15 @@ export const logoService = (db: Db, now: () => number) => {
         },
         { behavior: "immediate" },
       ),
-    remove: (actorId: string) =>
+    /** Removes the picture the person saw, never one that somebody else uploaded since. */
+    remove: (actorId: string, version: string) =>
       db.transaction(
         (tx) => {
           const actor = findActor(tx, actorId);
           if (!actor) return { error: "unauthorized" as const };
-          if (!tx.select({ id: clubLogo.id }).from(clubLogo).get()) return { ok: true as const };
+          const current = tx.select({ version: clubLogo.version }).from(clubLogo).get();
+          if (!current) return { ok: true as const };
+          if (current.version !== version) return { error: "stale_version" as const };
           tx.delete(clubLogo).run();
           log(tx, actor, now(), "logo_removed", subject);
           return { ok: true as const };

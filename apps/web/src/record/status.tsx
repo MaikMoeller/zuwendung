@@ -102,7 +102,8 @@ export const ReasonForm = (props: {
       aria-label={props.label}
       onSubmit={(event) => {
         event.preventDefault();
-        void props.change.update(props.status, form.fields.reason.value(), form.discard);
+        const sent = form.values();
+        void props.change.update(props.status, sent.reason, () => form.settle(sent));
       }}
     >
       <Area label={m.reason()} field={form.fields.reason} required maxlength={1000} rows={2} />

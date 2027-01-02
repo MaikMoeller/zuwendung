@@ -6,7 +6,7 @@ import { busyState, Messages } from "../antrag/parts.tsx";
 import { createWorkAction, type Work } from "../deadlines/work.ts";
 import { focus } from "../forms.tsx";
 import { ask } from "../frame/ask.tsx";
-import { logoAddress } from "../frame/logo.ts";
+import { logoAddress, logoVersion } from "../frame/logo.ts";
 import { OpenForm } from "../frame/opened.tsx";
 import { m } from "../paraglide/messages.js";
 import { Entry, entryActionsClass } from "./entry.tsx";
@@ -46,9 +46,11 @@ export const LogoEntry = (props: { work: Work }) => {
     close();
   };
   const remove = async () => {
+    // Somebody else may upload another one while the question is open.
+    const version = logoVersion();
     if (!(await ask(m.logo_remove_confirm(), m.logo_remove()))) return;
     upload.setNotice("");
-    if (await removal.send(path, "DELETE", {}, {}, m.logo_removed())) focus("logo");
+    if (await removal.send(path, "DELETE", { version }, {}, m.logo_removed())) focus("logo");
   };
   return (
     <Entry id="logo" title={m.logo_title()}>

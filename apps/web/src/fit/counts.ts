@@ -24,8 +24,8 @@ export const counted = (
 export const countsText = (counts: Counts) => {
   const { erfuellt: met, unklar: unclear, ausschluss, vorschlaege } = counts;
   const proposals = vorschlaege ? m.fit_proposals({ count: vorschlaege }) : "";
-  // Zeros next to a suggestion would look like a result.
-  if (proposals && !isChecked(counts)) return proposals;
+  // Zeros would look like a result.
+  if (!isChecked(counts)) return proposals || m.fit_unchecked();
   const excluded = counted(ausschluss, m.fit_excluded_one, m.fit_excluded);
   // A number never ends a line without its noun.
   const text = m.fit_counts({ met, unclear, excluded }).replace(/(\d) /g, "$1\u00a0");

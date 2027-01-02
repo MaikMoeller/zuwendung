@@ -1,7 +1,7 @@
 import { actionsClass, Button, type IconNode } from "@zuwendung/ui";
 import type { Element } from "solid-js";
 import { createSignal, createUniqueId, For, flush, Show, untrack } from "solid-js";
-import { focus } from "../forms.tsx";
+import { focus, rescueFocus } from "../forms.tsx";
 import { OpenForm } from "../frame/opened.tsx";
 
 /** Closes a form. After saving it hands over what was stored, without it nothing was saved. */
@@ -76,9 +76,11 @@ export const Editable = (props: {
       const index = open() ?? 0;
       const target = props.headingId;
       return props.forms[index]?.children((text) => {
+        // Whoever went on to something else while this was saved keeps the focus there.
+        const move = box?.contains(document.activeElement) ? focus : rescueFocus;
         setOpen(undefined);
         if (text) say(text);
-        focus(text && target ? target : `${id}-${index}`);
+        move(text && target ? target : `${id}-${index}`);
       });
     });
   return (

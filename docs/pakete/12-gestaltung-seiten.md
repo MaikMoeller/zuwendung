@@ -19,8 +19,9 @@ alten Gestaltungsregeln mehr.
 - T-01, O-01, O-03: Auch diese Seiten nutzen Tailwind, die Bausteine aus `packages/ui` und Symbole aus `lucide`.
 - O-04: Ändert sich beim Bauen eine Gestaltungsregel, ändert sich `DESIGN.md` mit.
 - O-05: Der Pull Request zeigt Bilder bei 390 und 1280 px, hell und dunkel, mit erfundenen Daten.
-- Alle Vorgaben zu Freigabe und Versand aus Paket 4 und 6 gelten unverändert. Warnungen und Bestätigungen werden weder
+- V-03, V-04, V-05, V-28, V-30, V-39: Alle Vorgaben zu Freigabe und Versand aus Paket 4 und 6 gelten unverändert. Warnungen und Bestätigungen werden weder
   versteckt noch abgekürzt.
+- V-58: Das Logo des Vereins ersetzt das neutrale Zeichen. Nur geprüftes SVG, nur mit Sitzung, nur als Bild.
 
 ## Umfang
 
@@ -47,7 +48,8 @@ Gebaut wird in dieser Reihenfolge, jeder Teil mit eigenen Commits und grünen Te
   abgeschlossene Akten haben zusätzlich Bescheid, Pflichten, Kostenplan und Zuordnungen.
 - Termine, Aufgaben und Notiz stehen im Überblick und sind dort direkt zu bearbeiten. Die Passung ist nur zum Lesen.
 - Der nächste Schritt kommt nur aus gespeicherten Angaben. Gibt es keinen, steht das da.
-- Externe Akten sind benannt und bieten keinen Antrag an.
+- Externe Akten sind benannt, ihr nächster Schritt führt nicht in den Antrag. Der Link zum Antrag bleibt bei den
+  Eckdaten, denn auch von Hand erfasste Akten konnten schon bisher einen Antrag bekommen.
 
 ### 4. Antrag und Bericht
 
@@ -64,7 +66,8 @@ Gebaut wird in dieser Reihenfolge, jeder Teil mit eigenen Commits und grünen Te
   Eintrag im Protokoll. Kein Zugriff über MCP oder API-Token.
 - Der Server nimmt nur SVG bis 200 KB an. Skripte, Ereignis-Attribute, eingebettetes HTML, Verweise auf andere Adressen,
   DTD und Entities lehnt er mit klarer Meldung ab, er bereinigt nichts still. Ausgeliefert wird mit festem Typ,
-  `nosniff` und einer CSP, die alles verbietet. Die App zeigt das Logo nur als `<img>`.
+  `nosniff` und einer CSP, die alles außer den geprüften Stilen in der Datei verbietet. Ohne diese Ausnahme können
+  Browser die Farben vieler Logos weglassen. Die App zeigt das Logo nur als `<img>`.
 - Das Logo ersetzt das neutrale Zeichen in Kopf und Seitenleiste. Dunkel liegt es auf einer hellen Fläche, das ist ein
   Token. Anträge, Berichte und E-Mails ändern sich nicht.
 - Das Formular sagt, dass nur SVG geht und wer es meist hat: die Person, die das Logo gestaltet hat.

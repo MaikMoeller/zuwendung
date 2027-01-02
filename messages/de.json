@@ -246,6 +246,7 @@
   "cost_remove": "Position {number} entfernen",
   "cost_add": "Position hinzufügen",
   "cost_save": "Kostenplan speichern",
+  "cost_amount_error": "Prüfe den Betrag. Nutze das deutsche Format, zum Beispiel 1.234,56.",
   "cost_error": "Gib zu jeder Position eine Bezeichnung und einen Betrag an.",
   "cost_expense": "Ausgabe",
   "cost_grant": "Beantragte Förderung",
